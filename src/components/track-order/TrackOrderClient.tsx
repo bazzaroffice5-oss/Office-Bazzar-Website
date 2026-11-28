@@ -191,8 +191,8 @@ export default function TrackOrderClient() {
                   <div className="space-y-1">
                     {searchedOrder.items.map((i) => (
                       <div key={i.id} className="flex justify-between text-slate-700">
-                        <span className="truncate pr-2">{i.productName} (x{i.quantity})</span>
-                        <span className="font-bold shrink-0">₹{i.totalPrice.toLocaleString('en-IN')}</span>
+                        <span className="truncate pr-2">{i.productName}</span>
+                        <span className="font-bold shrink-0 text-slate-900">Qty: {i.quantity}</span>
                       </div>
                     ))}
                   </div>

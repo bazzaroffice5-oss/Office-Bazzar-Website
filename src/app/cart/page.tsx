@@ -21,10 +21,9 @@ const FALLBACK_IMAGE =
   '/assets/placeholder-product.svg';
 
 export default function QuoteCartPage() {
-  const { items, updateQuantity, removeFromCart, itemCount, subtotal, total } = useCart();
+  const { items, updateQuantity, removeFromCart, itemCount } = useCart();
 
   const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
-  const hasPricedItems = items.some((item) => (item.product.price ?? 0) > 0);
 
   return (
     <main className="min-h-screen bg-slate-50/60 py-6 sm:py-8">
@@ -87,8 +86,6 @@ export default function QuoteCartPage() {
                 const product = item.product;
                 const displayImage = resolveProductImageUrl(product.images?.[0]);
                 const productUrl = `/product/${product.slug || product.id}`;
-                const hasPrice = (product.price ?? 0) > 0;
-                const itemSubtotal = hasPrice ? (product.price ?? 0) * item.quantity : null;
 
                 return (
                   <div
@@ -132,33 +129,6 @@ export default function QuoteCartPage() {
                         <span className="text-slate-600 font-medium truncate max-w-[110px]">
                           {item.selectedPackSize || product.packSize || 'Standard Pack'}
                         </span>
-                      </div>
-
-                      {/* Price / Quote Info */}
-                      <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-baseline justify-between gap-1">
-                        <div>
-                          {hasPrice ? (
-                            <>
-                              <span className="text-sm font-bold text-slate-900">
-                                ₹{(product.price ?? 0).toLocaleString('en-IN')}
-                              </span>
-                              <span className="text-[9px] text-slate-400 block leading-tight">
-                                Excl. {product.gstPercent || 18}% GST
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-sm inline-block">
-                              Quote on RFQ
-                            </span>
-                          )}
-                        </div>
-                        {itemSubtotal !== null && (
-                          <div className="text-right">
-                            <span className="text-[10px] font-semibold text-slate-600 block">
-                              Total: ₹{itemSubtotal.toLocaleString('en-IN')}
-                            </span>
-                          </div>
-                        )}
                       </div>
                     </div>
 
@@ -228,18 +198,7 @@ export default function QuoteCartPage() {
                     <strong className="text-slate-800">
                       {itemCount} {itemCount === 1 ? 'product' : 'products'}
                     </strong>{' '}
-                    ({totalUnits} units).
-                    {hasPricedItems && (
-                      <>
-                        {' '}
-                        Est. subtotal:{' '}
-                        <strong className="text-slate-900">
-                          ₹{subtotal.toLocaleString('en-IN')}
-                        </strong>{' '}
-                        (Total incl. GST: ₹{total.toLocaleString('en-IN')}).
-                      </>
-                    )}{' '}
-                    Our procurement desk will issue formal GST pricing within 2 hours.
+                    ({totalUnits} units). Our procurement desk will issue formal GST pricing with volume discounts within 2 business hours.
                   </p>
 
                   {/* Trust Signals */}

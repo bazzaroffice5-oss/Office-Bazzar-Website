@@ -89,11 +89,11 @@ export default function CustomerOrdersClient({ initialOrders }: CustomerOrdersCl
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-medium block text-[10px]">TOTAL AMOUNT</span>
+                  <span className="text-slate-400 font-medium block text-[10px]">TOTAL ITEMS</span>
                   <span className="font-bold text-blue-950">
-                    ₹{order.totalAmount.toLocaleString('en-IN')}
+                    {order.items.reduce((s, it) => s + it.quantity, 0)} Units
                   </span>
-                  <span className="text-[10px] text-slate-400 block">(incl. 18% GST)</span>
+                  <span className="text-[10px] text-slate-400 block">({order.items.length} products)</span>
                 </div>
 
                 <div>
@@ -143,10 +143,10 @@ export default function CustomerOrdersClient({ initialOrders }: CustomerOrdersCl
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-slate-900 text-xs sm:text-sm">
-                        ₹{item.totalPrice.toLocaleString('en-IN')}
+                        Qty: {item.quantity}
                       </div>
                       <div className="text-[10px] text-slate-400">
-                        ₹{item.unitPrice.toLocaleString('en-IN')} each
+                        {item.packSize || 'Standard Pack'}
                       </div>
                     </div>
                   </div>

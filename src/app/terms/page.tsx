@@ -56,7 +56,7 @@ export default function TermsPage() {
             <section>
               <h2 className="text-base font-bold text-slate-900 mb-2">2. Pricing, Invoicing & GST</h2>
               <ul className="list-disc pl-5 space-y-1.5">
-                <li>All product prices displayed on the website are listed in Indian Rupees (INR ₹).</li>
+                <li>All quotation proposals and commercial transactions are denominated in Indian Rupees (INR).</li>
                 <li>Applicable Goods and Services Tax (GST) is calculated at the statutory rate (standard 18% for office supplies, stationery, and hygiene consumables unless otherwise specified by HSN classification).</li>
                 <li>Corporate buyers providing a valid corporate GSTIN at checkout will receive an official Tax Invoice allowing legitimate Input Tax Credit (ITC) claiming.</li>
                 <li>While we endeavor to ensure all catalog pricing is accurate, in the rare event of an obvious typographical error, we reserve the right to cancel affected orders prior to warehouse dispatch and issue an immediate full refund.</li>

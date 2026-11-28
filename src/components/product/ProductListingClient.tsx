@@ -411,8 +411,6 @@ export default function ProductListingClient({
                 className="w-full sm:w-auto min-w-[150px] py-2.5 pl-3.5 pr-8 bg-white border border-[#E2EBE3] rounded-xl text-xs sm:text-sm font-medium text-[#111827] focus:bg-white focus:outline-none focus:border-[#163A5F] focus:ring-2 focus:ring-[#163A5F]/20 hover:bg-[#EDF5EF] transition-all cursor-pointer"
               >
                 <option value="relevance">Sort: Featured</option>
-                <option value="price-low">Price: Low to High</option>
-                <option value="price-high">Price: High to Low</option>
                 <option value="rating">Highest Rated</option>
                 <option value="name">Name: A to Z</option>
               </select>

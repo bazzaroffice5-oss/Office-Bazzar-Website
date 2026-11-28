@@ -64,16 +64,10 @@ export default function WishlistPage() {
                 >
                   {product.name}
                 </Link>
-                <div className="text-base font-bold text-slate-900 mt-2">
-                  {product.price && product.price > 0
-                    ? `₹${product.price.toLocaleString('en-IN')}`
-                    : 'Price on Request (RFQ)'}
+                <div className="text-xs font-semibold text-slate-600 mt-2">
+                  Pack: <span className="text-slate-900 font-bold">{product.packSize || 'Standard Pack'}</span>
                 </div>
-                {product.price && product.price > 0 ? (
-                  <div className="text-[10px] text-slate-400">Excl. {product.gstPercent || 18}% GST</div>
-                ) : (
-                  <div className="text-[10px] text-emerald-600 font-medium">B2B Wholesale Quote</div>
-                )}
+                <div className="text-[10px] text-emerald-600 font-medium">B2B Wholesale Quote (RFQ)</div>
               </div>
 
               <div className="pt-2 border-t border-slate-100 flex items-center gap-2">

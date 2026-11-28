@@ -121,38 +121,30 @@ export default async function OrderSuccessPage({
               </div>
 
               <div className="text-right shrink-0">
-                <div className="font-bold text-slate-950">₹{item.totalPrice.toLocaleString('en-IN')}</div>
-                <div className="text-[10px] text-slate-400">₹{item.unitPrice.toLocaleString('en-IN')} / unit</div>
+                <div className="font-bold text-slate-950">Qty: {item.quantity}</div>
+                <div className="text-[10px] text-slate-400">{item.packSize || 'Standard Pack'}</div>
               </div>
             </div>
           ))}
         </div>
 
-        {/* Pricing Summary */}
+        {/* Order Summary */}
         <div className="pt-4 border-t border-slate-200 space-y-1.5 text-xs max-w-xs ml-auto">
           <div className="flex justify-between text-slate-600">
-            <span>Subtotal:</span>
-            <span className="font-bold text-slate-900">₹{order.subtotal.toLocaleString('en-IN')}</span>
-          </div>
-          {order.discountAmount > 0 && (
-            <div className="flex justify-between text-emerald-700 font-bold">
-              <span>Coupon Discount:</span>
-              <span>-₹{order.discountAmount.toLocaleString('en-IN')}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-slate-600">
-            <span>18% GST Amount:</span>
-            <span className="font-bold text-slate-900">₹{order.gstAmount.toLocaleString('en-IN')}</span>
+            <span>Total Products:</span>
+            <span className="font-bold text-slate-900">{order.items.length} items</span>
           </div>
           <div className="flex justify-between text-slate-600">
-            <span>Shipping:</span>
-            <span className="font-bold">
-              {order.shippingCharge === 0 ? <span className="text-emerald-600">FREE</span> : `₹${order.shippingCharge}`}
-            </span>
+            <span>Total Units:</span>
+            <span className="font-bold text-slate-900">{order.items.reduce((s, it) => s + it.quantity, 0)} units</span>
           </div>
-          <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-bold text-blue-950">
-            <span>Total Paid:</span>
-            <span>₹{order.totalAmount.toLocaleString('en-IN')}</span>
+          <div className="flex justify-between text-slate-600">
+            <span>Tax Invoicing:</span>
+            <span className="font-bold text-emerald-700">Official GST Invoice</span>
+          </div>
+          <div className="flex justify-between text-slate-600">
+            <span>Delivery:</span>
+            <span className="font-bold text-emerald-700">Direct Doorstep Fulfillment</span>
           </div>
         </div>
 
