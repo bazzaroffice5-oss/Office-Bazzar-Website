@@ -170,7 +170,7 @@ export default function CartDrawer() {
 
                 <div className="flex justify-between text-slate-600">
                   <span>Tax Invoicing</span>
-                  <span className="font-semibold text-emerald-700">18% GST Input Credit Eligible</span>
+                  <span className="font-semibold text-emerald-700">GST Input Credit Eligible</span>
                 </div>
 
                 <div className="flex justify-between text-slate-600">

@@ -7,7 +7,7 @@ import JsonLd from '@/components/seo/JsonLd';
 const faqs: FAQItem[] = [
   {
     category: 'gst',
-    question: 'How do I claim 18% GST Input Tax Credit (ITC) on my orders?',
+    question: 'How do I claim GST Input Tax Credit (ITC) on my orders?',
     answer:
       'Simply enter your company name and 15-digit Corporate GSTIN (e.g. 33AAAAA0000A1Z5) during checkout or in your Account Profile. Every shipment comes accompanied by a digitally signed Tax Invoice detailing HSN/SAC codes, taxable amounts, and CGST/SGST/IGST breakdown so your accounting department can claim Input Tax Credit on the GST portal without reconciliation delays.',
   },
@@ -27,7 +27,7 @@ const faqs: FAQItem[] = [
     category: 'orders',
     question: 'What are the delivery charges and is there a free shipping threshold?',
     answer:
-      'Orders with a subtotal value of ₹999 and above qualify for Free Doorstep Delivery. For smaller orders below ₹999, a flat delivery fee of ₹99 is applied to cover handling and courier freight.',
+      'Orders placed under corporate procurement agreements qualify for Free Doorstep Delivery. For smaller individual parcels, a nominal delivery fee applies to cover courier freight.',
   },
   {
     category: 'orders',
@@ -64,7 +64,7 @@ const faqs: FAQItem[] = [
 export const metadata: Metadata = constructMetadata({
   title: 'Frequently Asked Questions (FAQ)',
   description:
-    'Find clear answers on 18% GST Input Tax Credit invoicing, corporate bulk order quotations, warehouse dispatch timelines across India, and our 7-day return policy.',
+    'Find clear answers on GST Input Tax Credit invoicing, corporate bulk order quotations, warehouse dispatch timelines across India, and our 7-day return policy.',
   path: '/faq',
 });
 

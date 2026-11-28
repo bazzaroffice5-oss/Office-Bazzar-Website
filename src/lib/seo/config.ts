@@ -320,7 +320,7 @@ export function getLocalBusinessJsonLd() {
     image: `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`,
     url: `${SITE_CONFIG.url}/`,
     telephone: SITE_CONFIG.contact.phone,
-    priceRange: '₹₹',
+    priceRange: '$$',
     address: {
       '@type': 'PostalAddress',
       streetAddress: `${SITE_CONFIG.corporateHeadquarters.building}, ${SITE_CONFIG.corporateHeadquarters.streetAddress}`,

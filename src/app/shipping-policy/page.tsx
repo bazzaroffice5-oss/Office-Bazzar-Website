@@ -80,10 +80,10 @@ export default function ShippingPolicyPage() {
               <h2 className="text-base font-bold text-slate-900 mb-2">3. Shipping Fees & Free Delivery Threshold</h2>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
-                  <strong>Free Doorstep Delivery:</strong> Applicable on standard parcel orders with a subtotal value of <strong>₹999 and above</strong>.
+                  <strong>Free Doorstep Delivery:</strong> Applicable on standard corporate procurement consignments.
                 </li>
                 <li>
-                  <strong>Nominal Flat Delivery Charge:</strong> A standard delivery fee of <strong>₹99</strong> is applied to orders below ₹999 to cover warehouse handling and parcel freight.
+                  <strong>Nominal Flat Delivery Charge:</strong> A standard delivery fee is applied to smaller individual orders to cover warehouse handling and parcel freight.
                 </li>
                 <li>
                   <strong>Heavyweight & Bulk Consignments:</strong> For bulk industrial paper consignments (e.g. 50+ cartons of copier paper) or oversized waste management bins, freight logistics charges are either waived under corporate quotation contracts or billed at actual transporter rates.

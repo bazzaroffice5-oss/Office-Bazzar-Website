@@ -110,7 +110,7 @@ export default function RegisterPage() {
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Company GSTIN (For 18% Tax Credit)
+                Company GSTIN (For Tax Credit)
               </label>
               <input
                 type="text"

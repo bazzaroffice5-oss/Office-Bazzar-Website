@@ -35,7 +35,7 @@ export default function FAQClient({ faqs }: FAQClientProps) {
             How Can We Help Your Business?
           </h1>
           <p className="text-slate-600 text-sm md:text-base mt-2 max-w-xl mx-auto">
-            Find immediate answers regarding 18% GST invoicing, Royapettah warehouse delivery, corporate bulk RFQs, and OEM product guarantees.
+            Find immediate answers regarding GST invoicing, Royapettah warehouse delivery, corporate bulk RFQs, and OEM product guarantees.
           </p>
         </div>
 
@@ -43,7 +43,7 @@ export default function FAQClient({ faqs }: FAQClientProps) {
         <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
           {[
             { id: 'all', label: 'All Questions' },
-            { id: 'gst', label: '18% GST & Invoicing' },
+            { id: 'gst', label: 'GST & Invoicing' },
             { id: 'orders', label: 'Shipping & Tracking' },
             { id: 'bulk', label: 'Bulk Orders & RFQs' },
             { id: 'products', label: 'Products & Warranty' },

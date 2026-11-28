@@ -251,7 +251,7 @@ export default function MegaMenu({
               </span>
               <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
                 <Receipt className="w-3.5 h-3.5 text-blue-600" />
-                18% GST Input Tax Credit Invoices
+                GST Input Tax Credit Invoices
               </span>
               <span className="inline-flex items-center gap-1 text-slate-700 font-medium">
                 <Truck className="w-3.5 h-3.5 text-amber-600" />
