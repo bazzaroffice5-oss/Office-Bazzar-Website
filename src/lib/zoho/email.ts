@@ -10,7 +10,7 @@
  */
 
 import { getZohoAccessToken, zohoFetch, isZohoConfigured } from './client';
-import { sendSmtpEmailWithRetry } from '../mail/transport';
+import { sendSmtpEmailWithRetry } from './transport';
 
 export interface ZohoFromAddress {
   user_name: string;
@@ -210,8 +210,25 @@ export async function sendZohoEmail(params: {
     const fromAddr = await resolveZohoCrmFromAddress();
 
     // 1. Primary: Official Zoho CRM Send Mail API (POST /crm/v6/{Module}/{recordId}/actions/send_mail)
-    const targetModule = params.quoteId ? 'Quotes' : params.leadId ? 'Leads' : params.contactId ? 'Contacts' : null;
-    const targetRecordId = params.quoteId || params.leadId || params.contactId;
+    let targetModule = params.quoteId ? 'Quotes' : params.leadId ? 'Leads' : params.contactId ? 'Contacts' : null;
+    let targetRecordId = params.quoteId || params.leadId || params.contactId;
+
+    // If target record is not provided yet, auto-resolve Contact ID in Zoho CRM
+    if (!targetRecordId) {
+      try {
+        const { syncCustomerToZohoContact } = await import('./contacts');
+        const contactRes = await syncCustomerToZohoContact({
+          name: params.toName || 'Valued Customer',
+          email: recipient,
+        });
+        if (contactRes.success && contactRes.contactId) {
+          targetModule = 'Contacts';
+          targetRecordId = contactRes.contactId;
+        }
+      } catch (contactLookupErr) {
+        console.warn('[ZohoEmail] Contact auto-resolution notice:', contactLookupErr);
+      }
+    }
 
     if (targetModule && targetRecordId) {
       try {
@@ -254,7 +271,7 @@ export async function sendZohoEmail(params: {
           }
         );
         const crmTimeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Zoho CRM Send Mail timeout (3500ms exceeded)')), 3500)
+          setTimeout(() => reject(new Error('Zoho CRM Send Mail timeout (6500ms exceeded)')), 6500)
         );
 
         const crmRes = await Promise.race([crmFetchPromise, crmTimeoutPromise]);

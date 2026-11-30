@@ -711,6 +711,11 @@ export default function AnalyticsDashboardClient({
                       : 'PENDING'}
                   </span>
                 </div>
+                {selectedQuote.customer_email_error && selectedQuote.customer_email_status === 'failed' && (
+                  <div className="text-[10px] text-rose-600 bg-rose-50/80 p-2 rounded-lg border border-rose-200 font-mono break-words">
+                    <strong>Error:</strong> {selectedQuote.customer_email_error}
+                  </div>
+                )}
 
                 {/* 2. Marketing Lead Desk (marketing@officebazzar.com) */}
                 <div className="flex items-center justify-between p-2.5 rounded-lg bg-white border border-slate-200">
@@ -739,6 +744,12 @@ export default function AnalyticsDashboardClient({
                       : 'PENDING'}
                   </span>
                 </div>
+                {(selectedQuote.marketing_error || selectedQuote.recipient_2_error || selectedQuote.recipient_1_error) &&
+                  (selectedQuote.marketing_status === 'failed' || selectedQuote.recipient_2_status === 'failed' || selectedQuote.recipient_1_status === 'failed') && (
+                  <div className="text-[10px] text-rose-600 bg-rose-50/80 p-2 rounded-lg border border-rose-200 font-mono break-words">
+                    <strong>Error:</strong> {selectedQuote.marketing_error || selectedQuote.recipient_2_error || selectedQuote.recipient_1_error}
+                  </div>
+                )}
               </div>
             </div>
 

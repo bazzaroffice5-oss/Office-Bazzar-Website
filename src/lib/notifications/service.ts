@@ -636,9 +636,9 @@ export async function sendAdminQuotationEmail(
     subject,
     html,
     text,
-    quoteId: crmContext?.zohoQuoteId,
-    leadId: crmContext?.zohoLeadId,
-    contactId: crmContext?.zohoContactId,
+    quoteId: crmContext?.zohoQuoteId || quotation.zohoQuoteId,
+    leadId: crmContext?.zohoLeadId || quotation.zohoLeadId,
+    contactId: crmContext?.zohoContactId || quotation.zohoContactId,
     attachInventoryPdf: false,
   });
 

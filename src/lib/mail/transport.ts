@@ -47,6 +47,20 @@ export function getSmtpConfig(): SmtpConfig {
     ''
   ).trim();
 
+  const resendApiKey = (
+    process.env.RESEND_API_KEY ||
+    process.env.EMAIL_API_KEY ||
+    ''
+  ).trim();
+
+  // If no SMTP password is configured, but a Resend API key is available, use Resend SMTP
+  const isResendFallback = !pass && Boolean(resendApiKey);
+  const effectiveHost = isResendFallback ? 'smtp.resend.com' : host;
+  const effectivePort = isResendFallback ? 465 : port;
+  const effectiveSecure = isResendFallback ? true : secure;
+  const effectiveUser = isResendFallback ? 'resend' : user;
+  const effectivePass = isResendFallback ? resendApiKey : pass;
+
   const fromName = (
     process.env.EMAIL_FROM_NAME ||
     process.env.MAIL_FROM_NAME ||
@@ -72,11 +86,11 @@ export function getSmtpConfig(): SmtpConfig {
   ).trim();
 
   return {
-    host,
-    port,
-    secure,
-    user,
-    pass,
+    host: effectiveHost,
+    port: effectivePort,
+    secure: effectiveSecure,
+    user: effectiveUser,
+    pass: effectivePass,
     fromName,
     fromEmail,
     adminEmail,
@@ -192,6 +206,38 @@ export async function sendSmtpEmailWithRetry(options: MailOptions): Promise<Send
     }
 
     console.error('[SMTP] Send failed:', firstError);
+
+    // If primary SMTP failed (e.g. BadCredentials / server rejected) and Resend API key is available, failover to Resend SMTP
+    const resendApiKey = (process.env.RESEND_API_KEY || process.env.EMAIL_API_KEY || '').trim();
+    if (resendApiKey && config.host !== 'smtp.resend.com') {
+      try {
+        console.warn('[SMTP] Attempting immediate failover via Resend SMTP...');
+        const resendTransporter = nodemailer.createTransport({
+          host: 'smtp.resend.com',
+          port: 465,
+          secure: true,
+          auth: {
+            user: 'resend',
+            pass: resendApiKey,
+          },
+          pool: false,
+          connectionTimeout: 8000,
+          greetingTimeout: 5000,
+          socketTimeout: 10000,
+        });
+        const resendInfo = await resendTransporter.sendMail(mailPayload);
+        if (resendInfo?.messageId) {
+          return {
+            success: true,
+            messageId: resendInfo.messageId,
+            provider: 'SMTP',
+          };
+        }
+      } catch (resendErr: any) {
+        console.error('[SMTP] Resend SMTP failover also failed:', resendErr?.message);
+      }
+    }
+
     return {
       success: false,
       error: firstError?.message || String(firstError),

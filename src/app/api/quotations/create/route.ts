@@ -1,4 +1,6 @@
 import { NextResponse, after } from 'next/server';
+
+export const maxDuration = 60;
 import { createQuotation, getProductById, getProducts } from '@/lib/db/store';
 import { QuotationItem } from '@/types';
 import {
@@ -302,12 +304,12 @@ export async function POST(req: Request) {
       console.warn('[Quotation API] Initial durable store save notice:', durableErr);
     }
 
-    // 6. Synchronize Quotation with Zoho CRM (Authoritative Leads + Notes workflow with fast 2.0s safeguard)
+    // 6. Synchronize Quotation with Zoho CRM (Authoritative Leads + Notes workflow with sufficient 6.5s budget)
     let zohoSyncResult: ZohoSyncResult | undefined;
+    const zohoPromise = syncQuotationToZoho(savedQuotation);
     try {
-      const zohoPromise = syncQuotationToZoho(savedQuotation);
       const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => resolve(null), 2000)
+        setTimeout(() => resolve(null), 6500)
       );
       const result = await Promise.race([zohoPromise, timeoutPromise]);
       if (result && (result as ZohoSyncResult).success) {
@@ -364,26 +366,56 @@ export async function POST(req: Request) {
       );
     }
 
-    // 7. Send Notifications to BOTH Customer AND Admin recipients (with rapid ~1.5s initial race + background assurance via after())
+    // 7. Send Notifications to BOTH Customer AND Admin recipients (with robust 7.5s budget + background assurance via after())
     const crmContext = {
       source: 'production_customer_submission' as const,
-      zohoQuoteId: zohoSyncResult?.quoteId,
-      zohoLeadId: zohoSyncResult?.leadId,
-      zohoContactId: zohoSyncResult?.contactId,
-      zohoAccountId: zohoSyncResult?.accountId,
+      zohoQuoteId: zohoSyncResult?.quoteId || savedQuotation.zohoQuoteId,
+      zohoLeadId: zohoSyncResult?.leadId || savedQuotation.zohoLeadId,
+      zohoContactId: zohoSyncResult?.contactId || savedQuotation.zohoContactId,
+      zohoAccountId: zohoSyncResult?.accountId || savedQuotation.zohoAccountId,
       action: zohoSyncResult?.action || 'created',
       syncMode: crmMode,
       idempotencyKey,
     };
 
+    // If zohoPromise was still in-flight, give it a fast buffer (up to 2500ms) before dispatching notifications
+    // so that crmContext has the authoritative Zoho Lead ID / Contact ID
+    const runNotifications = async (): Promise<NotificationResult[]> => {
+      if (!crmContext.zohoLeadId && !crmContext.zohoContactId) {
+        try {
+          const quickZoho = await Promise.race([
+            zohoPromise,
+            new Promise<null>((res) => setTimeout(() => res(null), 2500)),
+          ]);
+          if (quickZoho && quickZoho.success) {
+            if (quickZoho.leadId) {
+              crmContext.zohoLeadId = quickZoho.leadId;
+              savedQuotation.zohoLeadId = quickZoho.leadId;
+            }
+            if (quickZoho.contactId) {
+              crmContext.zohoContactId = quickZoho.contactId;
+              savedQuotation.zohoContactId = quickZoho.contactId;
+            }
+            if (quickZoho.quoteId) {
+              crmContext.zohoQuoteId = quickZoho.quoteId;
+              savedQuotation.zohoQuoteId = quickZoho.quoteId;
+            }
+          }
+        } catch {
+          // Continue with auto-resolution in sendZohoEmail
+        }
+      }
+      return dispatchQuotationNotifications(savedQuotation, crmContext);
+    };
+
     let notificationResults: NotificationResult[] = [];
-    const notifyPromise = dispatchQuotationNotifications(savedQuotation, crmContext);
+    const notifyPromise = runNotifications();
 
     try {
       const timeoutPromise = new Promise<NotificationResult[]>((resolve) =>
         setTimeout(() => {
           resolve([]);
-        }, 1500)
+        }, 7500)
       );
       notificationResults = await Promise.race([notifyPromise, timeoutPromise]);
     } catch (notifyErr) {
@@ -398,9 +430,10 @@ export async function POST(req: Request) {
       (r) => r.channel === 'email_admin' || r.recipient.toLowerCase() === marketingEmail.toLowerCase()
     );
 
-    const mktStatus = adminNotify ? adminNotify.status : 'sent';
+    const mktStatus = adminNotify ? adminNotify.status : (notificationResults.length > 0 ? 'failed' : 'pending');
     const mktError = adminNotify?.errorMessage;
-    const custStatus = customerNotify ? customerNotify.status : 'sent';
+    const custStatus = customerNotify ? customerNotify.status : (notificationResults.length > 0 ? 'failed' : 'pending');
+    const custError = customerNotify?.errorMessage;
 
     // 8. Record Quote Log & Email Delivery status in Persistent Cloud Analytics Store
     const now = new Date();
@@ -435,6 +468,7 @@ export async function POST(req: Request) {
       marketing_status: mktStatus,
       marketing_error: mktError,
       customer_email_status: custStatus,
+      customer_email_error: custError,
       sync_status: savedQuotation.syncStatus || 'SYNCED',
     };
 
@@ -446,6 +480,31 @@ export async function POST(req: Request) {
     try {
       after(async () => {
         try {
+          // 1. Drain zohoPromise in background if needed
+          if (!isCrmSynced) {
+            try {
+              const bgCrm = await zohoPromise;
+              if (bgCrm && bgCrm.success) {
+                await updateDurableQuotationSyncStatus(
+                  savedQuotation.quotationNumber,
+                  'SYNCED',
+                  undefined,
+                  {
+                    id: savedQuotation.id,
+                    zohoQuoteId: bgCrm.quoteId,
+                    zohoLeadId: bgCrm.leadId,
+                    zohoContactId: bgCrm.contactId,
+                    zohoAccountId: bgCrm.accountId,
+                    syncMode: bgCrm.syncMode,
+                  }
+                );
+              }
+            } catch (bgCrmErr) {
+              console.warn('[Quotation API] Background CRM sync notice:', bgCrmErr);
+            }
+          }
+
+          // 2. Drain notification results and persist final Sent/Failed delivery status
           const bgResults = await notifyPromise;
           if (bgResults && bgResults.length > 0) {
             const bgAdmin = bgResults.find(
@@ -455,16 +514,18 @@ export async function POST(req: Request) {
               (r) => r.channel === 'email_quote' || r.recipient.toLowerCase() === savedQuotation.email.toLowerCase()
             );
             if (bgAdmin || bgCustomer) {
-              const finalMktStatus = bgAdmin ? bgAdmin.status : 'sent';
-              const finalCustStatus = bgCustomer ? bgCustomer.status : 'sent';
+              const finalMktStatus = bgAdmin?.status || mktStatus;
+              const finalCustStatus = bgCustomer?.status || custStatus;
               await recordQuoteSubmission({
                 ...quoteLog,
                 marketing_status: finalMktStatus,
-                marketing_error: bgAdmin?.errorMessage,
+                marketing_error: bgAdmin?.errorMessage || mktError,
                 recipient_1_status: finalMktStatus,
+                recipient_1_error: bgAdmin?.errorMessage || mktError,
                 recipient_2_status: finalMktStatus,
+                recipient_2_error: bgAdmin?.errorMessage || mktError,
                 customer_email_status: finalCustStatus,
-                customer_email_error: bgCustomer?.errorMessage,
+                customer_email_error: bgCustomer?.errorMessage || custError,
               }).catch(() => {});
             }
           }
@@ -522,7 +583,7 @@ export async function POST(req: Request) {
         status: custStatus,
         provider: customerNotify?.provider,
         messageId: customerNotify?.messageId,
-        error: customerNotify?.errorMessage || (custStatus === 'failed' ? 'Email delivery timed out or failed' : undefined),
+        error: custError,
       },
       marketingEmail: {
         recipient: marketingEmail,
