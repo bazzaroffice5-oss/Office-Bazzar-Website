@@ -126,7 +126,18 @@ function getKVRestConfig(): { url: string; token: string } | null {
   };
 }
 
+// One-time KV circuit breaker / backoff when Upstash/Vercel KV returns HTTP 403 (plan limit reached)
+const KV_403_BACKOFF_MS = 15 * 60 * 1000; // 15 minutes
+let kvBackoffUntil = 0;
+let kvBackoffNoticeLogged = false;
+
+function isKvCircuitOpen(): boolean {
+  return kvBackoffUntil > 0 && Date.now() < kvBackoffUntil;
+}
+
 export async function callCloudKV(command: any[]): Promise<any> {
+  if (isKvCircuitOpen()) return null;
+
   const config = getKVRestConfig();
   if (!config) return null;
 
@@ -142,11 +153,28 @@ export async function callCloudKV(command: any[]): Promise<any> {
     });
 
     if (res.ok) {
+      if (kvBackoffUntil !== 0) {
+        kvBackoffUntil = 0;
+        kvBackoffNoticeLogged = false;
+      }
       const data = await res.json();
       return data?.result;
     }
+
+    if (res.status === 403) {
+      kvBackoffUntil = Date.now() + KV_403_BACKOFF_MS;
+      if (!kvBackoffNoticeLogged) {
+        kvBackoffNoticeLogged = true;
+        console.warn(
+          '[DurableStore] Upstash/Vercel KV returned HTTP 403 (plan limit reached). Backing off KV calls for 15 minutes and using Cloudinary (office-bazzar-db) durable fallback.'
+        );
+      }
+      return null;
+    }
   } catch (err) {
-    console.warn('[DurableStore] KV command notice:', err instanceof Error ? err.message : err);
+    if (!isKvCircuitOpen()) {
+      console.warn('[DurableStore] KV command notice:', err instanceof Error ? err.message : err);
+    }
   }
   return null;
 }
@@ -191,6 +219,7 @@ function getLocalMutex(key: string): LocalAsyncMutex {
  * Enhanced for high concurrency with 15 retries and jittered backoff.
  */
 async function acquireDistributedLock(lockKey: string, ttlMs = 8000, maxRetries = 15): Promise<string | null> {
+  if (isKvCircuitOpen()) return null;
   const config = getKVRestConfig();
   if (!config) return null;
 
@@ -198,11 +227,13 @@ async function acquireDistributedLock(lockKey: string, ttlMs = 8000, maxRetries 
   const fullKey = `lock:${lockKey}`;
 
   for (let attempt = 0; attempt < maxRetries; attempt++) {
+    if (isKvCircuitOpen()) return null;
     try {
       const result = await callCloudKV(['SET', fullKey, lockId, 'NX', 'PX', ttlMs]);
       if (result === 'OK') {
         return lockId;
       }
+      if (isKvCircuitOpen()) return null;
     } catch {}
 
     // Jittered backoff: 30ms to 120ms with progressive attempt jitter
