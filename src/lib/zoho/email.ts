@@ -23,7 +23,7 @@ export interface ZohoEmailDispatchResult {
   recipient: string;
   success: boolean;
   messageId?: string;
-  provider: 'zoho_crm_send_mail' | 'zoho_mail_api' | 'smtp' | 'zoho_unconfigured';
+  provider: 'zoho_crm_send_mail' | 'zoho_mail_api' | 'smtp' | 'resend' | 'zoho_unconfigured';
   error?: string;
   missingScopes?: string[];
   rawStatus?: number;
@@ -172,11 +172,122 @@ export async function sendZohoEmail(params: {
   leadId?: string;
   contactId?: string;
   attachInventoryPdf?: boolean;
+  /**
+   * When true (e.g. internal alerts to marketing@officebazzar.com), bypass Zoho CRM's
+   * buyer-record send_mail endpoint (which relays via @viafreezohocrm.in and may return
+   * a messageId without landing in internal inboxes) and dispatch directly via verified
+   * SMTP / Resend / Zoho Mail REST API.
+   */
+  isInternalNotification?: boolean;
 }): Promise<ZohoEmailDispatchResult> {
   const recipient = params.toEmail.trim().toLowerCase();
 
+  // Internal notifications (e.g. marketing@officebazzar.com): ALWAYS use direct verified
+  // delivery transport (SMTP / Resend / Zoho Mail REST API) rather than Zoho CRM record send_mail.
+  if (params.isInternalNotification) {
+    const internalErrors: string[] = [];
+    const missingScopesSet = new Set<string>();
+
+    // 1. Primary for internal alerts: Verified Serverless SMTP / Resend HTTPS API
+    const directRes = await sendSmtpEmailWithRetry({
+      to: recipient,
+      replyTo: params.replyTo,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    });
+
+    if (directRes.success) {
+      return {
+        recipient,
+        success: true,
+        messageId: directRes.messageId,
+        provider: directRes.provider === 'RESEND' ? 'resend' : 'smtp',
+      };
+    }
+    if (directRes.error) {
+      internalErrors.push(directRes.error);
+    }
+
+    // 2. Secondary for internal alerts: Official Zoho Mail REST API (if Zoho Mail scopes exist)
+    if (!zohoMailApiFailedOrMissingScope && (await isZohoConfigured())) {
+      try {
+        const token = await getZohoAccessToken();
+        const mailAcc = await resolveZohoMailAccountId(token);
+        if (mailAcc.accountId) {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          try {
+            const mailRes = await fetch(
+              `https://mail.zoho.in/api/accounts/${mailAcc.accountId}/messages`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Zoho-oauthtoken ${token}`,
+                  'Content-Type': 'application/json',
+                  Accept: 'application/json',
+                },
+                body: JSON.stringify({
+                  fromAddress: mailAcc.fromEmail || 'dm@officebazzar.com',
+                  toAddress: recipient,
+                  subject: params.subject,
+                  content: params.html,
+                  mailFormat: 'html',
+                }),
+                signal: controller.signal,
+              }
+            ).finally(() => clearTimeout(timeoutId));
+
+            const mailJson: any = await mailRes.json().catch(() => ({}));
+            if (mailRes.ok && mailJson?.status?.code === 200) {
+              const msgId = mailJson?.data?.messageId || mailJson?.data?.mailId || `zoho_mail_${Date.now()}`;
+              return {
+                recipient,
+                success: true,
+                messageId: String(msgId),
+                provider: 'zoho_mail_api',
+              };
+            }
+            if (mailJson?.data?.errorCode === 'INVALID_OAUTHSCOPE') {
+              missingScopesSet.add('ZohoMail.messages.CREATE');
+              zohoMailApiFailedOrMissingScope = true;
+            }
+            internalErrors.push(
+              `Zoho Mail API send failed (HTTP ${mailRes.status}): ${JSON.stringify(mailJson?.data || mailJson)}`
+            );
+          } catch (fetchErr) {
+            internalErrors.push(
+              `Zoho Mail API fetch error: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`
+            );
+          }
+        } else {
+          if (mailAcc.missingScope) {
+            mailAcc.missingScope.split(',').forEach((s) => missingScopesSet.add(s.trim()));
+          }
+          if (mailAcc.error) {
+            internalErrors.push(mailAcc.error);
+          }
+        }
+      } catch (zohoErr) {
+        internalErrors.push(
+          `Zoho Mail API error: ${zohoErr instanceof Error ? zohoErr.message : String(zohoErr)}`
+        );
+      }
+    }
+
+    return {
+      recipient,
+      success: false,
+      provider: directRes.provider === 'RESEND' ? 'resend' : 'smtp',
+      error:
+        internalErrors.join(' | ') ||
+        `Verified direct delivery to ${recipient} failed. Configure valid SMTP credentials (SMTP_HOST/SMTP_USER/SMTP_PASS) or verify officebazzar.com in Resend.`,
+      missingScopes: missingScopesSet.size > 0 ? Array.from(missingScopesSet) : undefined,
+    };
+  }
+
   if (!(await isZohoConfigured())) {
-    // If Zoho OAuth is unconfigured, immediately try hardened Serverless SMTP
+    // If Zoho OAuth is unconfigured, immediately try hardened Serverless SMTP / Resend
     const smtpRes = await sendSmtpEmailWithRetry({
       to: recipient,
       replyTo: params.replyTo,
@@ -190,7 +301,7 @@ export async function sendZohoEmail(params: {
         recipient,
         success: true,
         messageId: smtpRes.messageId,
-        provider: 'smtp',
+        provider: smtpRes.provider === 'RESEND' ? 'resend' : 'smtp',
       };
     }
 
@@ -364,7 +475,7 @@ export async function sendZohoEmail(params: {
       }
     }
 
-    // 3. Fallback: Hardened Serverless SMTP (Nodemailer via smtppro.zoho.in)
+    // 3. Fallback: Hardened Serverless SMTP / Resend API
     const smtpRes = await sendSmtpEmailWithRetry({
       to: recipient,
       replyTo: params.replyTo,
@@ -378,7 +489,7 @@ export async function sendZohoEmail(params: {
         recipient,
         success: true,
         messageId: smtpRes.messageId,
-        provider: 'smtp',
+        provider: smtpRes.provider === 'RESEND' ? 'resend' : 'smtp',
       };
     } else if (smtpRes.error) {
       errorMessages.push(`SMTP error: ${smtpRes.error}`);
@@ -407,7 +518,7 @@ export async function sendZohoEmail(params: {
           recipient,
           success: true,
           messageId: smtpFallback.messageId,
-          provider: 'smtp',
+          provider: smtpFallback.provider === 'RESEND' ? 'resend' : 'smtp',
         };
       }
     } catch {

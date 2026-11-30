@@ -34,7 +34,7 @@ export interface AdminRecipientStatus {
 export interface QuoteEmailNotificationResult {
   success: boolean;
   messageId?: string;
-  provider: 'zoho_crm_send_mail' | 'zoho_mail_api' | 'smtp' | 'zoho_unconfigured' | 'simulated' | 'unconfigured';
+  provider: 'zoho_crm_send_mail' | 'zoho_mail_api' | 'smtp' | 'resend' | 'zoho_unconfigured' | 'simulated' | 'unconfigured';
   isDuplicate?: boolean;
   admin1: AdminRecipientStatus;
   admin2: AdminRecipientStatus;
@@ -57,7 +57,7 @@ export interface ContactUsSubmission {
 export interface ContactEmailNotificationResult {
   success: boolean;
   messageId?: string;
-  provider: 'zoho_crm_send_mail' | 'zoho_mail_api' | 'smtp' | 'zoho_unconfigured' | 'simulated' | 'unconfigured';
+  provider: 'zoho_crm_send_mail' | 'zoho_mail_api' | 'smtp' | 'resend' | 'zoho_unconfigured' | 'simulated' | 'unconfigured';
   to: string;
   cc: string;
   error?: string;
@@ -628,7 +628,9 @@ export async function sendAdminQuotationEmail(
   const html = buildQuotationEmailHtml(quotation, cleanRecipient, partnerEmail);
   const text = buildQuotationEmailText(quotation, cleanRecipient, partnerEmail);
 
-  // Send ONLY to the assigned admin. attachInventoryPdf: false ensures ZERO attachments!
+  // Send ONLY to the assigned internal admin via verified direct transport (SMTP / Resend / Zoho Mail API).
+  // Never route internal alerts through Zoho CRM buyer-record send_mail (@viafreezohocrm.in), which can
+  // return a messageId without landing in the marketing@officebazzar.com inbox.
   const zohoResult: ZohoEmailDispatchResult = await sendZohoEmail({
     toEmail: cleanRecipient,
     toName: roleLabel,
@@ -636,10 +638,8 @@ export async function sendAdminQuotationEmail(
     subject,
     html,
     text,
-    quoteId: crmContext?.zohoQuoteId || quotation.zohoQuoteId,
-    leadId: crmContext?.zohoLeadId || quotation.zohoLeadId,
-    contactId: crmContext?.zohoContactId || quotation.zohoContactId,
     attachInventoryPdf: false,
+    isInternalNotification: true,
   });
 
   if (zohoResult.success) {
