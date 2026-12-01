@@ -139,14 +139,19 @@ export default async function ProductsPage({
   const leanProducts: Product[] = paginatedProducts.map((p) => ({
     ...p,
     description: '',
+    shortDescription: '',
     specifications: {},
     tags: undefined,
+    metaTitle: undefined,
+    metaDescription: undefined,
     images: p.images && p.images.length > 0 ? [p.images[0]] : [],
   }));
 
   const categories = APPROVED_CATEGORIES.map((slug) =>
     allCategories.find((c) => c.slug === slug)
-  ).filter((c): c is NonNullable<typeof c> => Boolean(c));
+  )
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    .map((c) => ({ ...c, subcategories: [] }));
 
   const totalPages = Math.max(1, Math.ceil(totalProducts / limit));
 

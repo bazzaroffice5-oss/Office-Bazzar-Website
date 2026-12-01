@@ -111,8 +111,11 @@ export default async function ProductPage({
   const relatedProducts = rawRelatedProducts.map((p) => ({
     ...p,
     description: '',
+    shortDescription: '',
     specifications: {},
     tags: undefined,
+    metaTitle: undefined,
+    metaDescription: undefined,
     images: p.images && p.images.length > 0 ? [p.images[0]] : [],
   }));
 

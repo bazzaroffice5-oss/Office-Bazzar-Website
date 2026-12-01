@@ -58,9 +58,9 @@ export const SITE_CONFIG = {
     corporateEmail: 'dm@officebazzar.com',
   },
   social: {
-    linkedin: 'https://www.linkedin.com/company/officebazzar',
-    facebook: 'https://www.facebook.com/officebazzar',
-    instagram: 'https://www.instagram.com/officebazzar',
+    linkedin: '',
+    facebook: 'https://www.facebook.com/profile.php?id=61595314354926',
+    instagram: 'https://www.instagram.com/officebazzarofficial/',
   },
   defaultOgImage: '/android-chrome-512x512.png',
   logoUrl: '/images/officebazzar-logo-transparent.png',
@@ -86,7 +86,7 @@ export const SEO_CONFIG = {
 export function formatSeoTitle(rawTitle?: string): string {
   const brand = 'Office Bazzar';
   if (!rawTitle || !rawTitle.trim()) {
-    return 'Office Bazzar | Office Supplies & Corporate Procurement India';
+    return 'Office Bazzar | Corporate Office Supplies India';
   }
   const stripped = rawTitle
     .replace(/\s*[|–-]\s*Office\s*Bazzar(\s+India)?(\s*[|–-]\s*Office\s*Bazzar(\s+India)?)*\s*$/i, '')
@@ -94,7 +94,7 @@ export function formatSeoTitle(rawTitle?: string): string {
     .trim();
 
   if (!stripped || stripped.toLowerCase() === 'office bazzar' || stripped.toLowerCase() === 'officebazzar') {
-    return 'Office Bazzar | Office Supplies & Corporate Procurement India';
+    return 'Office Bazzar | Corporate Office Supplies India';
   }
 
   const withBrand = `${stripped} | ${brand}`;
@@ -109,7 +109,7 @@ export function formatSeoTitle(rawTitle?: string): string {
 
 /**
  * Generates an authoritative, 100% globally unique SEO title for product pages.
- * Preserves the distinguishing SKU code and stays strictly within 60-65 characters.
+ * Preserves the distinguishing SKU code and stays strictly within 60 characters.
  */
 export function formatProductSeoTitle(product: { name: string; sku?: string; brandName?: string }): string {
   const brand = 'Office Bazzar';
@@ -123,7 +123,7 @@ export function formatProductSeoTitle(product: { name: string; sku?: string; bra
     .trim();
 
   const suffix = sku ? ` (${sku}) | ${brand}` : ` | ${brand}`;
-  const maxTitleLen = 65;
+  const maxTitleLen = 60;
   const maxNameLen = maxTitleLen - suffix.length;
 
   if (name.length > maxNameLen && maxNameLen > 15) {

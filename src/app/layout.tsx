@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
-  title: 'Office Bazzar | Office Supplies & Corporate Procurement India',
+  title: 'Office Bazzar | Corporate Office Supplies India',
   description:
     'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.',
   keywords: [
@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Office Bazzar | Office Supplies & Corporate Procurement India',
+    title: 'Office Bazzar | Corporate Office Supplies India',
     description:
       'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.',
     url: `${SITE_CONFIG.url}/`,
@@ -81,7 +81,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Office Bazzar | Office Supplies & Corporate Procurement India',
+    title: 'Office Bazzar | Corporate Office Supplies India',
     description:
       'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.',
     images: [`${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`],

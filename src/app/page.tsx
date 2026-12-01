@@ -15,7 +15,7 @@ const AboutSummarySection = dynamic(() => import('@/components/home/AboutSummary
 const HomeBlogSection = dynamic(() => import('@/components/home/HomeBlogSection'));
 const HomeFaqSection = dynamic(() => import('@/components/home/HomeFaqSection'));
 
-const HOMEPAGE_TITLE = 'Office Bazzar | Office Supplies & Corporate Procurement India';
+const HOMEPAGE_TITLE = 'Office Bazzar | Corporate Office Supplies India';
 const HOMEPAGE_DESCRIPTION =
   'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.';
 const HOMEPAGE_CANONICAL = `${SITE_CONFIG.url}/`;
@@ -53,10 +53,16 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [categories, { posts: rawLatestBlogPosts }] = await Promise.all([
+  const [rawCategories, { posts: rawLatestBlogPosts }] = await Promise.all([
     getCategories(),
     getBlogPosts({ perPage: 3, includeDrafts: false }),
   ]);
+
+  // Strip nested subcategories from homepage category cards to keep inline HTML compact
+  const categories = rawCategories.map((c) => ({
+    ...c,
+    subcategories: [],
+  }));
 
   // Pass only lean preview fields to the client component (omit full blog AST content & SEO metadata from homepage HTML)
   const latestBlogPosts = rawLatestBlogPosts.map((post) => ({

@@ -1,12 +1,12 @@
 import React from 'react';
 import { getCategories, getCatalogFilterMetadata } from '@/lib/db/store';
 import ShopPageClient from '@/components/shop/ShopPageClient';
-import { getCanonicalUrl, SITE_CONFIG } from '@/lib/seo/config';
+import { getCanonicalUrl, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 
 export const revalidate = 3600;
 
 export async function generateMetadata() {
-  const metaTitle = 'Shop Workplace Solutions | Corporate Procurement | OfficeBazzar Chennai';
+  const metaTitle = formatSeoTitle('Shop Workplace & Corporate Supplies');
   const metaDescription =
     'Browse our complete range of corporate office supplies, housekeeping chemicals, technology consumables, and packaging materials at wholesale rates.';
   const canonical = getCanonicalUrl('/shop');

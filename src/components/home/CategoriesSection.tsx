@@ -4,15 +4,14 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
-import { CATEGORIES } from '@/lib/data/catalog';
 import { Category } from '@/types';
 
 export default function CategoriesSection({
-  categories = CATEGORIES,
+  categories = [],
 }: {
   categories?: Category[];
 }) {
-  const displayCategories = categories && categories.length > 0 ? categories : CATEGORIES;
+  const displayCategories = categories || [];
   return (
     <section className="w-full py-12 sm:py-16 bg-slate-50/70 border-b border-slate-100">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">

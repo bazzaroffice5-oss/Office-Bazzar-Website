@@ -50,7 +50,7 @@ export async function generateMetadata({
     };
   }
 
-  const metaTitle = post.seo?.title || formatSeoTitle(post.title);
+  const metaTitle = formatSeoTitle(post.seo?.title || post.title);
   const metaDescription =
     post.seo?.description || post.excerpt.replace(/\s*\[\.\.\.\]\s*$/, '').trim();
   const canonicalUrl = post.seo?.canonical || getCanonicalUrl(`/blog/${post.slug}`);

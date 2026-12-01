@@ -174,8 +174,11 @@ export default async function CategoryPage({
   const leanProducts = productsData.products.map((p) => ({
     ...p,
     description: '',
+    shortDescription: '',
     specifications: {},
     tags: undefined,
+    metaTitle: undefined,
+    metaDescription: undefined,
     images: p.images && p.images.length > 0 ? [p.images[0]] : [],
   }));
 
