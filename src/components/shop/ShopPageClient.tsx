@@ -123,6 +123,21 @@ export default function ShopPageClient({
           })}
         </div>
       </section>
+
+      {/* Concise Institutional Supply Overview */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        <div className="bg-white rounded-2xl border border-[#E2EBE3] p-6 sm:p-8 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-3">
+          <h2 className="text-base sm:text-lg font-bold text-[#111827]">
+            Streamlined Corporate Procurement Across India
+          </h2>
+          <p>
+            From daily office stationery and paper products to industrial housekeeping chemicals, washroom dispensers, printer toners, and warehouse packaging supplies, Office Bazzar serves as a single-source B2B partner for growing businesses and large enterprises.
+          </p>
+          <p>
+            Browse any department above to review product specifications, build your quotation list, and request customized corporate pricing with compliant GST tax invoicing and dependable doorstep logistics.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

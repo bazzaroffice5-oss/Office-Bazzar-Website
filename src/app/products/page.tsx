@@ -1,7 +1,7 @@
 import React from 'react';
 import ProductListingClient from '@/components/product/ProductListingClient';
-import { getProducts, getCategories, getBrands, getCatalogFilterMetadata } from '@/lib/db/store';
-import { FilterParams } from '@/types';
+import { getProducts, getCategories, getCatalogFilterMetadata } from '@/lib/db/store';
+import { FilterParams, Product } from '@/types';
 import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 
@@ -120,7 +120,7 @@ export default async function ProductsPage({
   const currentPage = !isNaN(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const limit = 24;
 
-  const [filterMetadata, { products: paginatedProducts, total: totalProducts }, allCategories, brands] =
+  const [filterMetadata, { products: paginatedProducts, total: totalProducts }, allCategories] =
     await Promise.all([
       getCatalogFilterMetadata(),
       getProducts({
@@ -133,8 +133,16 @@ export default async function ProductsPage({
         limit,
       }),
       getCategories(),
-      getBrands(),
     ]);
+
+  // Trim heavy detail-only fields from listing cards to keep serialized HTML compact
+  const leanProducts: Product[] = paginatedProducts.map((p) => ({
+    ...p,
+    description: '',
+    specifications: {},
+    tags: undefined,
+    images: p.images && p.images.length > 0 ? [p.images[0]] : [],
+  }));
 
   const categories = APPROVED_CATEGORIES.map((slug) =>
     allCategories.find((c) => c.slug === slug)
@@ -158,12 +166,11 @@ export default async function ProductsPage({
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={collectionJsonLd} />
       <ProductListingClient
-        initialProducts={paginatedProducts}
+        initialProducts={leanProducts}
         totalProducts={totalProducts}
         currentPage={currentPage}
         totalPages={totalPages}
         categories={categories}
-        brands={brands}
         availableBrands={filterMetadata.availableBrands}
         categoryCounts={filterMetadata.categoryCounts}
         subcategoryCounts={filterMetadata.subcategoryCounts}

@@ -179,6 +179,19 @@ export default function AllCategoriesClient({
           </div>
         </div>
       </div>
+
+      {/* Concise Corporate Procurement Guide for Buyers */}
+      <section className="mt-10 bg-white rounded-2xl border border-[#E2EBE3] p-6 sm:p-8 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-3">
+        <h2 className="text-base sm:text-lg font-bold text-[#111827]">
+          Corporate Workplace &amp; Institutional Supply Categories
+        </h2>
+        <p>
+          Office Bazzar supplies enterprises, IT parks, educational institutions, hospitals, and corporate facilities across India with verified office stationery, housekeeping and hygiene chemicals, printer consumables, and industrial packaging materials. Every category is organized for quick bulk selection and quotation requests.
+        </p>
+        <p>
+          Procurement teams can consolidate monthly stationery replenishment, Diversey Taski and Hi-Clean housekeeping essentials, compatible laser toners, thermal rolls, and BOPP carton sealing tapes under a single Annual Rate Contract (ARC) with compliant GST tax invoicing and scheduled multi-branch delivery from our regional hubs in Chennai, Bengaluru, Hyderabad, and Mumbai.
+        </p>
+      </section>
     </div>
   );
 }

@@ -53,10 +53,22 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [categories, { posts: latestBlogPosts }] = await Promise.all([
+  const [categories, { posts: rawLatestBlogPosts }] = await Promise.all([
     getCategories(),
     getBlogPosts({ perPage: 3, includeDrafts: false }),
   ]);
+
+  // Pass only lean preview fields to the client component (omit full blog AST content & SEO metadata from homepage HTML)
+  const latestBlogPosts = rawLatestBlogPosts.map((post) => ({
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    category: post.category,
+    excerpt: post.excerpt,
+    publishedDate: post.publishedDate,
+    readTime: post.readTime,
+    imageUrl: post.imageUrl,
+  }));
 
   return (
     <main className="min-h-screen bg-white">

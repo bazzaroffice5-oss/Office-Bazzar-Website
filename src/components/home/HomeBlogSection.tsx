@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Calendar, Clock } from 'lucide-react';
-import { BLOG_POSTS } from '@/lib/data/blog';
 
 interface HomeBlogSectionProps {
   posts?: Array<{
@@ -20,11 +19,8 @@ interface HomeBlogSectionProps {
 }
 
 export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectionProps = {}) {
-  const posts = incomingPosts && incomingPosts.length > 0
-    ? incomingPosts.slice(0, 3)
-    : [...BLOG_POSTS]
-        .sort((a, b) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime())
-        .slice(0, 3);
+  const posts = incomingPosts && incomingPosts.length > 0 ? incomingPosts.slice(0, 3) : [];
+  if (posts.length === 0) return null;
 
   return (
     <section className="w-full py-12 sm:py-16 bg-white border-b border-slate-100">

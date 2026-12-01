@@ -221,6 +221,19 @@ export default function CategoryLandingClient({
             </Link>
           ))}
         </div>
+
+        {/* Concise Category Procurement Overview */}
+        <section className="mt-12 bg-white rounded-2xl border border-[#E2EBE3] p-6 sm:p-8 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-3">
+          <h2 className="text-base sm:text-lg font-bold text-[#111827]">
+            Bulk B2B Procurement for {category.name}
+          </h2>
+          <p>
+            Office Bazzar delivers institutional-grade {category.name.toLowerCase()} for corporate offices, facilities management teams, and multi-location enterprises across India. Select any specialized subcategory above or open the complete catalogue to add items directly to your quotation cart.
+          </p>
+          <p>
+            All corporate orders include GST-compliant B2B tax invoices with full Input Tax Credit (ITC) documentation, dedicated account coordination, and reliable dispatch from our fulfillment warehouses in Chennai, Bengaluru, Hyderabad, and Mumbai. Need customized rate contracts or recurring monthly schedules? Submit an institutional quote request and our team will respond promptly.
+          </p>
+        </section>
       </div>
     );
   }

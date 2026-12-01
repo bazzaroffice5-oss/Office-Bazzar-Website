@@ -1,10 +1,7 @@
 import React from 'react';
 import { redirect } from 'next/navigation';
-import { getProducts } from '@/lib/db/store';
-import {
-  NINE_SUBCATEGORIES,
-  isProductInSubcategory,
-} from '@/lib/data/catalog';
+import { getCatalogFilterMetadata } from '@/lib/db/store';
+import { NINE_SUBCATEGORIES } from '@/lib/data/catalog';
 import AllCategoriesClient from '@/components/category/AllCategoriesClient';
 import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
@@ -74,16 +71,22 @@ export default async function AllCategoriesPage({
     redirect(`/category/${targetSlug}${query}`);
   }
 
-  // 1. Fetch products
-  const { products: allProducts } = await getProducts();
+  // 1. Read cached catalog filter metadata (avoids scanning all 1,900+ products per request)
+  const filterMetadata = await getCatalogFilterMetadata();
 
   // 2. The 10 cards: All Products first, followed by the 9 categories
   const categories = [ALL_PRODUCTS_CARD, ...NINE_SUBCATEGORIES];
 
-  // 3. Compute accurate product counts based on actual active products
+  // 3. Compute accurate product counts from cached metadata
   const productCounts: Record<string, number> = {};
   categories.forEach((sub) => {
-    const count = allProducts.filter((p) => isProductInSubcategory(p, sub.slug)).length;
+    const count =
+      sub.slug === 'all-products'
+        ? filterMetadata.totalActiveProducts
+        : filterMetadata.subcategoryCounts[sub.slug] ||
+          filterMetadata.subcategoryCounts[sub.id] ||
+          filterMetadata.categoryCounts[sub.slug] ||
+          0;
     const resolvedCount = count > 0 ? count : (sub.itemCount || 0);
     productCounts[sub.id] = resolvedCount;
     productCounts[sub.slug] = resolvedCount;

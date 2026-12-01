@@ -102,10 +102,19 @@ export default async function ProductPage({
     notFound();
   }
 
-  const [relatedProducts, brands] = await Promise.all([
-    getRelatedProducts(product.id, 12),
+  const [rawRelatedProducts, brands] = await Promise.all([
+    getRelatedProducts(product.id, 8),
     getBrands(),
   ]);
+
+  // Trim heavy detail-only fields from related product cards to keep HTML size compact
+  const relatedProducts = rawRelatedProducts.map((p) => ({
+    ...p,
+    description: '',
+    specifications: {},
+    tags: undefined,
+    images: p.images && p.images.length > 0 ? [p.images[0]] : [],
+  }));
 
   const brandNameClean = (product.brandName || 'OfficeBazzar').toLowerCase();
   const brand =

@@ -171,13 +171,21 @@ export default async function CategoryPage({
     path: `/category/${category.slug}`,
   });
 
+  const leanProducts = productsData.products.map((p) => ({
+    ...p,
+    description: '',
+    specifications: {},
+    tags: undefined,
+    images: p.images && p.images.length > 0 ? [p.images[0]] : [],
+  }));
+
   return (
     <main className="min-h-screen bg-[#F5FAF6]">
       <JsonLd data={breadcrumbJsonLd} />
       <JsonLd data={collectionJsonLd} />
       <CategoryLandingClient
         category={category}
-        initialProducts={productsData.products}
+        initialProducts={leanProducts}
         totalProducts={totalProducts}
         currentPage={currentPage}
         totalPages={totalPages}
