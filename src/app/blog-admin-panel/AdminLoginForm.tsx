@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   Lock,
@@ -19,6 +19,27 @@ export default function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const usernameInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const hasUserTypedRef = useRef(false);
+
+  useEffect(() => {
+    const clearAutofill = () => {
+      if (hasUserTypedRef.current) return;
+      if (usernameInputRef.current && usernameInputRef.current.value) {
+        usernameInputRef.current.value = '';
+      }
+      if (passwordInputRef.current && passwordInputRef.current.value) {
+        passwordInputRef.current.value = '';
+      }
+      setUsername('');
+      setPassword('');
+    };
+
+    clearAutofill();
+    const timer = window.setTimeout(clearAutofill, 150);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,7 +104,7 @@ export default function AdminLoginForm() {
             <span className="w-2.5 h-2.5 rounded-full bg-[#16a34a]" />
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             {error && (
               <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
@@ -98,10 +119,17 @@ export default function AdminLoginForm() {
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  ref={usernameInputRef}
                   type="text"
-                  autoComplete="username"
+                  name="blog_admin_identifier"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-form-type="other"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => {
+                    hasUserTypedRef.current = true;
+                    setUsername(e.target.value);
+                  }}
                   placeholder="Enter administrator email or username"
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#004b87] focus:bg-white focus:ring-1 focus:ring-[#004b87] transition-all font-normal"
                 />
@@ -115,10 +143,17 @@ export default function AdminLoginForm() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
+                  ref={passwordInputRef}
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
+                  name="blog_admin_secret"
+                  autoComplete="new-password"
+                  data-lpignore="true"
+                  data-form-type="other"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    hasUserTypedRef.current = true;
+                    setPassword(e.target.value);
+                  }}
                   placeholder="Enter your password"
                   className="w-full pl-10 pr-11 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#004b87] focus:bg-white focus:ring-1 focus:ring-[#004b87] transition-all font-normal"
                 />

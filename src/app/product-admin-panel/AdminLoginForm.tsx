@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Lock, Mail, ShieldAlert, ArrowRight, Loader2, Eye, EyeOff } from 'lucide-react';
 
@@ -10,6 +10,27 @@ export default function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const hasUserTypedRef = useRef(false);
+
+  useEffect(() => {
+    const clearAutofill = () => {
+      if (hasUserTypedRef.current) return;
+      if (emailInputRef.current && emailInputRef.current.value) {
+        emailInputRef.current.value = '';
+      }
+      if (passwordInputRef.current && passwordInputRef.current.value) {
+        passwordInputRef.current.value = '';
+      }
+      setEmail('');
+      setPassword('');
+    };
+
+    clearAutofill();
+    const timer = window.setTimeout(clearAutofill, 150);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +88,7 @@ export default function AdminLoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} autoComplete="off" className="space-y-5">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
               Email Address
@@ -75,12 +96,19 @@ export default function AdminLoginForm() {
             <div className="relative">
               <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={emailInputRef}
                 type="email"
+                name="product_admin_identifier"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="bazzaroffcie5@gmail.com"
-                autoComplete="email"
+                onChange={(e) => {
+                  hasUserTypedRef.current = true;
+                  setEmail(e.target.value);
+                }}
+                placeholder="Enter administrator email"
+                autoComplete="off"
+                data-lpignore="true"
+                data-form-type="other"
                 className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c] focus:bg-white focus:ring-2 focus:ring-[#ea580c]/15 transition-all"
               />
             </div>
@@ -93,12 +121,19 @@ export default function AdminLoginForm() {
             <div className="relative">
               <Lock className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={passwordInputRef}
                 type={showPassword ? 'text' : 'password'}
+                name="product_admin_secret"
                 required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                autoComplete="current-password"
+                onChange={(e) => {
+                  hasUserTypedRef.current = true;
+                  setPassword(e.target.value);
+                }}
+                placeholder="Enter your password"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-form-type="other"
                 className="w-full pl-11 pr-11 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c] focus:bg-white focus:ring-2 focus:ring-[#ea580c]/15 transition-all"
               />
               <button
