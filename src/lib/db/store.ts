@@ -361,59 +361,58 @@ export async function getProducts(filters?: FilterParams): Promise<{ products: P
     result = result.filter((p) => (p.stockQuantity ?? 0) > 0);
   }
 
-  // Sorting with deterministic SKU tie-breaker to ensure stable pagination
-  if (filters?.sortBy) {
-    switch (filters.sortBy) {
-      case 'price_asc':
-      case 'price-low':
-        result.sort((a, b) => {
-          const diff = (a.price ?? 0) - (b.price ?? 0);
-          if (diff !== 0) return diff;
-          return a.sku.localeCompare(b.sku);
-        });
-        break;
-      case 'price_desc':
-      case 'price-high':
-        result.sort((a, b) => {
-          const diff = (b.price ?? 0) - (a.price ?? 0);
-          if (diff !== 0) return diff;
-          return a.sku.localeCompare(b.sku);
-        });
-        break;
-      case 'rating':
-        result.sort((a, b) => {
-          const diff = (b.rating ?? 0) - (a.rating ?? 0);
-          if (diff !== 0) return diff;
-          return a.sku.localeCompare(b.sku);
-        });
-        break;
-      case 'name':
-        result.sort((a, b) => {
-          const diff = a.name.localeCompare(b.name);
-          if (diff !== 0) return diff;
-          return a.sku.localeCompare(b.sku);
-        });
-        break;
-      case 'newest':
-        result.sort((a, b) => {
-          const diff = b.id.localeCompare(a.id);
-          if (diff !== 0) return diff;
-          return a.sku.localeCompare(b.sku);
-        });
-        break;
-      case 'relevance':
-      default:
-        result.sort((a, b) => {
-          if (a.bestseller && !b.bestseller) return -1;
-          if (!a.bestseller && b.bestseller) return 1;
-          if (a.featured && !b.featured) return -1;
-          if (!a.featured && b.featured) return 1;
-          const ratingDiff = (b.rating ?? 0) - (a.rating ?? 0);
-          if (ratingDiff !== 0) return ratingDiff;
-          return a.sku.localeCompare(b.sku);
-        });
-        break;
-    }
+  // Always apply deterministic sorting with SKU tie-breaker so displayed products stay steady across requests
+  const activeSort = filters?.sortBy || 'relevance';
+  switch (activeSort) {
+    case 'price_asc':
+    case 'price-low':
+      result.sort((a, b) => {
+        const diff = (a.price ?? 0) - (b.price ?? 0);
+        if (diff !== 0) return diff;
+        return a.sku.localeCompare(b.sku);
+      });
+      break;
+    case 'price_desc':
+    case 'price-high':
+      result.sort((a, b) => {
+        const diff = (b.price ?? 0) - (a.price ?? 0);
+        if (diff !== 0) return diff;
+        return a.sku.localeCompare(b.sku);
+      });
+      break;
+    case 'rating':
+      result.sort((a, b) => {
+        const diff = (b.rating ?? 0) - (a.rating ?? 0);
+        if (diff !== 0) return diff;
+        return a.sku.localeCompare(b.sku);
+      });
+      break;
+    case 'name':
+      result.sort((a, b) => {
+        const diff = a.name.localeCompare(b.name);
+        if (diff !== 0) return diff;
+        return a.sku.localeCompare(b.sku);
+      });
+      break;
+    case 'newest':
+      result.sort((a, b) => {
+        const diff = b.id.localeCompare(a.id);
+        if (diff !== 0) return diff;
+        return a.sku.localeCompare(b.sku);
+      });
+      break;
+    case 'relevance':
+    default:
+      result.sort((a, b) => {
+        if (a.bestseller && !b.bestseller) return -1;
+        if (!a.bestseller && b.bestseller) return 1;
+        if (a.featured && !b.featured) return -1;
+        if (!a.featured && b.featured) return 1;
+        const ratingDiff = (b.rating ?? 0) - (a.rating ?? 0);
+        if (ratingDiff !== 0) return ratingDiff;
+        return a.sku.localeCompare(b.sku);
+      });
+      break;
   }
 
   const total = result.length;
@@ -671,14 +670,16 @@ export const getRelatedProducts = cache(async (productId: string, limit = 4): Pr
     getProductsFromZoho(false),
     getZohoDeletedSkus(),
   ]);
-  const pool = (zohoProducts && zohoProducts.length > 0 ? zohoProducts : storeState.productsList).filter(
-    (p) =>
-      p.isActive !== false &&
-      !(p as any).isDeleted &&
-      !deletedSkus.has(p.sku.toUpperCase()) &&
-      (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-      (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
-  );
+  const pool = (zohoProducts && zohoProducts.length > 0 ? zohoProducts : storeState.productsList)
+    .filter(
+      (p) =>
+        p.isActive !== false &&
+        !(p as any).isDeleted &&
+        !deletedSkus.has(p.sku.toUpperCase()) &&
+        (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
+        (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
+    )
+    .sort((a, b) => a.sku.localeCompare(b.sku));
 
   if (!current) return pool.slice(0, limit);
 

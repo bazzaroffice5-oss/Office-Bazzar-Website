@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useTransition } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -60,6 +60,7 @@ export default function ProductListingClient({
 
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const hasUserEditedSearchRef = useRef(false);
   const [selectedFilter, setSelectedFilter] = useState<string>(
     initialSubcategorySlug
       ? `sub:${initialSubcategorySlug}`
@@ -72,6 +73,7 @@ export default function ProductListingClient({
 
   // Sync state if initial props change on navigation
   useEffect(() => {
+    hasUserEditedSearchRef.current = false;
     setSearchQuery(initialQuery);
   }, [initialQuery]);
 
@@ -177,10 +179,12 @@ export default function ProductListingClient({
     return queryStr ? `/products?${queryStr}` : '/products';
   };
 
-  // Debounce live search
+  // Debounce live search ONLY after explicit user typing (prevents automatic navigation/product switching on mount or route sync)
   useEffect(() => {
+    if (!hasUserEditedSearchRef.current) return;
     const timer = setTimeout(() => {
-      if (searchQuery !== initialQuery) {
+      if (hasUserEditedSearchRef.current && searchQuery !== initialQuery) {
+        hasUserEditedSearchRef.current = false;
         navigateWithParams(searchQuery, selectedFilter, selectedBrand, sortBy, 1);
       }
     }, 400);
@@ -188,6 +192,7 @@ export default function ProductListingClient({
   }, [searchQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSearchChange = (val: string) => {
+    hasUserEditedSearchRef.current = true;
     setSearchQuery(val);
   };
 
