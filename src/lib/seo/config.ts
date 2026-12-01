@@ -331,8 +331,8 @@ export function getLocalBusinessJsonLd() {
     },
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: '13.0537',
-      longitude: '80.2618',
+      latitude: 13.0537,
+      longitude: 80.2618,
     },
     openingHoursSpecification: [
       {
@@ -375,15 +375,16 @@ export function getWebSiteJsonLd() {
 export function getBreadcrumbJsonLd(
   items: { name: string; url?: string; path?: string; item?: string }[]
 ) {
+  const validItems = items.filter((entry) => entry && entry.name && entry.name.trim().length > 0);
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: items.map((entry, index) => {
+    itemListElement: validItems.map((entry, index) => {
       const link = entry.url || entry.path || entry.item || '/';
       return {
         '@type': 'ListItem',
         position: index + 1,
-        name: entry.name,
+        name: entry.name.trim(),
         item: link.startsWith('http') ? link : getCanonicalUrl(link),
       };
     }),
@@ -391,37 +392,107 @@ export function getBreadcrumbJsonLd(
 }
 
 /**
- * Product Schema (schema.org/Product)
- * Strictly adheres to verified data without fake review counts or credentials
+ * CollectionPage Schema (schema.org/CollectionPage)
+ * Valid structured data for catalog, category, and listing pages.
+ */
+export function getCollectionPageJsonLd(params: {
+  name: string;
+  description: string;
+  path: string;
+}) {
+  const pageUrl = getCanonicalUrl(params.path);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': `${pageUrl}#collection`,
+    url: pageUrl,
+    name: params.name,
+    description: params.description,
+    isPartOf: {
+      '@id': `${SITE_CONFIG.url}/#website`,
+    },
+    publisher: {
+      '@id': `${SITE_CONFIG.url}/#organization`,
+    },
+  };
+}
+
+/**
+ * Product / ItemPage Schema (schema.org/Product or schema.org/ItemPage)
+ * Strictly adheres to Schema.org & Google Rich Results validation:
+ * - When public prices are intentionally omitted (B2B Request-for-Quote catalog),
+ *   emits a valid ItemPage schema with zero invalid/empty Offer or price fields.
+ * - When a verified positive public price is present, emits a complete Product schema with Offer.
  */
 export function getProductJsonLd(product: Product) {
-  const hasValidPrice = typeof product.price === 'number' && product.price > 0;
+  const hasValidPrice = typeof product.price === 'number' && Number.isFinite(product.price) && product.price > 0;
   const productUrl = getCanonicalUrl(`/product/${product.slug}`);
-  const schema: Record<string, unknown> = {
+  const resolvedImages =
+    product.images && product.images.length > 0
+      ? product.images
+          .filter((img): img is string => typeof img === 'string' && img.trim().length > 0)
+          .map((img) => {
+            const clean = img.trim();
+            if (clean.startsWith('http')) return clean;
+            return `${SITE_CONFIG.url}${clean.startsWith('/') ? clean : `/${clean}`}`;
+          })
+      : [`${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`];
+
+  const primaryImage = resolvedImages[0] || `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
+  const cleanDescription = (
+    product.description ||
+    product.shortDescription ||
+    `${product.name} supplied by Office Bazzar for corporate and bulk procurement across India.`
+  ).trim();
+  const sku = (product.sku || product.id || '').trim();
+  const brandName = (product.brandName || SITE_CONFIG.name).trim();
+
+  if (!hasValidPrice) {
+    // B2B Request-for-Quote product without public pricing: emit valid ItemPage JSON-LD
+    // to avoid invalid Product schema errors ("Either offers, review, or aggregateRating should be specified").
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'ItemPage',
+      '@id': `${productUrl}#webpage`,
+      url: productUrl,
+      name: product.name,
+      description: cleanDescription,
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: primaryImage,
+      },
+      isPartOf: {
+        '@id': `${SITE_CONFIG.url}/#website`,
+      },
+      publisher: {
+        '@id': `${SITE_CONFIG.url}/#organization`,
+      },
+      about: {
+        '@type': 'Thing',
+        name: product.name,
+        ...(sku ? { identifier: sku } : {}),
+        description: cleanDescription,
+        image: primaryImage,
+        url: productUrl,
+      },
+    };
+  }
+
+  return {
     '@context': 'https://schema.org',
     '@type': 'Product',
     '@id': `${productUrl}#product`,
     name: product.name,
-    image:
-      product.images && product.images.length > 0
-        ? product.images.map((img) => (img.startsWith('http') ? img : `${SITE_CONFIG.url}${img}`))
-        : [`${SITE_CONFIG.url}/images/brand-logo.svg`],
-    description:
-      product.description ||
-      product.shortDescription ||
-      `${product.name} supplied by Office Bazzar for corporate and bulk procurement across India.`,
-    sku: product.sku || product.id,
-    mpn: product.sku || product.id,
-    category: product.categoryName,
+    image: resolvedImages,
+    description: cleanDescription,
+    ...(sku ? { sku, mpn: sku } : {}),
+    ...(product.categoryName ? { category: product.categoryName } : {}),
     url: productUrl,
     brand: {
       '@type': 'Brand',
-      name: product.brandName || SITE_CONFIG.name,
+      name: brandName,
     },
-  };
-
-  if (hasValidPrice) {
-    schema.offers = {
+    offers: {
       '@type': 'Offer',
       priceCurrency: 'INR',
       price: product.price,
@@ -436,33 +507,37 @@ export function getProductJsonLd(product: Product) {
         '@type': 'Organization',
         name: SITE_CONFIG.legalName,
       },
-    };
-  }
-
-  return schema;
+    },
+  };
 }
 
 /**
  * Article Schema (schema.org/BlogPosting)
  */
 export function getArticleJsonLd(post: BlogPost) {
-  const cleanDescription = post.excerpt.replace(/\s*\[\.\.\.\]\s*$/, '').trim();
+  const cleanDescription =
+    post.excerpt.replace(/\s*\[\.\.\.\]\s*$/, '').trim() ||
+    `${post.title} — Corporate procurement guide by Office Bazzar.`;
   const imageUrl = post.imageUrl
     ? post.imageUrl.startsWith('http')
       ? post.imageUrl
-      : `${SITE_CONFIG.url}${post.imageUrl}`
+      : `${SITE_CONFIG.url}${post.imageUrl.startsWith('/') ? post.imageUrl : `/${post.imageUrl}`}`
     : `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
+  const parsedDate = new Date(post.publishedDate);
+  const isoDate = Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
+
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
     description: cleanDescription,
     image: [imageUrl],
-    datePublished: new Date(post.publishedDate).toISOString(),
-    dateModified: new Date(post.publishedDate).toISOString(),
+    datePublished: isoDate,
+    dateModified: isoDate,
     author: {
       '@type': 'Organization',
       name: post.author || 'Office Bazzar Editorial Team',
+      url: `${SITE_CONFIG.url}/`,
     },
     publisher: {
       '@type': 'Organization',
@@ -483,15 +558,16 @@ export function getArticleJsonLd(post: BlogPost) {
  * FAQPage Schema (schema.org/FAQPage)
  */
 export function getFaqJsonLd(faqs: { question: string; answer: string }[]) {
+  const validFaqs = faqs.filter((f) => f && f.question?.trim() && f.answer?.trim());
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map((faq) => ({
+    mainEntity: validFaqs.map((faq) => ({
       '@type': 'Question',
-      name: faq.question,
+      name: faq.question.trim(),
       acceptedAnswer: {
         '@type': 'Answer',
-        text: faq.answer,
+        text: faq.answer.trim(),
       },
     })),
   };

@@ -6,7 +6,7 @@ import {
   isProductInSubcategory,
 } from '@/lib/data/catalog';
 import AllCategoriesClient from '@/components/category/AllCategoriesClient';
-import { getCanonicalUrl, getBreadcrumbJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
+import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 import { Subcategory } from '@/types';
 
@@ -89,9 +89,17 @@ export default async function AllCategoriesPage({
     productCounts[sub.slug] = resolvedCount;
   });
 
+  const collectionJsonLd = getCollectionPageJsonLd({
+    name: 'Workplace Procurement Categories',
+    description:
+      'Explore Office Bazzar workplace procurement categories: Office Stationery, Housekeeping & Hygiene, Printers & Technology, and Packaging Supplies across India.',
+    path: '/categories',
+  });
+
   return (
     <main className="min-h-screen bg-[#F5FAF6]">
       <JsonLd data={getBreadcrumbJsonLd([{ name: 'Home', url: '/' }, { name: 'All Categories', url: '/categories' }])} />
+      <JsonLd data={collectionJsonLd} />
       <AllCategoriesClient
         categories={categories}
         productCounts={productCounts}

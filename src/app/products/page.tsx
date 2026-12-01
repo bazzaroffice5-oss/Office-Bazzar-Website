@@ -2,8 +2,16 @@ import React from 'react';
 import ProductListingClient from '@/components/product/ProductListingClient';
 import { getProducts, getCategories, getBrands, getCatalogFilterMetadata } from '@/lib/db/store';
 import { FilterParams } from '@/types';
-import { getCanonicalUrl, getBreadcrumbJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
+import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
+
+function formatSlugLabel(raw: string): string {
+  return raw
+    .replace(/^brand-/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 export async function generateMetadata({
   searchParams,
@@ -13,27 +21,46 @@ export async function generateMetadata({
   const resolved = await searchParams;
   const parsedPage = resolved?.page ? parseInt(resolved.page, 10) : 1;
   const isPaginated = !isNaN(parsedPage) && parsedPage > 1;
+  const hasEphemeralFilter = Boolean(resolved?.query || resolved?.sort);
 
   let rawTitle = 'Corporate Office Supplies & B2B Catalogue';
   let description =
-    'Browse 100+ verified corporate office stationery, housekeeping chemicals, printer toners, tissue napkins, and packaging supplies with bulk GST billing in India.';
+    'Browse verified corporate office stationery, housekeeping chemicals, printer toners, tissue napkins, and packaging supplies with bulk GST billing in India.';
 
+  const parts: string[] = [];
+  if (resolved?.sub) {
+    parts.push(formatSlugLabel(resolved.sub));
+  }
+  if (resolved?.category) {
+    parts.push(formatSlugLabel(resolved.category));
+  }
   if (resolved?.brand) {
-    const cleanBrand = resolved.brand.replace(/^brand-/, '').replace(/-/g, ' ');
-    const brandTitle = cleanBrand.replace(/\b\w/g, (c) => c.toUpperCase());
-    rawTitle = `${brandTitle} Office & Facility Supplies`;
-    description = `Explore genuine ${brandTitle} corporate supplies, office stationery, and facility products at Office Bazzar. Request bulk B2B quotes with GST billing across India.`;
-  } else if (resolved?.query) {
-    rawTitle = `Search: "${resolved.query}" - Corporate Supplies`;
-    description = `Explore wholesale pricing and bulk corporate packaging for "${resolved.query}" at Office Bazzar with 100% GST input tax credit across India.`;
+    parts.push(formatSlugLabel(resolved.brand));
+  }
+
+  if (resolved?.query) {
+    const cleanQuery = resolved.query.trim();
+    rawTitle = `Search: "${cleanQuery}" - Corporate Supplies`;
+    description = `Explore bulk corporate procurement options for "${cleanQuery}" at Office Bazzar with 100% GST input tax credit and pan-India delivery.`;
+  } else if (parts.length > 0) {
+    const label = parts.join(' - ');
+    rawTitle = `${label} | B2B Supplies`;
+    description = `Explore genuine ${label} for corporate offices and institutions at Office Bazzar. Request bulk B2B quotations with GST invoicing across India.`;
   }
 
   if (isPaginated) {
     rawTitle = `${rawTitle} - Page ${parsedPage}`;
+    description = `Page ${parsedPage} — ${description}`;
   }
 
   const title = formatSeoTitle(rawTitle);
-  const canonicalPath = isPaginated ? `/products?page=${parsedPage}` : '/products';
+  const canonicalParams = new URLSearchParams();
+  if (resolved?.category) canonicalParams.set('category', resolved.category);
+  if (resolved?.sub) canonicalParams.set('sub', resolved.sub);
+  if (resolved?.brand) canonicalParams.set('brand', resolved.brand);
+  if (isPaginated) canonicalParams.set('page', String(parsedPage));
+  const qs = canonicalParams.toString();
+  const canonicalPath = qs ? `/products?${qs}` : '/products';
   const canonicalUrl = getCanonicalUrl(canonicalPath);
   const ogImageUrl = `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
 
@@ -43,6 +70,14 @@ export async function generateMetadata({
     alternates: {
       canonical: canonicalUrl,
     },
+    ...(hasEphemeralFilter
+      ? {
+          robots: {
+            index: false,
+            follow: true,
+          },
+        }
+      : {}),
     openGraph: {
       title,
       description,
@@ -111,10 +146,17 @@ export default async function ProductsPage({
     { name: 'Home', url: '/' },
     { name: 'All Products', url: '/products' },
   ]);
+  const collectionJsonLd = getCollectionPageJsonLd({
+    name: 'Corporate Office Supplies & B2B Catalogue',
+    description:
+      'Browse verified corporate office stationery, housekeeping chemicals, printer toners, tissue napkins, and packaging supplies across India.',
+    path: '/products',
+  });
 
   return (
     <main className="min-h-screen bg-[#F5FAF6]">
       <JsonLd data={breadcrumbJsonLd} />
+      <JsonLd data={collectionJsonLd} />
       <ProductListingClient
         initialProducts={paginatedProducts}
         totalProducts={totalProducts}

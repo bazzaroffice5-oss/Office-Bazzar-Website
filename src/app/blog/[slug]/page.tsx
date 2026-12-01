@@ -103,21 +103,27 @@ export async function generateMetadata({
  * Generate Article / BlogPosting schema for search engine rich results.
  */
 function getUnifiedArticleJsonLd(post: KeystaticBlogPost) {
-  const imageUrl = post.imageUrl.startsWith('http')
-    ? post.imageUrl
-    : `${SITE_CONFIG.url}${post.imageUrl}`;
+  const imageUrl = post.imageUrl
+    ? post.imageUrl.startsWith('http')
+      ? post.imageUrl
+      : `${SITE_CONFIG.url}${post.imageUrl.startsWith('/') ? post.imageUrl : `/${post.imageUrl}`}`
+    : `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
+  const cleanDescription =
+    (post.excerpt || '').replace(/\s*\[\.\.\.\]\s*$/, '').trim() ||
+    `${post.title} — Corporate procurement guide by Office Bazzar.`;
 
   return {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
-    description: post.excerpt,
+    description: cleanDescription,
     image: [imageUrl],
     datePublished: post.publishedIsoDate,
-    dateModified: post.modifiedIsoDate,
+    dateModified: post.modifiedIsoDate || post.publishedIsoDate,
     author: {
       '@type': 'Organization',
       name: post.author || 'Office Bazzar Editorial Team',
+      url: `${SITE_CONFIG.url}/`,
     },
     publisher: {
       '@type': 'Organization',

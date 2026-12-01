@@ -1,7 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useState } from 'react';
-import RFQModal from '@/components/modals/RFQModal';
+import dynamic from 'next/dynamic';
+
+const RFQModal = dynamic(() => import('@/components/modals/RFQModal'), {
+  ssr: false,
+});
 
 interface RFQContextType {
   isRFQOpen: boolean;
@@ -33,11 +37,13 @@ export function RFQProvider({ children }: { children: React.ReactNode }) {
   return (
     <RFQContext.Provider value={{ isRFQOpen, prefilledProduct, openRFQ, closeRFQ }}>
       {children}
-      <RFQModal
-        isOpen={isRFQOpen}
-        onClose={closeRFQ}
-        prefilledProduct={prefilledProduct}
-      />
+      {isRFQOpen && (
+        <RFQModal
+          isOpen={isRFQOpen}
+          onClose={closeRFQ}
+          prefilledProduct={prefilledProduct}
+        />
+      )}
     </RFQContext.Provider>
   );
 }

@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import Header from '@/components/layout/Header';
-import Footer from '@/components/layout/Footer';
+
+const Footer = dynamic(() => import('@/components/layout/Footer'));
 
 /**
  * PublicLayoutShell handles strict layout isolation between the public website

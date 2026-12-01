@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound } from 'next/navigation';
 import CategoryLandingClient from '@/components/category/CategoryLandingClient';
 import { getProducts, getCategoryBySlug, getCatalogFilterMetadata } from '@/lib/db/store';
-import { getCanonicalUrl, getBreadcrumbJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
+import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 
 export const revalidate = 3600; // Hybrid ISR: 1 hour stale fallback with instant on-demand revalidation
@@ -35,18 +35,28 @@ export async function generateMetadata({
   );
 
   const isViewAll = resolvedSearchParams?.view === 'all' || resolvedSearchParams?.view === 'products';
+  const parsedPage = resolvedSearchParams?.page ? parseInt(resolvedSearchParams.page, 10) : 1;
+  const isPaginated = !isNaN(parsedPage) && parsedPage > 1;
 
-  const rawTitle = activeSub
+  let rawTitle = activeSub
     ? `${activeSub.name} - ${category.name}`
     : isViewAll
-    ? `All ${category.name} Products - Corporate Procurement`
-    : `${category.name} - Corporate Procurement`;
-  const metaTitle = activeSub || isViewAll ? formatSeoTitle(rawTitle) : rawTitle;
-  const metaDescription = activeSub?.description
-    ? activeSub.description
+    ? `All ${category.name} Products`
+    : `${category.name} Corporate Supplies`;
+  if (isPaginated) {
+    rawTitle = `${rawTitle} - Page ${parsedPage}`;
+  }
+  const metaTitle = formatSeoTitle(rawTitle);
+
+  let metaDescription = activeSub
+    ? activeSub.description ||
+      `Explore ${activeSub.name} in ${category.name} for corporate and institutional procurement. Request bulk B2B quotations with GST invoicing across India.`
     : isViewAll
-    ? `Browse all ${category.name} wholesale products with direct pricing and GST tax invoicing across India.`
-    : `${category.description} Request bulk B2B quotes and GST tax invoicing across India.`;
+    ? `Browse all ${category.name} products for corporate offices and institutions at Office Bazzar with GST tax invoicing across India.`
+    : `${category.description} Request bulk B2B quotations and GST tax invoicing across India.`;
+  if (isPaginated) {
+    metaDescription = `Page ${parsedPage} — ${metaDescription}`;
+  }
 
   // Always canonicalize ?sub= filter views to the primary category URL present in sitemap.xml
   const canonicalUrl = getCanonicalUrl(`/category/${category.slug}`);
@@ -155,10 +165,16 @@ export default async function CategoryPage({
   }
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd(breadcrumbItems);
+  const collectionJsonLd = getCollectionPageJsonLd({
+    name: category.name,
+    description: category.description || `Corporate ${category.name} supplies from Office Bazzar.`,
+    path: `/category/${category.slug}`,
+  });
 
   return (
     <main className="min-h-screen bg-[#F5FAF6]">
       <JsonLd data={breadcrumbJsonLd} />
+      <JsonLd data={collectionJsonLd} />
       <CategoryLandingClient
         category={category}
         initialProducts={productsData.products}
