@@ -4,6 +4,19 @@ import { getProductImage } from '@/lib/products/image-store';
 
 export const dynamic = 'force-dynamic';
 
+const PLACEHOLDER_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#f8fafc"/><rect x="110" y="110" width="180" height="180" rx="20" fill="#e2e8f0"/><path d="M150 245l42-48 34 36 24-26 30 38H150z" fill="#94a3b8"/><circle cx="172" cy="158" r="14" fill="#94a3b8"/></svg>';
+
+function placeholderSvgResponse() {
+  return new NextResponse(PLACEHOLDER_SVG, {
+    status: 200,
+    headers: {
+      'Content-Type': 'image/svg+xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+    },
+  });
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ filename: string }> }
@@ -11,12 +24,12 @@ export async function GET(
   try {
     const { filename } = await params;
     if (!filename) {
-      return NextResponse.redirect(new URL('/assets/placeholder-product.svg', request.url));
+      return placeholderSvgResponse();
     }
 
     const image = await getProductImage(filename);
     if (!image) {
-      return NextResponse.redirect(new URL('/assets/placeholder-product.svg', request.url));
+      return placeholderSvgResponse();
     }
 
     const etag = `"${crypto.createHash('sha256').update(image.buffer).digest('hex').slice(0, 24)}"`;
@@ -37,6 +50,6 @@ export async function GET(
     });
   } catch (err) {
     console.error('[Product Image API] Serving error:', err);
-    return NextResponse.redirect(new URL('/assets/placeholder-product.svg', request.url));
+    return placeholderSvgResponse();
   }
 }

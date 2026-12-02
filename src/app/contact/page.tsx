@@ -2,12 +2,13 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Phone, Mail, MapPin, Building2, Map } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import nextDynamic from 'next/dynamic';
 import { constructMetadata, getBreadcrumbJsonLd, getLocalBusinessJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 
-const ContactForm = dynamic(() => import('@/components/contact/ContactForm'));
+const ContactForm = nextDynamic(() => import('@/components/contact/ContactForm'));
 
+export const dynamic = 'force-static';
 export const revalidate = 86400;
 
 export const metadata: Metadata = constructMetadata({
@@ -24,16 +25,19 @@ export const metadata: Metadata = constructMetadata({
 });
 
 export default function ContactPage() {
-  const breadcrumbSchema = getBreadcrumbJsonLd([
+  const { ['@context']: _bcCtx, ...breadcrumbNode } = getBreadcrumbJsonLd([
     { name: 'Home', path: '/' },
     { name: 'Contact Us', path: '/contact' },
   ]);
-  const localBusinessSchema = getLocalBusinessJsonLd();
+  const { ['@context']: _lbCtx, ...localBusinessNode } = getLocalBusinessJsonLd();
+  const contactGraphSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [breadcrumbNode, localBusinessNode],
+  };
 
   return (
     <main className="min-h-screen bg-slate-50/60 py-8 sm:py-12">
-      <JsonLd data={breadcrumbSchema} id="breadcrumb-schema-contact" />
-      <JsonLd data={localBusinessSchema} id="local-business-schema-contact" />
+      <JsonLd data={contactGraphSchema} id="contact-schema-graph" />
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Breadcrumb */}
         <nav className="flex items-center space-x-2 text-xs text-slate-500 mb-6 font-medium">

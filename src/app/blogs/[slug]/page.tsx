@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import { getBlogPostBySlug, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
 export default async function BlogPostRedirect({
@@ -9,5 +9,5 @@ export default async function BlogPostRedirect({
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
   const targetSlug = post?.slug || normalizeBlogSlugCandidate(slug) || slug;
-  redirect(`/blog/${targetSlug}`);
+  permanentRedirect(`/blog/${targetSlug}`);
 }

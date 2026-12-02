@@ -295,11 +295,14 @@ export default function ProductListingClient({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-[#111827] tracking-tight">
-              {searchQuery.trim()
-                ? `Search: "${searchQuery.trim()}"`
-                : activeFilterLabel
-                ? activeFilterLabel
-                : 'All Products'}
+              {(() => {
+                const baseHeading = searchQuery.trim()
+                  ? `Search: "${searchQuery.trim()}"`
+                  : activeFilterLabel
+                  ? activeFilterLabel
+                  : 'Office Supplies & Products';
+                return currentPage > 1 ? `${baseHeading} - Page ${currentPage}` : baseHeading;
+              })()}
             </h1>
             <div className="w-16 h-[3px] bg-[#F97316] mt-3 rounded-full" />
             <p className="text-xs sm:text-sm text-[#526174] mt-2.5 max-w-2xl font-normal leading-relaxed">

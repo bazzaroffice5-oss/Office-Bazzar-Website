@@ -1,5 +1,5 @@
 import React from 'react';
-import { notFound, redirect } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -147,7 +147,7 @@ export default async function BlogDetailPage({
 
   // If resolved via an older, case-variant, category-prefixed, or normalized slug, redirect cleanly to canonical /blog/<slug>
   if (post.slug && post.slug !== slug) {
-    redirect(`/blog/${post.slug}`);
+    permanentRedirect(`/blog/${post.slug}`);
   }
 
   // Fetch related articles

@@ -175,14 +175,30 @@ export default function ProductDetailClient({
             </span>
           </div>
 
-          {/* Unique Concise Product Heading */}
+          {/* Unique Concise Product Heading (keeps H1 <= 65 chars while full title appears in specs & metadata) */}
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] leading-snug tracking-tight">
-            {product.name}
-            {product.sku && !product.name.toLowerCase().includes(product.sku.toLowerCase()) ? (
-              <span className="text-base sm:text-lg font-semibold text-[#526174] ml-2">
-                ({product.sku})
-              </span>
-            ) : null}
+            {(() => {
+              const rawName = (product.name || '').trim();
+              const maxBaseLen = 54;
+              const conciseName =
+                rawName.length > maxBaseLen
+                  ? rawName.slice(0, maxBaseLen).replace(/\s+\S*$/, '').replace(/[-,|/&\s]+$/, '')
+                  : rawName;
+              const showSku =
+                product.sku &&
+                !conciseName.toLowerCase().includes(product.sku.toLowerCase()) &&
+                conciseName.length + product.sku.length + 3 <= 68;
+              return (
+                <>
+                  {conciseName}
+                  {showSku ? (
+                    <span className="text-base sm:text-lg font-semibold text-[#526174] ml-2">
+                      ({product.sku})
+                    </span>
+                  ) : null}
+                </>
+              );
+            })()}
           </h1>
 
           {/* Key Specifications & Metadata Table */}

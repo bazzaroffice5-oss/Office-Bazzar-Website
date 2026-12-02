@@ -315,14 +315,59 @@ export default function CategoryLandingClient({
   // VIEW 2: PRODUCT LISTING PAGE
   // Opens ONLY after user selects "All Products" or a Subcategory
   // ==========================================
-  const activeTitle = isViewingAll
+  const baseActiveTitle = isViewingAll
     ? `All ${category.name} Products`
     : activeSubcategory
     ? `${activeSubcategory.name} — ${category.name}`
     : category.name;
+  const activeTitle = currentPage > 1 ? `${baseActiveTitle} - Page ${currentPage}` : baseActiveTitle;
   const activeSubtitle = isViewingAll
     ? `Displaying all ${totalProducts} products across ${category.subcategories?.length || 0} subcategories in ${category.name}`
     : `Displaying all ${totalProducts} products in ${activeSubcategory?.name}`;
+
+  const SUBCATEGORY_BUYING_GUIDES: Record<string, { heading: string; summary: string; bullets: string[] }> = {
+    'office-pantry-essentials': {
+      heading: 'Corporate Pantry & Breakroom Procurement Guide',
+      summary:
+        'Office Bazzar supplies institutional office pantry essentials—including hot/cold beverage consumables, paper cups, stirrers, tissue dispensers, and food-grade serving supplies—for corporate offices, IT parks, and hospitality lounges across India.',
+      bullets: [
+        'Consolidated monthly replenishment with 100% GST input tax credit invoicing.',
+        'Hygienically packed bulk cartons engineered for high-footfall corporate cafeterias.',
+        'Consistent multi-branch pricing across Chennai, Bengaluru, Mumbai, and Hyderabad.',
+      ],
+    },
+    'floor-marking-safety-tapes': {
+      heading: 'Industrial Floor Marking & Safety Tape Specifications',
+      summary:
+        'Source high-visibility PVC floor marking tapes, hazard warning rolls, and anti-skid lane delimiters built for warehouses, manufacturing bays, and logistics hubs that require durable 5S workplace safety compliance.',
+      bullets: [
+        'High-tack rubber/acrylic adhesives resist forklift traffic, moisture, and routine floor scrubbing.',
+        'Available in standard yellow-black hazard, solid safety colors, and custom width rolls.',
+        'Volume carton discounts and fast pan-India dispatch from our Royapettah fulfillment center.',
+      ],
+    },
+    'adhesives-packaging-tools': {
+      heading: 'B2B Adhesives, Tape Dispensers & Dispatch Tools',
+      summary:
+        'Equip your dispatch desk and packaging floor with heavy-duty BOPP tape dispensers, industrial adhesives, carton cutters, and strapping tools designed for fast, repeatable e-commerce and warehouse fulfillment.',
+      bullets: [
+        'Ergonomic steel-frame dispensers and heavy-duty blades minimize operator fatigue during peak dispatch.',
+        'Compatible with standard 2-inch and 3-inch BOPP, masking, and reinforced gummed tapes.',
+        'Bulk procurement support with verified GST billing and dedicated corporate account managers.',
+      ],
+    },
+  };
+  const activeSubGuide = activeSubcategory
+    ? SUBCATEGORY_BUYING_GUIDES[activeSubcategory.slug] || {
+        heading: `${activeSubcategory.name} — Corporate Buying Overview`,
+        summary: `Office Bazzar provides genuine ${activeSubcategory.name.toLowerCase()} under ${category.name} for corporate offices, hospitals, educational institutions, and industrial facilities across India with verified GST tax invoicing.`,
+        bullets: [
+          'Direct institutional pricing and bulk rate contracts for recurring monthly consumption.',
+          'Quality-checked stock with dependable pan-India logistics and dedicated fleet delivery in Chennai.',
+          'Add multiple SKUs to your quotation cart to receive an itemized B2B proforma invoice.',
+        ],
+      }
+    : null;
 
   const getPageUrl = (p: number) => {
     const params = new URLSearchParams();
@@ -485,6 +530,25 @@ export default function CategoryLandingClient({
         getPageUrl={getPageUrl}
         className="mt-12 pb-8"
       />
+
+      {/* Original B2B Subcategory Buying Guide & Procurement Context */}
+      {activeSubGuide && (
+        <section className="mt-6 mb-4 p-6 sm:p-7 rounded-2xl bg-white border border-[#E2EBE3] shadow-2xs space-y-3">
+          <h2 className="text-lg sm:text-xl font-bold text-[#111827] tracking-tight">
+            {activeSubGuide.heading}
+          </h2>
+          <p className="text-xs sm:text-sm text-[#526174] leading-relaxed max-w-4xl">
+            {activeSubGuide.summary}
+          </p>
+          <ul className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 text-xs text-[#334155]">
+            {activeSubGuide.bullets.map((bullet, i) => (
+              <li key={i} className="p-3 rounded-xl bg-[#F5FAF6] border border-[#E2EBE3] leading-relaxed">
+                {bullet}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

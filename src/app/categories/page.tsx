@@ -1,5 +1,5 @@
 import React from 'react';
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 import { getCatalogFilterMetadata } from '@/lib/db/store';
 import { NINE_SUBCATEGORIES } from '@/lib/data/catalog';
 import AllCategoriesClient from '@/components/category/AllCategoriesClient';
@@ -68,7 +68,7 @@ export default async function AllCategoriesPage({
     const subQuery = resolvedSearchParams.sub ? `?sub=${resolvedSearchParams.sub}` : '';
     const viewQuery = resolvedSearchParams.view ? `?view=${resolvedSearchParams.view}` : '';
     const query = subQuery || viewQuery;
-    redirect(`/category/${targetSlug}${query}`);
+    permanentRedirect(`/category/${targetSlug}${query}`);
   }
 
   // 1. Read cached catalog filter metadata (avoids scanning all 1,900+ products per request)
