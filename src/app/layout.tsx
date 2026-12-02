@@ -101,16 +101,19 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const organizationSchema = getOrganizationJsonLd();
-  const websiteSchema = getWebSiteJsonLd();
+  const { ['@context']: _orgCtx, ...organizationNode } = getOrganizationJsonLd();
+  const { ['@context']: _webCtx, ...websiteNode } = getWebSiteJsonLd();
+  const rootGraphSchema = {
+    '@context': 'https://schema.org',
+    '@graph': [organizationNode, websiteNode],
+  };
 
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body
         className="min-h-full flex flex-col font-sans bg-white text-slate-900 selection:bg-emerald-500 selection:text-white"
       >
-        <JsonLd data={organizationSchema} id="organization-schema-root" />
-        <JsonLd data={websiteSchema} id="website-schema-root" />
+        <JsonLd data={rootGraphSchema} id="root-schema-graph" />
         <Providers>
           <Suspense fallback={null}>
             <PageTracker />

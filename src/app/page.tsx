@@ -3,16 +3,16 @@ import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import HeroSection from '@/components/home/HeroSection';
 import CategoriesSection from '@/components/home/CategoriesSection';
+import OurBrandsSection from '@/components/home/OurBrandsSection';
+import ProcurementBenefitsSection from '@/components/home/ProcurementBenefitsSection';
+import AboutSummarySection from '@/components/home/AboutSummarySection';
+import HomeBlogSection from '@/components/home/HomeBlogSection';
 import { SITE_CONFIG, getLocalBusinessJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 import { getCategories } from '@/lib/db/store';
 import { getBlogPosts, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
-const OurBrandsSection = dynamic(() => import('@/components/home/OurBrandsSection'));
 const ProcessTimelineSection = dynamic(() => import('@/components/home/ProcessTimelineSection'));
-const ProcurementBenefitsSection = dynamic(() => import('@/components/home/ProcurementBenefitsSection'));
-const AboutSummarySection = dynamic(() => import('@/components/home/AboutSummarySection'));
-const HomeBlogSection = dynamic(() => import('@/components/home/HomeBlogSection'));
 const HomeFaqSection = dynamic(() => import('@/components/home/HomeFaqSection'));
 
 const HOMEPAGE_TITLE = 'Office Bazzar | Corporate Office Supplies India';

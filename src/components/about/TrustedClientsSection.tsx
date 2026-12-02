@@ -1,6 +1,4 @@
-'use client';
-
-import React, { useState } from 'react';
+import React from 'react';
 
 // ---------------------------------------------------------------------------
 // 100% Authentic, Official Client Logos hosted permanently on Cloudinary
@@ -151,29 +149,9 @@ const TRUSTED_CLIENTS: ClientEntry[] = [
 // ---------------------------------------------------------------------------
 
 function ClientCard({ client }: { client: ClientEntry }) {
-  const [hovered, setHovered] = useState(false);
-  const [imgSrc, setImgSrc] = useState(client.logoUrl);
-  const [imgFailed, setImgFailed] = useState(false);
-
-  const handleError = () => {
-    if (!imgFailed) {
-      // Fallback to Google S2 favicon (128px) if CDN image fails to load
-      setImgSrc(
-        `https://www.google.com/s2/favicons?domain=${client.fallbackDomain}&sz=128`
-      );
-      setImgFailed(true);
-    }
-  };
-
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className={`group relative flex flex-col items-center justify-between gap-3 p-3 sm:p-4 rounded-xl border transition-all duration-200 cursor-default select-none min-h-[120px] bg-white ${
-        hovered
-          ? 'border-[#004b87] shadow-md shadow-[#004b87]/10 -translate-y-0.5'
-          : 'border-slate-200/80 shadow-sm'
-      }`}
+      className="group relative flex flex-col items-center justify-between gap-3 p-3 sm:p-4 rounded-xl border border-slate-200/80 shadow-sm hover:border-[#004b87] hover:shadow-md hover:shadow-[#004b87]/10 hover:-translate-y-0.5 transition-all duration-200 cursor-default select-none min-h-[120px] bg-white"
       title={`${client.name} — ${client.sector}`}
       aria-label={client.name}
     >
@@ -181,11 +159,11 @@ function ClientCard({ client }: { client: ClientEntry }) {
       <div className="w-full h-16 px-4 flex items-center justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={imgSrc}
+          src={client.logoUrl}
           alt={`${client.name} logo`}
-          onError={handleError}
           className="max-h-12 max-w-full w-auto h-auto object-contain bg-transparent mx-auto"
           loading="lazy"
+          decoding="async"
         />
       </div>
 
@@ -196,9 +174,7 @@ function ClientCard({ client }: { client: ClientEntry }) {
 
       {/* Sector badge on hover */}
       <span
-        className={`absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full text-[9px] font-medium bg-[#004b87] text-white transition-all duration-150 ${
-          hovered ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none'
-        }`}
+        className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full text-[9px] font-medium bg-[#004b87] text-white transition-all duration-150 opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100"
       >
         {client.sector}
       </span>

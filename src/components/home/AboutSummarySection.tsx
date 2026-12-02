@@ -1,5 +1,3 @@
-'use client';
-
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Building2, Factory, Truck, CreditCard } from 'lucide-react';

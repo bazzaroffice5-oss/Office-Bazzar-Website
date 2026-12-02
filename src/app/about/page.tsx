@@ -13,11 +13,9 @@ import {
   Compass,
   HeartHandshake,
 } from 'lucide-react';
-import nextDynamic from 'next/dynamic';
+import TrustedClientsSection from '@/components/about/TrustedClientsSection';
 import { constructMetadata, getBreadcrumbJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
-
-const TrustedClientsSection = nextDynamic(() => import('@/components/about/TrustedClientsSection'));
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
