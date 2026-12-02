@@ -55,6 +55,7 @@ export async function PUT(
 
     const contentType = request.headers.get('content-type') || '';
     let updates: Partial<Product> = {};
+    let imageProcessing: { badgeText?: string; isTransparent?: boolean; sizeKb?: number; isCloudinary?: boolean } | null = null;
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
@@ -144,6 +145,12 @@ export async function PUT(
           updates.images = [stored.publicUrl];
           (updates as any).image = stored.publicUrl;
           (updates as any).imageUrl = stored.publicUrl;
+          imageProcessing = {
+            badgeText: stored.badgeText,
+            isTransparent: stored.isTransparent,
+            sizeKb: stored.sizeKb,
+            isCloudinary: stored.isCloudinary,
+          };
         } catch (uploadErr) {
           console.error('[Product Admin] Image replacement persistence error:', uploadErr);
         }
@@ -255,6 +262,7 @@ export async function PUT(
         success: true,
         message: 'Product updated successfully across Zoho CRM and live website.',
         product: productResponse,
+        imageProcessing,
         zohoSynced,
         zohoError: zohoResult.error,
       },

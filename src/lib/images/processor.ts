@@ -37,8 +37,10 @@ export interface ImageProcessingOptions {
 }
 
 /**
- * Remove solid white / studio backdrop using border-connected BFS flood fill with edge feathering.
- * Keeps internal product white areas (labels, paper, white elements) completely untouched.
+ * Remove uniform studio / light / white backgrounds using dominant border-color
+ * detection, 8-connected BFS flood fill, and 1px edge halo decontamination.
+ * Keeps internal product white areas (labels, paper, white elements) untouched
+ * and gracefully falls back if the image has a complex/non-uniform scene.
  */
 export async function makeBackgroundTransparent(
   rawBuffer: Buffer,
@@ -48,9 +50,16 @@ export async function makeBackgroundTransparent(
   const sharpModule = await import('sharp');
   const sharp = sharpModule.default || sharpModule;
 
-  // 1. Resize inside bounds and ensure 4 channels (RGBA)
+  // 1. Auto-orient (EXIF), resize with Lanczos3, and ensure 4 channels (RGBA)
   const resized = await sharp(rawBuffer)
-    .resize({ width: maxWidth, height: maxHeight, fit: 'inside', withoutEnlargement: true })
+    .rotate()
+    .resize({
+      width: maxWidth,
+      height: maxHeight,
+      fit: 'inside',
+      withoutEnlargement: true,
+      kernel: 'lanczos3',
+    })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -58,65 +67,111 @@ export async function makeBackgroundTransparent(
   const { data, info } = resized;
   const { width, height } = info;
   const totalPixels = width * height;
+  if (totalPixels === 0) {
+    return { buffer: rawBuffer, isTransparent: false, width: maxWidth, height: maxHeight };
+  }
 
-  // 2. Sample border pixels (top, bottom, left, right)
-  let whiteBorderPixels = 0;
+  // 2. Analyze border pixels to detect existing transparency or dominant backdrop color
+  let transparentBorderPixels = 0;
   let totalBorderPixels = 0;
-  let sumR = 0;
-  let sumG = 0;
-  let sumB = 0;
+  const colorBins = new Map<string, { count: number; sumR: number; sumG: number; sumB: number }>();
 
-  function sample(x: number, y: number) {
+  const sampleBorder = (x: number, y: number) => {
     const idx = (y * width + x) * 4;
     const r = data[idx];
     const g = data[idx + 1];
     const b = data[idx + 2];
     const a = data[idx + 3];
     totalBorderPixels++;
-    // Is near white/light? (r,g,b >= 218 with low saturation)
-    if (a > 100 && r >= 218 && g >= 218 && b >= 218 && Math.max(r, g, b) - Math.min(r, g, b) <= 32) {
-      whiteBorderPixels++;
-      sumR += r;
-      sumG += g;
-      sumB += b;
+    if (a < 40) {
+      transparentBorderPixels++;
+      return;
     }
-  }
+    const key = `${r >> 4},${g >> 4},${b >> 4}`;
+    const bin = colorBins.get(key);
+    if (bin) {
+      bin.count++;
+      bin.sumR += r;
+      bin.sumG += g;
+      bin.sumB += b;
+    } else {
+      colorBins.set(key, { count: 1, sumR: r, sumG: g, sumB: b });
+    }
+  };
 
   for (let x = 0; x < width; x++) {
-    sample(x, 0);
-    sample(x, height - 1);
+    sampleBorder(x, 0);
+    sampleBorder(x, height - 1);
   }
   for (let y = 1; y < height - 1; y++) {
-    sample(0, y);
-    sample(width - 1, y);
+    sampleBorder(0, y);
+    sampleBorder(width - 1, y);
   }
 
-  const whiteRatio = totalBorderPixels > 0 ? whiteBorderPixels / totalBorderPixels : 0;
-
-  // If less than 30% of border is light/white, check if image already has existing transparency
-  if (whiteRatio < 0.3) {
-    let hasExistingTransparency = false;
-    for (let i = 3; i < data.length; i += 4) {
-      if (data[i] < 200) {
-        hasExistingTransparency = true;
-        break;
-      }
-    }
+  // If image already has substantial transparent border, preserve alpha cleanly
+  if (totalBorderPixels > 0 && transparentBorderPixels / totalBorderPixels >= 0.15) {
     const resultBuffer = await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
-    return { buffer: resultBuffer, isTransparent: hasExistingTransparency, width, height };
+    return { buffer: resultBuffer, isTransparent: true, width, height };
   }
 
-  const bgR = Math.round(sumR / (whiteBorderPixels || 1));
-  const bgG = Math.round(sumG / (whiteBorderPixels || 1));
-  const bgB = Math.round(sumB / (whiteBorderPixels || 1));
+  // Find dominant border color bin
+  let bestBin: { count: number; sumR: number; sumG: number; sumB: number } | null = null;
+  for (const bin of colorBins.values()) {
+    if (!bestBin || bin.count > bestBin.count) {
+      bestBin = bin;
+    }
+  }
 
-  // 3. Flood-fill from borders using BFS queue
+  if (!bestBin || bestBin.count === 0) {
+    const resultBuffer = await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
+    return { buffer: resultBuffer, isTransparent: false, width, height };
+  }
+
+  const bgR = Math.round(bestBin.sumR / bestBin.count);
+  const bgG = Math.round(bestBin.sumG / bestBin.count);
+  const bgB = Math.round(bestBin.sumB / bestBin.count);
+  const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
+  const bgSat = Math.max(bgR, bgG, bgB) - Math.min(bgR, bgG, bgB);
+
+  // Measure how uniformly the border matches the dominant background color
+  let matchingBorderPixels = 0;
+  const checkBorderUniformity = (x: number, y: number) => {
+    const idx = (y * width + x) * 4;
+    const dr = data[idx] - bgR;
+    const dg = data[idx + 1] - bgG;
+    const db = data[idx + 2] - bgB;
+    if (Math.sqrt(dr * dr + dg * dg + db * db) <= 44) {
+      matchingBorderPixels++;
+    }
+  };
+  for (let x = 0; x < width; x++) {
+    checkBorderUniformity(x, 0);
+    checkBorderUniformity(x, height - 1);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    checkBorderUniformity(0, y);
+    checkBorderUniformity(width - 1, y);
+  }
+
+  const uniformityRatio = totalBorderPixels > 0 ? matchingBorderPixels / totalBorderPixels : 0;
+  // Require uniform studio/solid/light border (>= 35%) so complex lifestyle photos aren't damaged
+  if (uniformityRatio < 0.35) {
+    const resultBuffer = await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
+    return { buffer: resultBuffer, isTransparent: false, width, height };
+  }
+
+  const isLightBackdrop = bgLum >= 185 && bgSat <= 45;
+  const hardThreshold = isLightBackdrop ? 38 : 30;
+  const featherThreshold = isLightBackdrop ? 56 : 46;
+
+  // 3. 8-connected BFS flood-fill from borders
   const visited = new Uint8Array(totalPixels);
   const queue = new Int32Array(totalPixels);
   let head = 0;
   let tail = 0;
+  let removedCount = 0;
 
-  function isMatch(x: number, y: number): { match: boolean; featherAlpha?: number } {
+  const evalPixel = (x: number, y: number): { match: boolean; featherAlpha?: number } => {
     const idx = (y * width + x) * 4;
     const r = data[idx];
     const g = data[idx + 1];
@@ -128,74 +183,101 @@ export async function makeBackgroundTransparent(
     const dg = g - bgG;
     const db = b - bgB;
     const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+    const sat = Math.max(r, g, b) - Math.min(r, g, b);
 
-    // Strict background threshold
-    if (dist <= 30 || (r >= 242 && g >= 242 && b >= 242)) {
+    if (dist <= hardThreshold || (isLightBackdrop && r >= 232 && g >= 232 && b >= 232 && sat <= 24)) {
       return { match: true };
     }
-    // Anti-aliased edge feathering
-    if (dist <= 48) {
-      const factor = (dist - 30) / 18;
-      return { match: false, featherAlpha: Math.round(255 * factor) };
+    if (dist <= featherThreshold) {
+      const factor = (dist - hardThreshold) / Math.max(1, featherThreshold - hardThreshold);
+      return { match: false, featherAlpha: Math.round(255 * factor * factor) };
     }
     return { match: false };
-  }
+  };
 
-  function enqueueIfMatch(x: number, y: number) {
+  const tryVisit = (x: number, y: number) => {
     const pIdx = y * width + x;
     if (visited[pIdx]) return;
-    const check = isMatch(x, y);
+    const check = evalPixel(x, y);
     if (check.match) {
       visited[pIdx] = 1;
       queue[tail++] = pIdx;
-      data[pIdx * 4 + 3] = 0; // alpha = 0
+      data[pIdx * 4 + 3] = 0;
+      removedCount++;
     } else if (check.featherAlpha !== undefined) {
       visited[pIdx] = 1;
       data[pIdx * 4 + 3] = Math.min(data[pIdx * 4 + 3], check.featherAlpha);
     }
-  }
+  };
 
-  // Seed borders
   for (let x = 0; x < width; x++) {
-    enqueueIfMatch(x, 0);
-    enqueueIfMatch(x, height - 1);
+    tryVisit(x, 0);
+    tryVisit(x, height - 1);
   }
   for (let y = 1; y < height - 1; y++) {
-    enqueueIfMatch(0, y);
-    enqueueIfMatch(width - 1, y);
+    tryVisit(0, y);
+    tryVisit(width - 1, y);
   }
 
-  // BFS flood fill
+  const dx = [1, -1, 0, 0, 1, -1, 1, -1];
+  const dy = [0, 0, 1, -1, 1, 1, -1, -1];
+
   while (head < tail) {
     const currentIdx = queue[head++];
     const cx = currentIdx % width;
     const cy = Math.floor(currentIdx / width);
 
-    const neighbors = [
-      [cx + 1, cy],
-      [cx - 1, cy],
-      [cx, cy + 1],
-      [cx, cy - 1],
-    ];
-
-    for (let i = 0; i < 4; i++) {
-      const nx = neighbors[i][0];
-      const ny = neighbors[i][1];
+    for (let i = 0; i < 8; i++) {
+      const nx = cx + dx[i];
+      const ny = cy + dy[i];
       if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
         const nIdx = ny * width + nx;
         if (!visited[nIdx]) {
-          const check = isMatch(nx, ny);
-          if (check.match) {
-            visited[nIdx] = 1;
-            queue[tail++] = nIdx;
-            data[nIdx * 4 + 3] = 0;
-          } else if (check.featherAlpha !== undefined) {
-            visited[nIdx] = 1;
-            data[nIdx * 4 + 3] = Math.min(data[nIdx * 4 + 3], check.featherAlpha);
-          }
+          tryVisit(nx, ny);
         }
       }
     }
+  }
+
+  // Safety guard: ensure meaningful background was removed without erasing the whole subject
+  const removedRatio = removedCount / totalPixels;
+  if (removedRatio < 0.02 || removedRatio > 0.97) {
+    const fallbackBuffer = await sharp(rawBuffer)
+      .rotate()
+      .resize({ width: maxWidth, height: maxHeight, fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' })
+      .png()
+      .toBuffer();
+    return { buffer: fallbackBuffer, isTransparent: false, width, height };
+  }
+
+  // 4. 1px Edge Fringe / Halo Cleanup (removes light/backdrop bleed along cutout edges)
+  const fringeAdjustments: Array<{ idx: number; newAlpha: number }> = [];
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const pIdx = y * width + x;
+      const alpha = data[pIdx * 4 + 3];
+      if (alpha === 0) continue;
+
+      const touchesTransparent =
+        data[((y - 1) * width + x) * 4 + 3] === 0 ||
+        data[((y + 1) * width + x) * 4 + 3] === 0 ||
+        data[(y * width + (x - 1)) * 4 + 3] === 0 ||
+        data[(y * width + (x + 1)) * 4 + 3] === 0;
+
+      if (!touchesTransparent) continue;
+
+      const r = data[pIdx * 4];
+      const g = data[pIdx * 4 + 1];
+      const b = data[pIdx * 4 + 2];
+      const dist = Math.sqrt((r - bgR) ** 2 + (g - bgG) ** 2 + (b - bgB) ** 2);
+      if (dist <= featherThreshold + 12) {
+        const cleanedAlpha = Math.round(alpha * Math.max(0, (dist - hardThreshold) / Math.max(1, featherThreshold + 12 - hardThreshold)));
+        fringeAdjustments.push({ idx: pIdx * 4 + 3, newAlpha: cleanedAlpha });
+      }
+    }
+  }
+  for (const adj of fringeAdjustments) {
+    data[adj.idx] = adj.newAlpha;
   }
 
   const resultBuffer = await sharp(data, { raw: { width, height, channels: 4 } }).png().toBuffer();
@@ -240,7 +322,9 @@ export async function frameAndCenterProductImage(
         height: innerMax,
         fit: 'inside',
         withoutEnlargement: false,
+        kernel: 'lanczos3',
       })
+      .sharpen({ sigma: 0.9, m1: 0.8, m2: 2.0 })
       .ensureAlpha()
       .png()
       .toBuffer();
@@ -285,17 +369,17 @@ export async function compressToWebpUnderLimit(
   const sharpModule = await import('sharp');
   const sharp = sharpModule.default || sharpModule;
 
-  const qualities = [85, 78, 70, 60, 50, 40, 32];
+  const qualities = [90, 85, 80, 72, 62, 50, 40];
 
   let currentBuffer = sourceBuffer;
   let currentWidth = initialWidth;
   let currentHeight = initialHeight;
-  let qualityUsed = 85;
+  let qualityUsed = 90;
 
   for (const q of qualities) {
     qualityUsed = q;
     const encoded = await sharp(currentBuffer)
-      .webp({ quality: q, effort: 4, alphaQuality: 90 })
+      .webp({ quality: q, effort: 5, alphaQuality: 95, smartSubsample: true })
       .toBuffer();
 
     if (encoded.byteLength <= maxBytes) {
@@ -511,9 +595,9 @@ export async function processAndOptimizeImage(
       ? `/api/products/images/${cleanFilename}`
       : `/images/blog/${cleanFilename}`);
 
-  const badgeText = `${isTransparent ? 'Transparent' : 'Optimized'} WebP • ${sizeKb} KB • ${
-    cloudinaryUrl ? 'Live on Cloudinary' : 'Durable Store'
-  }`;
+  const badgeText = isTransparent
+    ? `Background Removed • Crisp ${width}×${height} WebP • ${sizeKb} KB • ${cloudinaryUrl ? 'Cloudinary' : 'Durable Store'}`
+    : `Enhanced ${width}×${height} WebP (BG Kept) • ${sizeKb} KB • ${cloudinaryUrl ? 'Cloudinary' : 'Durable Store'}`;
 
   return {
     success: true,

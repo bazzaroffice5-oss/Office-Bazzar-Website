@@ -124,6 +124,7 @@ export async function POST(request: NextRequest) {
   try {
     const contentType = request.headers.get('content-type') || '';
     let productData: Partial<Product> = {};
+    let imageProcessing: { badgeText?: string; isTransparent?: boolean; sizeKb?: number; isCloudinary?: boolean } | null = null;
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData();
@@ -184,6 +185,12 @@ export async function POST(request: NextRequest) {
             autoRemoveBackground,
           });
           imagesList.push(stored.publicUrl);
+          imageProcessing = {
+            badgeText: stored.badgeText,
+            isTransparent: stored.isTransparent,
+            sizeKb: stored.sizeKb,
+            isCloudinary: stored.isCloudinary,
+          };
         } catch (uploadErr) {
           console.error('[Product Admin] Image upload persistence error:', uploadErr);
         }
@@ -293,6 +300,7 @@ export async function POST(request: NextRequest) {
         success: true,
         message: 'Product successfully created and synchronized with Zoho CRM and the live website.',
         product: productResponse,
+        imageProcessing,
         zohoSynced: Boolean(zohoId),
         zohoId,
         zohoError: zohoResult.error,

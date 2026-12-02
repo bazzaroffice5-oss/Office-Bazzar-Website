@@ -414,9 +414,9 @@ export default function ProductAdminDashboardClient({
     setFormImageUrl(existingImg);
     setFormImagePreview(existingImg || null);
     if (existingImg && existingImg.includes('cloudinary.com')) {
-      setImageBadge('Transparent WebP • Live on Cloudinary');
+      setImageBadge('Crisp WebP • Live on Cloudinary');
     } else if (existingImg) {
-      setImageBadge('Transparent WebP • Verified Storefront');
+      setImageBadge('Verified Product Image');
     } else {
       setImageBadge(null);
     }
@@ -481,15 +481,16 @@ export default function ProductAdminDashboardClient({
 
       setProducts((prev) => [data.product, ...prev]);
       setIsAddModalOpen(false);
+      const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
       if (data.zohoSynced === false) {
         showToast(
           'error',
-          `Product "${formName}" saved to website store, but Zoho CRM synchronization failed (${data.zohoError || 'Check Zoho CRM connection'}).`
+          `Product "${formName}" saved to website store${imgNote}, but Zoho CRM synchronization failed (${data.zohoError || 'Check Zoho CRM connection'}).`
         );
       } else {
         showToast(
           'success',
-          `Product "${formName}" published to Zoho CRM and synchronized live!`
+          `Product "${formName}" published live${imgNote}!`
         );
       }
     } catch {
@@ -542,15 +543,16 @@ export default function ProductAdminDashboardClient({
         prev.map((p) => (p.id === editingProduct.id || p.sku === editingProduct.sku ? data.product : p))
       );
       setEditingProduct(null);
+      const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
       if (data.zohoSynced === false) {
         showToast(
           'error',
-          `Product "${formName}" updated in website store, but Zoho CRM synchronization could not complete (${data.zohoError || 'Check Zoho CRM connection'}).`
+          `Product "${formName}" updated in website store${imgNote}, but Zoho CRM synchronization could not complete (${data.zohoError || 'Check Zoho CRM connection'}).`
         );
       } else {
         showToast(
           'success',
-          `Product "${formName}" published live across website and synchronized to Zoho CRM!`
+          `Product "${formName}" published live${imgNote}!`
         );
       }
     } catch {
