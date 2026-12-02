@@ -4,18 +4,83 @@ import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 
 // Strict Cloudinary raw upload guard (Cloudinary max is 10,485,760 bytes)
 const MAX_CLOUDINARY_RAW_BYTES = 9_500_000;
+const SHARD_TARGET_BYTES = 8_500_000;
+const PLACEHOLDER_IMAGE_PATH = '/assets/placeholder-product.svg';
+
+function isPlaceholderImageUrl(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return true;
+  const trimmed = url.trim().toLowerCase();
+  if (!trimmed) return true;
+  return trimmed === PLACEHOLDER_IMAGE_PATH || trimmed.endsWith('/placeholder-product.svg');
+}
+
+function isCustomImageUrl(url?: string | null): boolean {
+  if (!url || typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.startsWith('data:') || isPlaceholderImageUrl(trimmed)) return false;
+  return (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('/')
+  );
+}
+
+/**
+ * Upload an inline base64 data:image URI directly to Cloudinary (office-bazzar-products/)
+ * using pure fetch + crypto so uploaded images become compact permanent URLs instead of being dropped.
+ */
+async function uploadDataUriImageToCloudinary(dataUri: string): Promise<string | null> {
+  if (!dataUri.startsWith('data:image/')) return null;
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+  if (!cloudName || !apiKey || !apiSecret) return null;
+
+  try {
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const folder = 'office-bazzar-products';
+    const paramsToSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+    const signature = crypto.createHash('sha1').update(paramsToSign).digest('hex');
+
+    const formData = new URLSearchParams();
+    formData.append('file', dataUri);
+    formData.append('api_key', apiKey);
+    formData.append('timestamp', timestamp);
+    formData.append('folder', folder);
+    formData.append('signature', signature);
+
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: 'POST',
+      body: formData,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    return typeof data?.secure_url === 'string' && data.secure_url.trim()
+      ? data.secure_url.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Self-contained obsolete product image cleanup (Cloudinary + KV) with zero Node fs/sharp imports
  * so durable-store.ts remains safe across all Next.js Turbopack module graphs.
+ * ONLY called when a product's image URL is explicitly replaced with a different URL or on explicit product deletion.
  */
-async function purgeObsoleteDurableImages(oldImages?: string[], newImages?: string[]): Promise<void> {
+async function purgeObsoleteDurableImages(oldImages?: string[], newImages?: string[], isDeletion = false): Promise<void> {
   if (!Array.isArray(oldImages) || oldImages.length === 0) return;
-  const retained = new Set(
-    (Array.isArray(newImages) ? newImages : [])
-      .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
-      .map((u) => u.trim())
-  );
+
+  const validNewCustomImages = (Array.isArray(newImages) ? newImages : [])
+    .filter((u): u is string => isCustomImageUrl(u))
+    .map((u) => u.trim());
+
+  // Never purge old custom images unless this is an explicit product deletion OR a different custom image replaced them
+  if (!isDeletion && validNewCustomImages.length === 0) return;
+
+  const retained = new Set(validNewCustomImages);
   const obsolete = Array.from(
     new Set(
       oldImages
@@ -88,29 +153,36 @@ const IGNORED_OVERRIDE_KEYS = new Set([
 ]);
 
 /**
- * Sanitize a product override record: strips inline base64 data URIs,
- * duplicate image fields, and oversized/ephemeral metadata.
+ * Sanitize a product override record: strips inline base64 data URIs and
+ * oversized/ephemeral metadata while strictly preserving all custom/published
+ * image URLs (https://, http://, or custom /... paths).
  */
 function sanitizeOverrideRecord(raw: any, cleanSku: string): Record<string, any> {
   const cleaned: Record<string, any> = {};
   if (!raw || typeof raw !== 'object') return { sku: cleanSku };
 
-  for (const [k, v] of Object.entries(raw)) {
-    if (IGNORED_OVERRIDE_KEYS.has(k) || v === undefined || v === null) continue;
-    if (k === 'images') {
-      const imgs = Array.isArray(v)
-        ? Array.from(
-            new Set(
-              v
-                .filter((u): u is string => typeof u === 'string')
-                .map((u) => u.trim())
-                .filter((u) => u.length > 0 && !u.startsWith('data:'))
-            )
-          ).slice(0, 6)
-        : [];
-      if (imgs.length > 0) cleaned.images = imgs;
-      continue;
+  // Collect all candidate image URLs across images[], image, and imageUrl
+  const candidateImages: string[] = [];
+  if (Array.isArray(raw.images)) {
+    for (const u of raw.images) {
+      if (typeof u === 'string' && u.trim() && !u.trim().startsWith('data:')) {
+        candidateImages.push(u.trim());
+      }
     }
+  }
+  if (typeof raw.image === 'string' && raw.image.trim() && !raw.image.trim().startsWith('data:')) {
+    candidateImages.push(raw.image.trim());
+  }
+  if (typeof raw.imageUrl === 'string' && raw.imageUrl.trim() && !raw.imageUrl.trim().startsWith('data:')) {
+    candidateImages.push(raw.imageUrl.trim());
+  }
+
+  const dedupedImages = Array.from(new Set(candidateImages));
+  const customImages = dedupedImages.filter((u) => isCustomImageUrl(u)).slice(0, 6);
+  const resolvedImages = customImages.length > 0 ? customImages : dedupedImages.slice(0, 6);
+
+  for (const [k, v] of Object.entries(raw)) {
+    if (IGNORED_OVERRIDE_KEYS.has(k) || k === 'images' || v === undefined || v === null) continue;
     if (typeof v === 'string') {
       if (v.startsWith('data:image/') || v.includes('base64,')) continue;
       if (k === 'description' && v.length > 2000) {
@@ -133,15 +205,8 @@ function sanitizeOverrideRecord(raw: any, cleanSku: string): Record<string, any>
     cleaned[k] = v;
   }
 
-  // Normalize single-string image/imageUrl fallback if images array was absent
-  if (!cleaned.images) {
-    const fallbackUrl =
-      (typeof raw.image === 'string' && raw.image.trim()) ||
-      (typeof raw.imageUrl === 'string' && raw.imageUrl.trim()) ||
-      '';
-    if (fallbackUrl && !fallbackUrl.startsWith('data:')) {
-      cleaned.images = [fallbackUrl];
-    }
+  if (resolvedImages.length > 0) {
+    cleaned.images = resolvedImages;
   }
 
   cleaned.sku = cleanSku;
@@ -149,11 +214,27 @@ function sanitizeOverrideRecord(raw: any, cleanSku: string): Record<string, any>
 }
 
 /**
- * Store ONLY true delta fields compared to INITIAL_PRODUCTS for existing catalog SKUs.
+ * Store true delta fields compared to INITIAL_PRODUCTS for existing catalog SKUs,
+ * while ALWAYS preserving custom/published image URLs so they are never stripped or lost.
  * Brand-new custom SKUs keep their full lean sanitized record.
  */
-function buildDeltaProductOverride(raw: any, cleanSku: string): Record<string, any> | null {
+function buildDeltaProductOverride(
+  raw: any,
+  cleanSku: string,
+  existingOverride?: Record<string, any>
+): Record<string, any> | null {
   const sanitized = sanitizeOverrideRecord(raw, cleanSku);
+
+  // Protect existing custom/published image URLs from being accidentally wiped by a placeholder or omitted images field
+  const sanitizedHasCustomImg =
+    Array.isArray(sanitized.images) && sanitized.images.some((u: string) => isCustomImageUrl(u));
+  const existingCustomImgs = Array.isArray(existingOverride?.images)
+    ? existingOverride.images.filter((u: string) => isCustomImageUrl(u))
+    : [];
+  if (!sanitizedHasCustomImg && existingCustomImgs.length > 0) {
+    sanitized.images = existingCustomImgs;
+  }
+
   const base = getBaseCatalogBySku().get(cleanSku);
   if (!base) {
     return {
@@ -169,6 +250,15 @@ function buildDeltaProductOverride(raw: any, cleanSku: string): Record<string, a
 
   for (const [k, v] of Object.entries(sanitized)) {
     if (k === 'sku' || k === 'id' || k === 'updatedAt' || k === 'createdAt') continue;
+    if (k === 'images' && Array.isArray(v)) {
+      const customImgs = v.filter((u: string) => isCustomImageUrl(u));
+      if (customImgs.length > 0) {
+        // ALWAYS preserve custom/published image URLs in overrides
+        delta.images = customImgs;
+        hasChanges = true;
+        continue;
+      }
+    }
     const baseVal = base[k];
     if (JSON.stringify(v) !== JSON.stringify(baseVal)) {
       delta[k] = v;
@@ -185,8 +275,9 @@ function buildDeltaProductOverride(raw: any, cleanSku: string): Record<string, a
 }
 
 /**
- * Compact, deduplicate, and prune stale/deleted/unchanged product overrides
- * and enforce strict < 9.5 MB pre-upload byte ceiling.
+ * Compact and deduplicate stale/deleted/unchanged product overrides.
+ * NEVER drops product overrides or custom image URLs for size limits;
+ * large override sets are automatically sharded across numbered Cloudinary raw files on write.
  */
 function compactAndPruneProductState(state: ProductOverridesState): ProductOverridesState {
   const deletedSet = new Set(
@@ -212,59 +303,14 @@ function compactAndPruneProductState(state: ProductOverridesState): ProductOverr
     }
   }
 
-  const nextState: ProductOverridesState = {
+  return {
     version: state.version || 1,
     updatedAt: state.updatedAt || new Date().toISOString(),
     products: compactedProducts,
     unpublishedSkus: Array.from(unpubSet),
     deletedSkus: Array.from(deletedSet),
+    ...(Array.isArray(state.shards) && state.shards.length > 0 ? { shards: state.shards } : {}),
   };
-
-  // Pre-upload byte guard (< 9.5 MB) with progressive safe pruning if ever approached
-  let serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
-  if (serializedBytes >= MAX_CLOUDINARY_RAW_BYTES) {
-    const entriesByAge = Object.entries(nextState.products).sort(([, a], [, b]) => {
-      const ta = a?.updatedAt ? Date.parse(a.updatedAt) || 0 : 0;
-      const tb = b?.updatedAt ? Date.parse(b.updatedAt) || 0 : 0;
-      return ta - tb;
-    });
-
-    // Pass 1: strip long descriptions/specifications from oldest overrides first
-    for (const [sku, rec] of entriesByAge) {
-      if (serializedBytes < MAX_CLOUDINARY_RAW_BYTES) break;
-      if (rec.description || rec.specifications) {
-        delete rec.description;
-        delete rec.specifications;
-        nextState.products[sku] = rec;
-        serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
-      }
-    }
-
-    // Pass 2: drop oldest inactive/unpublished override bodies (status remains preserved in unpublishedSkus)
-    if (serializedBytes >= MAX_CLOUDINARY_RAW_BYTES) {
-      for (const [sku, rec] of entriesByAge) {
-        if (serializedBytes < MAX_CLOUDINARY_RAW_BYTES) break;
-        if (unpubSet.has(sku) || rec.isActive === false || rec.publishStatus === 'unpublished') {
-          delete nextState.products[sku];
-          serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
-        }
-      }
-    }
-
-    // Pass 3: last-resort trim of oldest non-custom delta entries to guarantee < 9.5 MB
-    if (serializedBytes >= MAX_CLOUDINARY_RAW_BYTES) {
-      const baseMap = getBaseCatalogBySku();
-      for (const [sku] of entriesByAge) {
-        if (serializedBytes < MAX_CLOUDINARY_RAW_BYTES) break;
-        if (baseMap.has(sku)) {
-          delete nextState.products[sku];
-          serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
-        }
-      }
-    }
-  }
-
-  return nextState;
 }
 
 /**
@@ -291,6 +337,7 @@ function compactAndPruneProductState(state: ProductOverridesState): ProductOverr
 // Cloudinary Public IDs
 const PRODUCT_DB_PUBLIC_ID = 'office-bazzar-db/catalog-overrides.json';
 const PRODUCT_DB_BACKUP_PUBLIC_ID = 'office-bazzar-db/catalog-overrides_backup.json';
+const PRODUCT_DB_SHARD_PREFIX = 'office-bazzar-db/catalog-overrides-';
 
 const BLOG_DB_PUBLIC_ID = 'office-bazzar-db/blog-overrides.json';
 const BLOG_DB_BACKUP_PUBLIC_ID = 'office-bazzar-db/blog-overrides_backup.json';
@@ -316,6 +363,14 @@ export interface ProductOverridesState {
   products: Record<string, any>; // keyed by SKU (uppercase)
   unpublishedSkus: string[];
   deletedSkus: string[];
+  shards?: string[]; // Optional additional Cloudinary raw shard public_ids when state > 9.5MB
+}
+
+interface ProductOverridesShardPayload {
+  version: number;
+  updatedAt: string;
+  shardIndex: number;
+  products: Record<string, any>;
 }
 
 export interface BlogOverridesState {
@@ -698,6 +753,124 @@ function validateQuotationState(state: any): boolean {
 // 1. PRODUCT CATALOG STATE MANAGEMENT
 // ============================================================================
 
+/**
+ * Fetch product overrides from Cloudinary and transparently merge any numbered shards
+ * (`office-bazzar-db/catalog-overrides-2.json`, etc.) referenced in `primary.shards`.
+ */
+async function fetchShardedProductStateFromCloudinary(): Promise<ProductOverridesState | null> {
+  const primary = await fetchRawJsonFromCloudinary<ProductOverridesState>(PRODUCT_DB_PUBLIC_ID);
+  if (!validateProductState(primary)) return null;
+
+  const mergedProducts: Record<string, any> = { ...(primary!.products || {}) };
+  const shardIds = Array.isArray(primary!.shards)
+    ? primary!.shards.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+    : [];
+
+  if (shardIds.length > 0) {
+    const shardPayloads = await Promise.all(
+      shardIds.map((shardId) =>
+        fetchRawJsonFromCloudinary<ProductOverridesShardPayload>(shardId).catch(() => null)
+      )
+    );
+    for (const shard of shardPayloads) {
+      if (shard && shard.products && typeof shard.products === 'object') {
+        Object.assign(mergedProducts, shard.products);
+      }
+    }
+  }
+
+  return {
+    version: primary!.version,
+    updatedAt: primary!.updatedAt,
+    products: mergedProducts,
+    unpublishedSkus: primary!.unpublishedSkus,
+    deletedSkus: primary!.deletedSkus,
+    ...(shardIds.length > 0 ? { shards: shardIds } : {}),
+  };
+}
+
+/**
+ * Upload product overrides to Cloudinary.
+ * If the serialized payload fits under MAX_CLOUDINARY_RAW_BYTES (9.5 MB), uploads as a single file.
+ * If it ever approaches/exceeds 9.5 MB, shards `products` across numbered files
+ * (`catalog-overrides.json`, `catalog-overrides-2.json`, ...) without dropping ANY overrides or image URLs.
+ */
+async function uploadShardedProductStateToCloudinary(state: ProductOverridesState): Promise<void> {
+  const singlePayload: ProductOverridesState = {
+    version: state.version,
+    updatedAt: state.updatedAt,
+    products: state.products,
+    unpublishedSkus: state.unpublishedSkus,
+    deletedSkus: state.deletedSkus,
+  };
+
+  if (Buffer.byteLength(JSON.stringify(singlePayload), 'utf8') < MAX_CLOUDINARY_RAW_BYTES) {
+    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, singlePayload);
+    return;
+  }
+
+  // Split products into size-safe chunks (< SHARD_TARGET_BYTES each)
+  const sortedEntries = Object.entries(state.products).sort(([a], [b]) => a.localeCompare(b));
+  const baseOverhead = Buffer.byteLength(
+    JSON.stringify({
+      version: state.version,
+      updatedAt: state.updatedAt,
+      products: {},
+      unpublishedSkus: state.unpublishedSkus,
+      deletedSkus: state.deletedSkus,
+      shards: [],
+    }),
+    'utf8'
+  );
+
+  const chunks: Array<Record<string, any>> = [];
+  let currentChunk: Record<string, any> = {};
+  let currentBytes = baseOverhead + 4096; // Reserve headroom for shard manifest list
+
+  for (const [sku, record] of sortedEntries) {
+    const entryBytes = Buffer.byteLength(JSON.stringify(sku) + ':' + JSON.stringify(record) + ',', 'utf8');
+    if (Object.keys(currentChunk).length > 0 && currentBytes + entryBytes >= SHARD_TARGET_BYTES) {
+      chunks.push(currentChunk);
+      currentChunk = {};
+      currentBytes = 256; // Overhead for secondary shard wrapper
+    }
+    currentChunk[sku] = record;
+    currentBytes += entryBytes;
+  }
+  if (Object.keys(currentChunk).length > 0 || chunks.length === 0) {
+    chunks.push(currentChunk);
+  }
+
+  const secondaryShardIds: string[] = [];
+  for (let i = 1; i < chunks.length; i++) {
+    const shardId = `${PRODUCT_DB_SHARD_PREFIX}${i + 1}.json`;
+    secondaryShardIds.push(shardId);
+  }
+
+  // Upload secondary shards first so primary manifest never points to a missing shard
+  for (let i = 1; i < chunks.length; i++) {
+    const shardId = secondaryShardIds[i - 1];
+    const shardPayload: ProductOverridesShardPayload = {
+      version: state.version,
+      updatedAt: state.updatedAt,
+      shardIndex: i + 1,
+      products: chunks[i],
+    };
+    await uploadRawJsonToCloudinary(shardId, shardPayload);
+  }
+
+  // Upload primary manifest with chunk 0 + shard pointers
+  const primaryPayload: ProductOverridesState = {
+    version: state.version,
+    updatedAt: state.updatedAt,
+    products: chunks[0] || {},
+    unpublishedSkus: state.unpublishedSkus,
+    deletedSkus: state.deletedSkus,
+    ...(secondaryShardIds.length > 0 ? { shards: secondaryShardIds } : {}),
+  };
+  await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, primaryPayload);
+}
+
 export async function getDurableProductState(force = false): Promise<ProductOverridesState> {
   const now = Date.now();
   if (!force && cachedProductState && now - lastProductFetchTime < PRODUCT_CACHE_TTL_MS) {
@@ -726,9 +899,9 @@ export async function getDurableProductState(force = false): Promise<ProductOver
     return kvState;
   }
 
-  // 2. Read Cloudinary Admin API when KV misses or force=true
+  // 2. Read Cloudinary Admin API (and merge any shards) when KV misses or force=true
   try {
-    const remote = await fetchRawJsonFromCloudinary<ProductOverridesState>(PRODUCT_DB_PUBLIC_ID);
+    const remote = await fetchShardedProductStateFromCloudinary();
     if (validateProductState(remote)) {
       cloudState = remote!;
     }
@@ -775,6 +948,34 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
   const cleanSku = (product.sku || '').trim().toUpperCase();
   if (!cleanSku) throw new Error('Product SKU is required for durable persistence.');
 
+  // Convert any inline base64 data:image URIs to permanent Cloudinary URLs before locking/saving
+  const normalizedProduct = { ...product };
+  const rawImgCandidates: string[] = [];
+  if (Array.isArray(normalizedProduct.images)) {
+    for (const u of normalizedProduct.images) {
+      if (typeof u === 'string' && u.trim()) rawImgCandidates.push(u.trim());
+    }
+  } else if (typeof normalizedProduct.image === 'string' && normalizedProduct.image.trim()) {
+    rawImgCandidates.push(normalizedProduct.image.trim());
+  } else if (typeof normalizedProduct.imageUrl === 'string' && normalizedProduct.imageUrl.trim()) {
+    rawImgCandidates.push(normalizedProduct.imageUrl.trim());
+  }
+
+  if (rawImgCandidates.some((u) => u.startsWith('data:image/'))) {
+    const resolvedImgs: string[] = [];
+    for (const u of rawImgCandidates) {
+      if (u.startsWith('data:image/')) {
+        const uploadedUrl = await uploadDataUriImageToCloudinary(u);
+        if (uploadedUrl) resolvedImgs.push(uploadedUrl);
+      } else {
+        resolvedImgs.push(u);
+      }
+    }
+    if (resolvedImgs.length > 0) {
+      normalizedProduct.images = resolvedImgs;
+    }
+  }
+
   return await withDistributedLock('products', async () => {
     const rawState = await getDurableProductState(true);
     const previousRecord = rawState.products[cleanSku];
@@ -792,14 +993,15 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
       callCloudKV(['SET', KV_KEY_PRODUCTS_BACKUP, JSON.stringify(state)]).catch(() => {});
     }
 
-    // Store only true delta fields compared to base catalog (strips base64 & unchanged fields)
+    // Store true delta fields while ALWAYS preserving custom/published image URLs
     const deltaRecord = buildDeltaProductOverride(
       {
-        ...product,
+        ...normalizedProduct,
         sku: cleanSku,
         updatedAt: new Date().toISOString(),
       },
-      cleanSku
+      cleanSku,
+      previousRecord
     );
 
     if (deltaRecord) {
@@ -812,7 +1014,7 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
     state.deletedSkus = state.deletedSkus.filter((s) => s.toUpperCase() !== cleanSku);
 
     // Update unpublished list according to isActive / publishStatus
-    const isUnpublished = product.isActive === false || product.publishStatus === 'unpublished';
+    const isUnpublished = normalizedProduct.isActive === false || normalizedProduct.publishStatus === 'unpublished';
     if (isUnpublished) {
       if (!state.unpublishedSkus.includes(cleanSku)) {
         state.unpublishedSkus.push(cleanSku);
@@ -821,7 +1023,7 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
       state.unpublishedSkus = state.unpublishedSkus.filter((s) => s.toUpperCase() !== cleanSku);
     }
 
-    // Monotonic optimistic version increment + final compaction/size-guard pass
+    // Monotonic optimistic version increment + final non-destructive compaction
     state.version = Math.max(state.version || 1, (cachedProductState?.version || 0)) + 1;
     state.updatedAt = new Date().toISOString();
     const finalState = compactAndPruneProductState(state);
@@ -830,16 +1032,16 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
       throw new Error('[DurableStore] State validation failed before saving product override.');
     }
 
-    // Upload compact JSON to Cloudinary with strict < 9.5MB pre-upload guard
-    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, finalState);
+    // Upload to Cloudinary (automatically sharded across numbered files if > 9.5MB — zero dropped overrides/images)
+    await uploadShardedProductStateToCloudinary(finalState);
 
     cachedProductState = finalState;
     lastProductFetchTime = Date.now();
 
-    // Clean up replaced/obsolete product images asynchronously (non-blocking)
-    const nextImages: string[] = Array.isArray(product.images) ? product.images : [];
-    if (previousImages.length > 0 && nextImages.length > 0) {
-      purgeObsoleteDurableImages(previousImages, nextImages).catch(() => {});
+    // Clean up replaced/obsolete product images ONLY when explicitly replaced by a different custom image URL
+    const nextImages: string[] = Array.isArray(deltaRecord?.images) ? deltaRecord.images : [];
+    if (previousImages.length > 0 && nextImages.some((u) => isCustomImageUrl(u))) {
+      purgeObsoleteDurableImages(previousImages, nextImages, false).catch(() => {});
     }
 
     // Mirror to Cloud KV
@@ -882,14 +1084,14 @@ export async function deleteDurableProductOverride(skuOrId: string): Promise<voi
       throw new Error('[DurableStore] State validation failed before deleting product override.');
     }
 
-    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, finalState);
+    await uploadShardedProductStateToCloudinary(finalState);
 
     cachedProductState = finalState;
     lastProductFetchTime = Date.now();
 
     // Purge deleted product's obsolete images asynchronously
     if (previousImages.length > 0) {
-      purgeObsoleteDurableImages(previousImages, []).catch(() => {});
+      purgeObsoleteDurableImages(previousImages, [], true).catch(() => {});
     }
 
     await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(finalState)]).catch(() => {});
@@ -928,7 +1130,7 @@ export async function setDurableProductPublishStatus(skuOrId: string, isPublishe
       throw new Error('[DurableStore] State validation failed before updating product status.');
     }
 
-    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, finalState);
+    await uploadShardedProductStateToCloudinary(finalState);
 
     cachedProductState = finalState;
     lastProductFetchTime = Date.now();

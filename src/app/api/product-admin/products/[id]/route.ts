@@ -181,8 +181,11 @@ export async function PUT(
     const [zohoResult, saved] = await Promise.all([zohoPromise, storePromise]);
     const zohoSynced = zohoResult.success;
 
-    // Clean up any replaced/obsolete images from Cloudinary, /tmp, journal, and KV
-    if (Array.isArray(existing.images) && existing.images.length > 0 && Array.isArray(saved.images) && saved.images.length > 0) {
+    // Clean up any replaced/obsolete images ONLY when explicitly replaced by a different custom image URL
+    const savedHasCustomImg =
+      Array.isArray(saved.images) &&
+      saved.images.some((u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg'));
+    if (Array.isArray(existing.images) && existing.images.length > 0 && savedHasCustomImg) {
       purgeObsoleteProductImages(existing.images, saved.images).catch(() => {});
     }
 

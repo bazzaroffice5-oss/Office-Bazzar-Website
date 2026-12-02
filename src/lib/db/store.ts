@@ -234,10 +234,26 @@ async function syncCustomProducts(force = false) {
           (p) => p.id === resolved.id || p.sku.toUpperCase() === sUpper
         );
         if (exIdx !== -1) {
+          const existingImgs = storeState.productsList[exIdx].images || [];
+          const incomingImgs = Array.isArray(resolved.images) ? resolved.images : [];
+          const hasCustomIncoming = incomingImgs.some(
+            (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
+          );
+          const hasCustomExisting = existingImgs.some(
+            (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
+          );
+          const mergedImages = hasCustomIncoming
+            ? incomingImgs
+            : hasCustomExisting
+              ? existingImgs
+              : incomingImgs.length > 0
+                ? incomingImgs
+                : existingImgs;
+
           storeState.productsList[exIdx] = {
             ...storeState.productsList[exIdx],
             ...resolved,
-            images: resolved.images && resolved.images.length > 0 ? resolved.images : storeState.productsList[exIdx].images,
+            images: mergedImages,
           };
         } else {
           storeState.productsList.unshift(resolved);

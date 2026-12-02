@@ -690,7 +690,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
 
         const existing = productsMap.get(cleanSku);
 
-        // Resolve images authoritatively from the Zoho Note
+        // Resolve images authoritatively from the Zoho Note without letting placeholders overwrite custom URLs
         const noteImages =
           Array.isArray(item.product.images) && item.product.images.length > 0
             ? item.product.images
@@ -700,7 +700,18 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
                 ? [(item.product as any).image]
                 : null;
 
-        const finalImages = noteImages || existing?.images || [];
+        const existingImgs = existing?.images || [];
+        const noteHasCustom = Boolean(
+          noteImages && noteImages.some((u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg'))
+        );
+        const existingHasCustom = existingImgs.some(
+          (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
+        );
+        const finalImages = noteHasCustom
+          ? noteImages!
+          : existingHasCustom
+            ? existingImgs
+            : noteImages || existingImgs;
 
         if (existing) {
           productsMap.set(cleanSku, {
@@ -804,10 +815,27 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
 
         const isUnpublished = cloudUnpub.has(sUpper) || cp.isActive === false || cp.publishStatus === 'unpublished';
         const existing = productsMap.get(sUpper);
+        const existingImgs = existing?.images || [];
+        const cpImgs = Array.isArray(cp.images) ? cp.images : [];
+        const cpHasCustom = cpImgs.some(
+          (u: unknown) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
+        );
+        const existingHasCustom = existingImgs.some(
+          (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
+        );
+        const resolvedImages = cpHasCustom
+          ? cpImgs
+          : existingHasCustom
+            ? existingImgs
+            : cpImgs.length > 0
+              ? cpImgs
+              : existingImgs;
+
         const resolved: Product = {
           ...(existing || {}),
           ...cp,
           sku: sUpper,
+          images: resolvedImages,
           isActive: !isUnpublished,
           publishStatus: isUnpublished ? 'unpublished' : 'published',
         } as Product;
