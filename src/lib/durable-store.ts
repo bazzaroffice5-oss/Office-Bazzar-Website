@@ -1,5 +1,213 @@
 import crypto from 'crypto';
 import { Quotation, QuotationSyncStatus } from '@/types';
+import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
+import { purgeObsoleteProductImages } from '@/lib/products/image-store';
+
+// Strict Cloudinary raw upload guard (Cloudinary max is 10,485,760 bytes)
+const MAX_CLOUDINARY_RAW_BYTES = 9_500_000;
+
+let baseCatalogBySku: Map<string, any> | null = null;
+function getBaseCatalogBySku(): Map<string, any> {
+  if (!baseCatalogBySku) {
+    baseCatalogBySku = new Map<string, any>();
+    for (const p of INITIAL_PRODUCTS) {
+      if (p.sku) {
+        baseCatalogBySku.set(p.sku.trim().toUpperCase(), p);
+      }
+    }
+  }
+  return baseCatalogBySku;
+}
+
+const IGNORED_OVERRIDE_KEYS = new Set([
+  'zohoRaw',
+  'createdTime',
+  'modifiedTime',
+  'status',
+  'commercialPrice',
+  'image',
+  'imageUrl',
+]);
+
+/**
+ * Sanitize a product override record: strips inline base64 data URIs,
+ * duplicate image fields, and oversized/ephemeral metadata.
+ */
+function sanitizeOverrideRecord(raw: any, cleanSku: string): Record<string, any> {
+  const cleaned: Record<string, any> = {};
+  if (!raw || typeof raw !== 'object') return { sku: cleanSku };
+
+  for (const [k, v] of Object.entries(raw)) {
+    if (IGNORED_OVERRIDE_KEYS.has(k) || v === undefined || v === null) continue;
+    if (k === 'images') {
+      const imgs = Array.isArray(v)
+        ? Array.from(
+            new Set(
+              v
+                .filter((u): u is string => typeof u === 'string')
+                .map((u) => u.trim())
+                .filter((u) => u.length > 0 && !u.startsWith('data:'))
+            )
+          ).slice(0, 6)
+        : [];
+      if (imgs.length > 0) cleaned.images = imgs;
+      continue;
+    }
+    if (typeof v === 'string') {
+      if (v.startsWith('data:image/') || v.includes('base64,')) continue;
+      if (k === 'description' && v.length > 2000) {
+        cleaned[k] = v.slice(0, 2000);
+      } else {
+        cleaned[k] = v;
+      }
+      continue;
+    }
+    if (k === 'specifications' && typeof v === 'object' && !Array.isArray(v)) {
+      const leanSpecs: Record<string, string> = {};
+      for (const [sk, sv] of Object.entries(v as Record<string, unknown>)) {
+        if (typeof sv === 'string' && sv.trim().length > 0 && !sv.startsWith('data:') && sv.length <= 500) {
+          leanSpecs[sk] = sv.trim();
+        }
+      }
+      if (Object.keys(leanSpecs).length > 0) cleaned.specifications = leanSpecs;
+      continue;
+    }
+    cleaned[k] = v;
+  }
+
+  // Normalize single-string image/imageUrl fallback if images array was absent
+  if (!cleaned.images) {
+    const fallbackUrl =
+      (typeof raw.image === 'string' && raw.image.trim()) ||
+      (typeof raw.imageUrl === 'string' && raw.imageUrl.trim()) ||
+      '';
+    if (fallbackUrl && !fallbackUrl.startsWith('data:')) {
+      cleaned.images = [fallbackUrl];
+    }
+  }
+
+  cleaned.sku = cleanSku;
+  return cleaned;
+}
+
+/**
+ * Store ONLY true delta fields compared to INITIAL_PRODUCTS for existing catalog SKUs.
+ * Brand-new custom SKUs keep their full lean sanitized record.
+ */
+function buildDeltaProductOverride(raw: any, cleanSku: string): Record<string, any> | null {
+  const sanitized = sanitizeOverrideRecord(raw, cleanSku);
+  const base = getBaseCatalogBySku().get(cleanSku);
+  if (!base) {
+    return {
+      ...sanitized,
+      sku: cleanSku,
+      updatedAt: sanitized.updatedAt || new Date().toISOString(),
+    };
+  }
+
+  const delta: Record<string, any> = { sku: cleanSku };
+  if (sanitized.id) delta.id = sanitized.id;
+  let hasChanges = false;
+
+  for (const [k, v] of Object.entries(sanitized)) {
+    if (k === 'sku' || k === 'id' || k === 'updatedAt' || k === 'createdAt') continue;
+    const baseVal = base[k];
+    if (JSON.stringify(v) !== JSON.stringify(baseVal)) {
+      delta[k] = v;
+      hasChanges = true;
+    }
+  }
+
+  if (!hasChanges) {
+    return null;
+  }
+
+  delta.updatedAt = sanitized.updatedAt || new Date().toISOString();
+  return delta;
+}
+
+/**
+ * Compact, deduplicate, and prune stale/deleted/unchanged product overrides
+ * and enforce strict < 9.5 MB pre-upload byte ceiling.
+ */
+function compactAndPruneProductState(state: ProductOverridesState): ProductOverridesState {
+  const deletedSet = new Set(
+    (state.deletedSkus || [])
+      .map((s) => String(s || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+  const unpubSet = new Set(
+    (state.unpublishedSkus || [])
+      .map((s) => String(s || '').trim().toUpperCase())
+      .filter((s) => s && !deletedSet.has(s))
+  );
+
+  const compactedProducts: Record<string, any> = {};
+  for (const [rawKey, rawVal] of Object.entries(state.products || {})) {
+    if (!rawVal || typeof rawVal !== 'object') continue;
+    const cleanSku = String(rawVal.sku || rawKey || '').trim().toUpperCase();
+    if (!cleanSku || deletedSet.has(cleanSku) || rawVal.isDeleted === true) continue;
+
+    const delta = buildDeltaProductOverride(rawVal, cleanSku);
+    if (delta) {
+      compactedProducts[cleanSku] = delta;
+    }
+  }
+
+  const nextState: ProductOverridesState = {
+    version: state.version || 1,
+    updatedAt: state.updatedAt || new Date().toISOString(),
+    products: compactedProducts,
+    unpublishedSkus: Array.from(unpubSet),
+    deletedSkus: Array.from(deletedSet),
+  };
+
+  // Pre-upload byte guard (< 9.5 MB) with progressive safe pruning if ever approached
+  let serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
+  if (serializedBytes >= MAX_CLOUDINARY_RAW_BYTES) {
+    const entriesByAge = Object.entries(nextState.products).sort(([, a], [, b]) => {
+      const ta = a?.updatedAt ? Date.parse(a.updatedAt) || 0 : 0;
+      const tb = b?.updatedAt ? Date.parse(b.updatedAt) || 0 : 0;
+      return ta - tb;
+    });
+
+    // Pass 1: strip long descriptions/specifications from oldest overrides first
+    for (const [sku, rec] of entriesByAge) {
+      if (serializedBytes < MAX_CLOUDINARY_RAW_BYTES) break;
+      if (rec.description || rec.specifications) {
+        delete rec.description;
+        delete rec.specifications;
+        nextState.products[sku] = rec;
+        serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
+      }
+    }
+
+    // Pass 2: drop oldest inactive/unpublished override bodies (status remains preserved in unpublishedSkus)
+    if (serializedBytes >= MAX_CLOUDINARY_RAW_BYTES) {
+      for (const [sku, rec] of entriesByAge) {
+        if (serializedBytes < MAX_CLOUDINARY_RAW_BYTES) break;
+        if (unpubSet.has(sku) || rec.isActive === false || rec.publishStatus === 'unpublished') {
+          delete nextState.products[sku];
+          serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
+        }
+      }
+    }
+
+    // Pass 3: last-resort trim of oldest non-custom delta entries to guarantee < 9.5 MB
+    if (serializedBytes >= MAX_CLOUDINARY_RAW_BYTES) {
+      const baseMap = getBaseCatalogBySku();
+      for (const [sku] of entriesByAge) {
+        if (serializedBytes < MAX_CLOUDINARY_RAW_BYTES) break;
+        if (baseMap.has(sku)) {
+          delete nextState.products[sku];
+          serializedBytes = Buffer.byteLength(JSON.stringify(nextState), 'utf8');
+        }
+      }
+    }
+  }
+
+  return nextState;
+}
 
 /**
  * Cloudinary + Upstash KV Distributed State Store (office-bazzar-db)
@@ -293,15 +501,20 @@ async function uploadRawJsonToCloudinary(publicId: string, data: any): Promise<s
   const { cloudName, apiKey, apiSecret } = getRequiredCloudinaryCredentials();
   const timestamp = Math.floor(Date.now() / 1000).toString();
 
-  // Strict storage footprint protection: compact minified JSON to save bandwidth & quota
+  // Strict storage footprint protection: compact minified JSON (no whitespace) + binary multipart upload (no +33% base64 bloat)
   const jsonString = JSON.stringify(data);
-  const base64Data = `data:application/json;base64,${Buffer.from(jsonString).toString('base64')}`;
+  const payloadBytes = Buffer.byteLength(jsonString, 'utf8');
+  if (payloadBytes >= MAX_CLOUDINARY_RAW_BYTES) {
+    throw new Error(
+      `Payload for ${publicId} (${payloadBytes} bytes) exceeds safe pre-upload limit (${MAX_CLOUDINARY_RAW_BYTES} bytes).`
+    );
+  }
 
   const paramsToSign = `invalidate=true&overwrite=true&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
   const signature = crypto.createHash('sha1').update(paramsToSign).digest('hex');
 
-  const formData = new URLSearchParams();
-  formData.append('file', base64Data);
+  const formData = new FormData();
+  formData.append('file', new Blob([jsonString], { type: 'application/json' }), `${publicId.split('/').pop() || 'state.json'}`);
   formData.append('api_key', apiKey);
   formData.append('timestamp', timestamp);
   formData.append('public_id', publicId);
@@ -312,9 +525,6 @@ async function uploadRawJsonToCloudinary(publicId: string, data: any): Promise<s
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/raw/upload`, {
     method: 'POST',
     body: formData,
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
   });
 
   if (!res.ok) {
@@ -508,19 +718,37 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
   if (!cleanSku) throw new Error('Product SKU is required for durable persistence.');
 
   return await withDistributedLock('products', async () => {
-    const state = await getDurableProductState(true);
+    const rawState = await getDurableProductState(true);
+    const previousRecord = rawState.products[cleanSku];
+    const previousImages: string[] = Array.isArray(previousRecord?.images)
+      ? previousRecord.images
+      : [];
 
-    // Save rolling backup snapshot before mutation
+    const state = compactAndPruneProductState(rawState);
+
+    // Save compact rolling backup snapshot before mutation (only if within safe size budget)
     if (state.version > 0 && Object.keys(state.products).length > 0) {
-      uploadRawJsonToCloudinary(PRODUCT_DB_BACKUP_PUBLIC_ID, state).catch(() => {});
+      if (Buffer.byteLength(JSON.stringify(state), 'utf8') < MAX_CLOUDINARY_RAW_BYTES) {
+        uploadRawJsonToCloudinary(PRODUCT_DB_BACKUP_PUBLIC_ID, state).catch(() => {});
+      }
       callCloudKV(['SET', KV_KEY_PRODUCTS_BACKUP, JSON.stringify(state)]).catch(() => {});
     }
 
-    state.products[cleanSku] = {
-      ...product,
-      sku: cleanSku,
-      updatedAt: new Date().toISOString(),
-    };
+    // Store only true delta fields compared to base catalog (strips base64 & unchanged fields)
+    const deltaRecord = buildDeltaProductOverride(
+      {
+        ...product,
+        sku: cleanSku,
+        updatedAt: new Date().toISOString(),
+      },
+      cleanSku
+    );
+
+    if (deltaRecord) {
+      state.products[cleanSku] = deltaRecord;
+    } else {
+      delete state.products[cleanSku];
+    }
 
     // Remove from deleted list if re-added or edited
     state.deletedSkus = state.deletedSkus.filter((s) => s.toUpperCase() !== cleanSku);
@@ -535,22 +763,29 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
       state.unpublishedSkus = state.unpublishedSkus.filter((s) => s.toUpperCase() !== cleanSku);
     }
 
-    // Monotonic optimistic version increment
+    // Monotonic optimistic version increment + final compaction/size-guard pass
     state.version = Math.max(state.version || 1, (cachedProductState?.version || 0)) + 1;
     state.updatedAt = new Date().toISOString();
+    const finalState = compactAndPruneProductState(state);
 
-    if (!validateProductState(state)) {
+    if (!validateProductState(finalState)) {
       throw new Error('[DurableStore] State validation failed before saving product override.');
     }
 
-    // Upload to Cloudinary with strict error propagation
-    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, state);
+    // Upload compact JSON to Cloudinary with strict < 9.5MB pre-upload guard
+    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, finalState);
 
-    cachedProductState = state;
+    cachedProductState = finalState;
     lastProductFetchTime = Date.now();
 
+    // Clean up replaced/obsolete product images asynchronously (non-blocking)
+    const nextImages: string[] = Array.isArray(product.images) ? product.images : [];
+    if (previousImages.length > 0 && nextImages.length > 0) {
+      purgeObsoleteProductImages(previousImages, nextImages).catch(() => {});
+    }
+
     // Mirror to Cloud KV
-    await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(state)]).catch(() => {});
+    await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(finalState)]).catch(() => {});
   });
 }
 
@@ -559,11 +794,19 @@ export async function deleteDurableProductOverride(skuOrId: string): Promise<voi
   if (!clean) return;
 
   return await withDistributedLock('products', async () => {
-    const state = await getDurableProductState(true);
+    const rawState = await getDurableProductState(true);
+    const previousRecord = rawState.products[clean];
+    const previousImages: string[] = Array.isArray(previousRecord?.images)
+      ? previousRecord.images
+      : [];
 
-    // Snapshot backup before deletion
+    const state = compactAndPruneProductState(rawState);
+
+    // Snapshot compact backup before deletion
     if (state.version > 0 && Object.keys(state.products).length > 0) {
-      uploadRawJsonToCloudinary(PRODUCT_DB_BACKUP_PUBLIC_ID, state).catch(() => {});
+      if (Buffer.byteLength(JSON.stringify(state), 'utf8') < MAX_CLOUDINARY_RAW_BYTES) {
+        uploadRawJsonToCloudinary(PRODUCT_DB_BACKUP_PUBLIC_ID, state).catch(() => {});
+      }
       callCloudKV(['SET', KV_KEY_PRODUCTS_BACKUP, JSON.stringify(state)]).catch(() => {});
     }
 
@@ -575,17 +818,23 @@ export async function deleteDurableProductOverride(skuOrId: string): Promise<voi
 
     state.version = Math.max(state.version || 1, (cachedProductState?.version || 0)) + 1;
     state.updatedAt = new Date().toISOString();
+    const finalState = compactAndPruneProductState(state);
 
-    if (!validateProductState(state)) {
+    if (!validateProductState(finalState)) {
       throw new Error('[DurableStore] State validation failed before deleting product override.');
     }
 
-    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, state);
+    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, finalState);
 
-    cachedProductState = state;
+    cachedProductState = finalState;
     lastProductFetchTime = Date.now();
 
-    await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(state)]).catch(() => {});
+    // Purge deleted product's obsolete images asynchronously
+    if (previousImages.length > 0) {
+      purgeObsoleteProductImages(previousImages, []).catch(() => {});
+    }
+
+    await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(finalState)]).catch(() => {});
   });
 }
 
@@ -594,7 +843,8 @@ export async function setDurableProductPublishStatus(skuOrId: string, isPublishe
   if (!clean) return;
 
   return await withDistributedLock('products', async () => {
-    const state = await getDurableProductState(true);
+    const rawState = await getDurableProductState(true);
+    const state = compactAndPruneProductState(rawState);
 
     if (isPublished) {
       state.unpublishedSkus = state.unpublishedSkus.filter((s) => s.toUpperCase() !== clean);
@@ -614,17 +864,18 @@ export async function setDurableProductPublishStatus(skuOrId: string, isPublishe
 
     state.version = Math.max(state.version || 1, (cachedProductState?.version || 0)) + 1;
     state.updatedAt = new Date().toISOString();
+    const finalState = compactAndPruneProductState(state);
 
-    if (!validateProductState(state)) {
+    if (!validateProductState(finalState)) {
       throw new Error('[DurableStore] State validation failed before updating product status.');
     }
 
-    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, state);
+    await uploadRawJsonToCloudinary(PRODUCT_DB_PUBLIC_ID, finalState);
 
-    cachedProductState = state;
+    cachedProductState = finalState;
     lastProductFetchTime = Date.now();
 
-    await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(state)]).catch(() => {});
+    await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(finalState)]).catch(() => {});
   });
 }
 

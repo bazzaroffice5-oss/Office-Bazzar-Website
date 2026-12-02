@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { getProductAdminSession } from '@/lib/product-admin/auth';
 import { updateZohoProduct, deleteZohoProduct, updateProductInLiveCache, removeProductFromLiveCache, invalidateZohoProductCache, getProductsFromZoho } from '@/lib/zoho/products';
 import { saveProduct, deleteProduct, getProductById, getProductBySlug } from '@/lib/db/store';
-import { saveProductImage } from '@/lib/products/image-store';
+import { saveProductImage, purgeObsoleteProductImages } from '@/lib/products/image-store';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 import { Product } from '@/types';
 
@@ -181,6 +181,11 @@ export async function PUT(
     const [zohoResult, saved] = await Promise.all([zohoPromise, storePromise]);
     const zohoSynced = zohoResult.success;
 
+    // Clean up any replaced/obsolete images from Cloudinary, /tmp, journal, and KV
+    if (Array.isArray(existing.images) && existing.images.length > 0 && Array.isArray(saved.images) && saved.images.length > 0) {
+      purgeObsoleteProductImages(existing.images, saved.images).catch(() => {});
+    }
+
     if (!zohoSynced) {
       console.info('[Product Admin API] Zoho sync bypassed (non-blocking):', zohoResult.error);
     }
@@ -351,6 +356,11 @@ export async function DELETE(
 
     const [zohoResult] = await Promise.all([zohoPromise, deletePromise]);
     const zohoSynced = zohoResult.success;
+
+    // Purge deleted product's obsolete images from Cloudinary, /tmp, journal, and KV
+    if (Array.isArray(existing.images) && existing.images.length > 0) {
+      purgeObsoleteProductImages(existing.images, []).catch(() => {});
+    }
 
     if (!zohoSynced) {
       console.info('[Product Admin API] Zoho delete bypassed (non-blocking):', zohoResult.error);

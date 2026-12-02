@@ -532,14 +532,70 @@ export async function getProductImage(
 }
 
 /**
- * Purge a product image from /tmp cache and Cloud KV upon permanent product deletion
+ * Extract Cloudinary public_id from a hosted Cloudinary URL under our product folder.
+ */
+function extractCloudinaryProductPublicId(url: string): string | null {
+  if (!url || !url.includes('res.cloudinary.com') || !url.includes('/office-bazzar-products/')) {
+    return null;
+  }
+  const cleanUrl = url.split('?')[0];
+  const match = cleanUrl.match(/\/upload\/(?:v\d+\/)?(office-bazzar-products\/[^.]+)/);
+  return match ? match[1] : null;
+}
+
+/**
+ * Safely destroy an obsolete product image asset from Cloudinary (non-blocking).
+ */
+async function deleteFromCloudinary(publicId: string): Promise<void> {
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+  if (!cloudName || !apiKey || !apiSecret || !publicId) return;
+
+  try {
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const paramsToSign = `invalidate=true&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
+    const signature = crypto.createHash('sha1').update(paramsToSign).digest('hex');
+
+    const formData = new URLSearchParams();
+    formData.append('public_id', publicId);
+    formData.append('api_key', apiKey);
+    formData.append('timestamp', timestamp);
+    formData.append('invalidate', 'true');
+    formData.append('signature', signature);
+
+    await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+      method: 'POST',
+      body: formData,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    });
+  } catch (err) {
+    console.warn('[ImageStore] Cloudinary destroy notice:', err instanceof Error ? err.message : err);
+  }
+}
+
+/**
+ * Purge a product image from Cloudinary, /tmp cache, local journal, and Cloud KV
+ * upon image replacement or permanent product deletion.
  */
 export async function purgeProductImage(filenameOrUrl: string): Promise<void> {
-  if (!filenameOrUrl) return;
-  const filename = filenameOrUrl.split('/').pop()?.split('?')[0] || '';
+  if (!filenameOrUrl || typeof filenameOrUrl !== 'string') return;
+  const trimmed = filenameOrUrl.trim();
+  if (!trimmed || trimmed.startsWith('data:')) return;
+
+  // Never delete bundled static storefront assets
+  if (trimmed.startsWith('/assets/') || trimmed.startsWith('/images/')) return;
+
+  // 1. Delete from Cloudinary if hosted in our office-bazzar-products folder
+  const cloudinaryPublicId = extractCloudinaryProductPublicId(trimmed);
+  if (cloudinaryPublicId) {
+    await deleteFromCloudinary(cloudinaryPublicId);
+  }
+
+  const filename = trimmed.split('/').pop()?.split('?')[0] || '';
   if (!filename) return;
 
-  // 1. Remove from /tmp
+  // 2. Remove from /tmp
   try {
     const tmpDir = getTmpImageDir();
     const target = path.join(tmpDir, filename);
@@ -550,7 +606,18 @@ export async function purgeProductImage(filenameOrUrl: string): Promise<void> {
     // ignore
   }
 
-  // 2. Remove from Cloud KV
+  // 3. Remove from local uploaded_product_images.json journal if present
+  try {
+    const journal = readLocalJournal();
+    if (journal.images[filename]) {
+      delete journal.images[filename];
+      writeLocalJournal(journal);
+    }
+  } catch {
+    // ignore
+  }
+
+  // 4. Remove from Cloud KV
   try {
     await Promise.all([
       callKV(['DEL', `prod_img_data:${filename}`]),
@@ -559,6 +626,31 @@ export async function purgeProductImage(filenameOrUrl: string): Promise<void> {
   } catch {
     // ignore
   }
+}
+
+/**
+ * Purge any previously stored product image URLs that were replaced or removed.
+ */
+export async function purgeObsoleteProductImages(
+  oldImages?: string[],
+  newImages?: string[]
+): Promise<void> {
+  if (!Array.isArray(oldImages) || oldImages.length === 0) return;
+  const retained = new Set(
+    (Array.isArray(newImages) ? newImages : [])
+      .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+      .map((u) => u.trim())
+  );
+  const obsolete = Array.from(
+    new Set(
+      oldImages
+        .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        .map((u) => u.trim())
+        .filter((u) => !retained.has(u))
+    )
+  );
+  if (obsolete.length === 0) return;
+  await Promise.allSettled(obsolete.map((url) => purgeProductImage(url)));
 }
 
 /**
