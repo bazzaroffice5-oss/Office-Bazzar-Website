@@ -16,6 +16,8 @@ const HomeBlogSection = dynamic(() => import('@/components/home/HomeBlogSection'
 const HomeFaqSection = dynamic(() => import('@/components/home/HomeFaqSection'));
 
 const HOMEPAGE_TITLE = 'Office Bazzar | Corporate Office Supplies India';
+
+export const revalidate = 3600;
 const HOMEPAGE_DESCRIPTION =
   'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.';
 const HOMEPAGE_CANONICAL = `${SITE_CONFIG.url}/`;

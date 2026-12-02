@@ -13,9 +13,14 @@ import {
   Compass,
   HeartHandshake,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { constructMetadata, getBreadcrumbJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
-import TrustedClientsSection from '@/components/about/TrustedClientsSection';
+
+const TrustedClientsSection = dynamic(() => import('@/components/about/TrustedClientsSection'));
+
+export const dynamicParams = false;
+export const revalidate = 86400;
 
 export const metadata: Metadata = constructMetadata({
   title: 'About Us - Corporate Office & Facility Supplier',

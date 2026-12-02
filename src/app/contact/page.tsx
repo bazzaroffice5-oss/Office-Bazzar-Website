@@ -2,9 +2,13 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Phone, Mail, MapPin, Building2, Map } from 'lucide-react';
-import ContactForm from '@/components/contact/ContactForm';
+import dynamic from 'next/dynamic';
 import { constructMetadata, getBreadcrumbJsonLd, getLocalBusinessJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
+
+const ContactForm = dynamic(() => import('@/components/contact/ContactForm'));
+
+export const revalidate = 86400;
 
 export const metadata: Metadata = constructMetadata({
   title: 'Contact Us - Corporate Procurement & Branch Offices',

@@ -87,9 +87,9 @@ function QuoteProductRow({ item, onUpdateQuantity, onRemove }: QuoteProductRowPr
           />
         </div>
         <div className="min-w-0">
-          <h4 className="font-semibold text-slate-900 truncate text-xs" title={item.product.name}>
+          <h3 className="font-semibold text-slate-900 truncate text-xs" title={item.product.name}>
             {item.product.name}
-          </h4>
+          </h3>
           <div className="text-[10px] text-slate-400 mt-0.5">
             SKU: {item.product.sku} • Pack: {item.product.packSize || 'Standard Pack'}
           </div>
@@ -572,9 +572,9 @@ export default function RequestQuoteClient() {
             <form onSubmit={handleSubmitQuote} className="space-y-6">
               <div className="bg-white rounded-xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-6">
                 <div className="pb-4 border-b border-slate-100">
-                  <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                     Enter Business &amp; Delivery Details
-                  </h1>
+                  </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Provide your corporate details for formal quotation generation and accurate fulfillment logistics.
                   </p>
@@ -794,12 +794,17 @@ export default function RequestQuoteClient() {
                       : 'border-slate-200 hover:border-slate-300 bg-slate-50/50'
                   }`}
                 >
+                  <label htmlFor="rfq-photo-upload" className="sr-only">
+                    Attach sample photos or requirement lists
+                  </label>
                   <input
+                    id="rfq-photo-upload"
                     ref={fileInputRef}
                     type="file"
                     multiple
                     accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                     onChange={handleFileInputChange}
+                    aria-label="Attach sample photos or requirement lists"
                     className="hidden"
                   />
                   <UploadCloud className="w-6 h-6 text-slate-400 mx-auto mb-1.5" />
@@ -894,9 +899,9 @@ export default function RequestQuoteClient() {
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div className="flex items-center gap-2">
                     <Package className="w-4 h-4 text-[#004b87]" />
-                    <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                       Selected Products ({items.length})
-                    </h3>
+                    </h2>
                   </div>
                   {items.length > 0 && (
                     <span className="text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">

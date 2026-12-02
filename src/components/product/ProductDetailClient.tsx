@@ -175,9 +175,14 @@ export default function ProductDetailClient({
             </span>
           </div>
 
-          {/* Large Product Title */}
+          {/* Unique Concise Product Heading */}
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] leading-snug tracking-tight">
             {product.name}
+            {product.sku && !product.name.toLowerCase().includes(product.sku.toLowerCase()) ? (
+              <span className="text-base sm:text-lg font-semibold text-[#526174] ml-2">
+                ({product.sku})
+              </span>
+            ) : null}
           </h1>
 
           {/* Key Specifications & Metadata Table */}
@@ -267,6 +272,23 @@ export default function ProductDetailClient({
               );
             })()
           )}
+
+          {/* Concise B2B Buying & Fulfillment Details (adds useful procurement depth on every product page) */}
+          <div className="pt-2 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-2 border-t border-[#E2EBE3]">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
+              Corporate Procurement &amp; Supply Details
+            </h2>
+            <p>
+              Supplied by Office Bazzar for corporate offices, institutional facilities, and bulk B2B buyers across India. {product.name} ({product.sku || product.id}) is available in {product.packSize || 'Standard Pack'} quantities under direct purchase orders and Annual Rate Contracts (ARC) with compliant GST tax invoicing and Input Tax Credit (ITC) documentation.
+            </p>
+            <p>
+              Orders are dispatched from our regional fulfillment hubs in Chennai, Bengaluru, Hyderabad, and Mumbai. Add this item to your quote cart or visit our{' '}
+              <Link href="/request-quote" className="text-[#163A5F] font-semibold hover:underline">
+                institutional quotation desk
+              </Link>{' '}
+              for volume-tier scheduling and multi-branch delivery support.
+            </p>
+          </div>
 
           {/* Action Buttons: Wishlist & Add Cart (Quote Cart) */}
           <div className="pt-4 flex flex-wrap items-center gap-3">

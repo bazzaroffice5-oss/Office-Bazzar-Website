@@ -12,7 +12,12 @@ import {
   Percent,
   Loader2,
 } from 'lucide-react';
-import { CATEGORIES } from '@/lib/data/catalog';
+const BULK_CATEGORIES = [
+  { id: 'office-stationery', name: 'Office Stationery' },
+  { id: 'housekeeping-hygiene', name: 'Housekeeping & Hygiene' },
+  { id: 'printers-technology', name: 'Printers & Technology' },
+  { id: 'packaging-supplies', name: 'Packaging Supplies' },
+];
 
 export default function BulkOrdersClient() {
   const [companyName, setCompanyName] = useState('');
@@ -20,7 +25,7 @@ export default function BulkOrdersClient() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [gstin, setGstin] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]?.name || 'Office Supplies');
+  const [category, setCategory] = useState(BULK_CATEGORIES[0].name);
   const [requirements, setRequirements] = useState('');
   const [estimatedQuantity, setEstimatedQuantity] = useState('100+ units / Recurring');
   const [deliveryLocation, setDeliveryLocation] = useState('Chennai, Tamil Nadu');
@@ -248,7 +253,7 @@ ${requirements || 'Institutional procurement inquiry'}`;
                       onChange={(e) => setCategory(e.target.value)}
                       className="w-full text-xs px-3.5 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none bg-white"
                     >
-                      {CATEGORIES.map((c) => (
+                      {BULK_CATEGORIES.map((c) => (
                         <option key={c.id} value={c.name}>
                           {c.name}
                         </option>

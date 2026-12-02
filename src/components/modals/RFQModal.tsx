@@ -2,7 +2,12 @@
 
 import React, { useState } from 'react';
 import { X, Send, Building2, CheckCircle2, ShieldCheck, Loader2 } from 'lucide-react';
-import { CATEGORIES } from '@/lib/data/catalog';
+const RFQ_CATEGORIES = [
+  { id: 'office-stationery', name: 'Office Stationery' },
+  { id: 'housekeeping-hygiene', name: 'Housekeeping & Hygiene' },
+  { id: 'printers-technology', name: 'Printers & Technology' },
+  { id: 'packaging-supplies', name: 'Packaging Supplies' },
+];
 
 interface RFQModalProps {
   isOpen: boolean;
@@ -16,7 +21,7 @@ export default function RFQModal({ isOpen, onClose, prefilledProduct }: RFQModal
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [gstin, setGstin] = useState('');
-  const [category, setCategory] = useState(CATEGORIES[0]?.name || 'Office Supplies');
+  const [category, setCategory] = useState(RFQ_CATEGORIES[0].name);
   const [requirements, setRequirements] = useState(
     prefilledProduct ? `Requirement inquiry for: ${prefilledProduct}` : ''
   );
@@ -190,7 +195,7 @@ ${requirements || 'Standard wholesale inquiry'}`;
                     onChange={(e) => setCategory(e.target.value)}
                     className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-md text-slate-900 bg-white focus:outline-hidden focus:ring-1 focus:ring-blue-900"
                   >
-                    {CATEGORIES.map((c) => (
+                    {RFQ_CATEGORIES.map((c) => (
                       <option key={c.id} value={c.name}>
                         {c.name}
                       </option>

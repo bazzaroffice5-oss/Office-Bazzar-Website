@@ -222,17 +222,90 @@ export default function CategoryLandingClient({
           ))}
         </div>
 
-        {/* Concise Category Procurement Overview */}
-        <section className="mt-12 bg-white rounded-2xl border border-[#E2EBE3] p-6 sm:p-8 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-3">
+        {/* Concise Category Procurement Overview & Featured Corporate Supplies */}
+        <section className="mt-12 bg-white rounded-2xl border border-[#E2EBE3] p-6 sm:p-8 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-4">
           <h2 className="text-base sm:text-lg font-bold text-[#111827]">
             Bulk B2B Procurement for {category.name}
           </h2>
           <p>
             Office Bazzar delivers institutional-grade {category.name.toLowerCase()} for corporate offices, facilities management teams, and multi-location enterprises across India. Select any specialized subcategory above or open the complete catalogue to add items directly to your quotation cart.
           </p>
+          {category.slug === 'printers-technology' && (
+            <p>
+              Our Printers &amp; Technology division covers genuine and compatible laser toner cartridges, ink bottles, currency counting machines, heavy-duty paper shredders, laminators, thermal billing rolls, and desk IT peripherals tested for high-volume corporate duty cycles.
+            </p>
+          )}
+          {category.slug === 'packaging-supplies' && (
+            <p>
+              Our Packaging Supplies division supports warehouses, e-commerce dispatch centers, and industrial logistics with high-tack BOPP self-adhesive carton tapes, stretch film rolls, bubble wrap cushioning, corrugated boxes, and strapping supplies in bulk master cartons.
+            </p>
+          )}
+          {category.slug === 'housekeeping-hygiene' && (
+            <p>
+              Our Housekeeping &amp; Hygiene division supplies commercial washroom dispensers, Diversey Taski and Hi-Clean cleaning chemicals, air freshener dispensers, industrial dustbins, microfiber cloths, scrubbers, and mopping equipment built for commercial facilities and hospitals.
+            </p>
+          )}
+          {category.slug === 'office-stationery' && (
+            <p>
+              Our Office Stationery division covers daily workplace replenishment including A4 copier paper, cardboard tag files, lever arch box files, writing instruments, desk organizers, staplers, and pantry disposables for streamlined monthly corporate supply.
+            </p>
+          )}
           <p>
-            All corporate orders include GST-compliant B2B tax invoices with full Input Tax Credit (ITC) documentation, dedicated account coordination, and reliable dispatch from our fulfillment warehouses in Chennai, Bengaluru, Hyderabad, and Mumbai. Need customized rate contracts or recurring monthly schedules? Submit an institutional quote request and our team will respond promptly.
+            All corporate orders include GST-compliant B2B tax invoices with full Input Tax Credit (ITC) documentation, dedicated account coordination, and reliable dispatch from our fulfillment warehouses in Chennai, Bengaluru, Hyderabad, and Mumbai.
           </p>
+
+          {/* Direct Links to Popular & Specialized Institutional Products */}
+          <div className="pt-3 border-t border-[#E2EBE3]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#111827] mb-2.5">
+              Popular {category.name} Products
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {category.slug === 'housekeeping-hygiene' && (
+                <>
+                  <Link href="/product/air-freshener-dispenser-led" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    Air Freshener Dispenser LED
+                  </Link>
+                  <Link href="/product/ob-023-ss-toilet-roll-dispenser" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    SS Toilet Roll Dispenser
+                  </Link>
+                  <Link href="/product/ob-003-shoe-cover-dispenser" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    Shoe Cover Dispenser
+                  </Link>
+                  <Link href="/product/ob-060-cloth-washing-brush" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    Cloth Washing Brush
+                  </Link>
+                </>
+              )}
+              {category.slug === 'printers-technology' && (
+                <>
+                  <Link href="/product/gobbler-px9900-currency-counting-machine" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    Gobbler PX9900 Currency Counting Machine
+                  </Link>
+                  <Link href="/category/printers-technology?view=all" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    All Printers &amp; Technology Supplies
+                  </Link>
+                </>
+              )}
+              {category.slug === 'office-stationery' && (
+                <>
+                  <Link href="/product/cardboard-tag-file" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    Cardboard Tag File
+                  </Link>
+                  <Link href="/product/ob-004-paper-cup-dispenser" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                    Paper Cup Dispenser
+                  </Link>
+                </>
+              )}
+              {category.slug === 'packaging-supplies' && (
+                <Link href="/category/packaging-supplies?view=all" className="px-3 py-1.5 rounded-lg bg-[#EFF6F0] text-[#163A5F] hover:bg-[#163A5F] hover:text-white text-xs font-medium transition-colors">
+                  Browse All Packaging Supplies
+                </Link>
+              )}
+              <Link href="/request-quote" className="px-3 py-1.5 rounded-lg bg-orange-50 text-[#ea580c] hover:bg-[#ea580c] hover:text-white text-xs font-semibold transition-colors">
+                Request Bulk Quotation →
+              </Link>
+            </div>
+          </div>
         </section>
       </div>
     );

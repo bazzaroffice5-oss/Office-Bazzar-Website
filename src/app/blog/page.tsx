@@ -85,7 +85,7 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
         </nav>
 
         {/* Accessible Page Heading for SEO & Screen Readers */}
-        <h1 className="sr-only">OfficeBazzar Blog - Corporate Procurement Guides &amp; Insights</h1>
+        <h1 className="sr-only">Office Bazzar Procurement Blog</h1>
 
         {/* Search & Category Filter Controls */}
         <header className="mb-8 pb-6 border-b border-slate-100">
@@ -99,11 +99,16 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
               {activeCategory && (
                 <input type="hidden" name="category" value={activeCategory} />
               )}
+              <label htmlFor="blog-search-input" className="sr-only">
+                Search blog articles
+              </label>
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
+                id="blog-search-input"
                 type="text"
                 name="search"
                 defaultValue={searchQuery}
+                aria-label="Search blog articles"
                 placeholder="Search articles, topics, products..."
                 className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#004b87] focus:bg-white transition-all"
               />
