@@ -132,17 +132,52 @@ export default function ProductAdminDashboardClient({
   adminEmail,
 }: ProductAdminDashboardClientProps) {
   const [products, setProducts] = useState<AdminProduct[]>(initialProducts);
-
-  useEffect(() => {
-    if (initialProducts && Array.isArray(initialProducts)) {
-      setProducts(initialProducts);
-    }
-  }, [initialProducts]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'published' | 'draft' | 'unpublished'>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [hasHydratedUrlState, setHasHydratedUrlState] = useState(false);
   const pageSize = 25;
+
+  // Hydrate initial page & filter state cleanly from URL query params (?page=&category=&status=&search=)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('search') || '';
+      const cat = params.get('category') || 'all';
+      const st = params.get('status') || 'all';
+      const pg = parseInt(params.get('page') || '1', 10);
+
+      if (q) setSearchQuery(q);
+      if (cat && cat !== 'all') setSelectedCategory(cat);
+      if (st === 'published' || st === 'draft' || st === 'unpublished') {
+        setSelectedStatus(st);
+      }
+      if (!isNaN(pg) && pg > 1) {
+        setCurrentPage(pg);
+      }
+    } catch {}
+    setHasHydratedUrlState(true);
+  }, []);
+
+  // Sync page & active filters cleanly to URL query params without triggering full reloads or server refetches
+  useEffect(() => {
+    if (!hasHydratedUrlState || typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams();
+      if (currentPage > 1) params.set('page', String(currentPage));
+      if (selectedCategory && selectedCategory !== 'all') params.set('category', selectedCategory);
+      if (selectedStatus && selectedStatus !== 'all') params.set('status', selectedStatus);
+      if (searchQuery.trim()) params.set('search', searchQuery.trim());
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      const currentUrl = `${window.location.pathname}${window.location.search}`;
+      if (nextUrl !== currentUrl) {
+        window.history.replaceState(null, '', nextUrl);
+      }
+    } catch {}
+  }, [hasHydratedUrlState, currentPage, selectedCategory, selectedStatus, searchQuery]);
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -265,14 +300,23 @@ export default function ProductAdminDashboardClient({
   }, [products, searchQuery, selectedCategory, selectedStatus]);
 
   const totalPages = Math.ceil(filteredProducts.length / pageSize) || 1;
+
+  // Clamp currentPage safely only if deletions/filters reduce totalPages below currentPage (never jump back to Page 1)
+  useEffect(() => {
+    if (hasHydratedUrlState && currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [hasHydratedUrlState, currentPage, totalPages]);
+
   const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
+    const safePage = Math.min(currentPage, totalPages);
+    const start = (safePage - 1) * pageSize;
     return filteredProducts.slice(start, start + pageSize);
-  }, [filteredProducts, currentPage]);
+  }, [filteredProducts, currentPage, totalPages]);
 
   const handleLogout = async () => {
     await fetch('/api/product-admin/logout', { method: 'POST' });
-    window.location.reload();
+    router.refresh();
   };
 
   const refreshProducts = async () => {
@@ -437,9 +481,6 @@ export default function ProductAdminDashboardClient({
 
       setProducts((prev) => [data.product, ...prev]);
       setIsAddModalOpen(false);
-      try {
-        router.refresh();
-      } catch {}
       if (data.zohoSynced === false) {
         showToast(
           'error',
@@ -501,9 +542,6 @@ export default function ProductAdminDashboardClient({
         prev.map((p) => (p.id === editingProduct.id || p.sku === editingProduct.sku ? data.product : p))
       );
       setEditingProduct(null);
-      try {
-        router.refresh();
-      } catch {}
       if (data.zohoSynced === false) {
         showToast(
           'error',
@@ -542,9 +580,6 @@ export default function ProductAdminDashboardClient({
       }
 
       setProducts((prev) => prev.filter((p) => p.id !== deletingProduct.id && p.sku !== deletingProduct.sku));
-      try {
-        router.refresh();
-      } catch {}
       showToast(
         'success',
         `Product "${deletingProduct.name}" (${deletingProduct.sku}) permanently deleted from Zoho CRM and website.`
