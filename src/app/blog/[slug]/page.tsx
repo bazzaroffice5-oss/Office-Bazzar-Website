@@ -1,5 +1,5 @@
 import React from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -26,7 +26,8 @@ import {
   KeystaticBlogPost,
 } from '@/lib/keystatic/reader';
 
-export const revalidate = false; // On-demand ISR cache only (invalidated via revalidateBlogCache)
+export const revalidate = 60; // Keep live/durable blog posts fresh alongside on-demand revalidateBlogCache
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const slugs = await getAllBlogSlugs();
@@ -150,6 +151,11 @@ export default async function BlogDetailPage({
 
   if (!post || post.status !== 'published') {
     notFound();
+  }
+
+  // If resolved via an older, case-variant, category-prefixed, or normalized slug, redirect cleanly to canonical /blog/<slug>
+  if (post.slug && post.slug !== slug) {
+    redirect(`/blog/${post.slug}`);
   }
 
   // Fetch related articles

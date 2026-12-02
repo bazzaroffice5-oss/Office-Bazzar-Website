@@ -47,14 +47,20 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
 
         {/* 3 Proportional, Compact Blog Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {posts.map((post) => (
+          {posts.map((post) => {
+            const cleanSlug = (post.slug || '')
+              .trim()
+              .replace(/^\/+|\/+$/g, '')
+              .replace(/^blogs?\//i, '');
+            const canonicalHref = `/blog/${encodeURIComponent(cleanSlug)}`;
+            return (
             <article
               key={post.id}
               className="group flex flex-col bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 overflow-hidden hover:border-slate-300 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 h-full"
             >
               {/* Scaled Image Container */}
               <Link
-                href={`/blog/${post.slug}`}
+                href={canonicalHref}
                 className="relative w-full h-36 sm:h-40 bg-slate-100 overflow-hidden block flex-shrink-0"
                 aria-label={post.title}
               >
@@ -88,7 +94,7 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
 
                   {/* Title */}
                   <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#004b87] transition-colors line-clamp-2 leading-snug min-h-[36px] flex items-start">
-                    <Link href={`/blog/${post.slug}`}>
+                    <Link href={canonicalHref}>
                       {post.title}
                     </Link>
                   </h3>
@@ -102,7 +108,7 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
                 {/* Navy Blue "Read More" Button */}
                 <div className="mt-3.5 pt-3 border-t border-slate-100">
                   <Link
-                    href={`/blog/${post.slug}`}
+                    href={canonicalHref}
                     className="w-full py-2 px-3 rounded-lg sm:rounded-xl bg-[#004b87] hover:bg-[#003866] active:bg-[#002f57] border border-[#004b87] text-white flex items-center justify-center gap-2 text-xs sm:text-[13px] font-bold shadow-2xs transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] focus-visible:ring-offset-2"
                   >
                     <span>Read More</span>
@@ -111,7 +117,8 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

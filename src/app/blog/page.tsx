@@ -19,7 +19,7 @@ import {
   getAllBlogCategories,
 } from '@/lib/keystatic/reader';
 
-export const revalidate = false; // On-demand ISR cache only (invalidated via revalidateBlogCache)
+export const revalidate = 60; // Keep live/durable blog listing fresh alongside on-demand revalidateBlogCache
 
 export const metadata: Metadata = constructMetadata({
   title: 'Corporate Procurement & Facility Guides',

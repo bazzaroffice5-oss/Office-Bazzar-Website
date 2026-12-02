@@ -42,6 +42,28 @@ export interface KeystaticBlogPost {
 
 const PRIMARY_CANONICAL_HOST = 'https://www.officebazzar.com';
 
+/**
+ * Normalize a blog slug candidate by decoding URI components, stripping leading
+ * /blog/ or category path prefixes, and collapsing separators to lowercase hyphens.
+ */
+export function normalizeBlogSlugCandidate(rawSlug: string): string {
+  if (!rawSlug) return '';
+  let decoded = rawSlug;
+  try {
+    decoded = decodeURIComponent(rawSlug);
+  } catch {}
+  const trimmed = decoded.trim().replace(/^\/+|\/+$/g, '');
+  if (!trimmed) return '';
+  // If a path or category prefix was passed (e.g. "office-stationery/my-post" or "blog/my-post"), extract the final slug segment
+  const segments = trimmed.split('/').filter(Boolean);
+  const lastSegment = segments.length > 0 ? segments[segments.length - 1] : trimmed;
+  return lastSegment
+    .toLowerCase()
+    .replace(/\.html?$/i, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function formatDisplayDate(dateStr: string): string {
   try {
     const d = new Date(dateStr);
@@ -353,33 +375,60 @@ export async function getBlogPosts(options: {
     });
   }
 
-  // 2. Include any newly created posts in durable storage that aren't on disk
-  for (const [slug, durable] of durablePosts.entries()) {
-    if (deletedSlugs.has(slug)) continue;
-    if (postMap.has(slug)) continue;
+  // 2. Include any newly created or updated posts in durable storage + Cloudinary blogState.posts
+  const mergedDurableMap = new Map<string, any>();
+  for (const [rawKey, post] of durablePosts.entries()) {
+    const k = normalizeBlogSlugCandidate(post?.slug || rawKey);
+    if (k) mergedDurableMap.set(k, post);
+  }
+  if (blogState?.posts && typeof blogState.posts === 'object') {
+    for (const [rawKey, post] of Object.entries(blogState.posts)) {
+      if (!post || typeof post !== 'object') continue;
+      const k = normalizeBlogSlugCandidate((post as any).slug || rawKey);
+      if (k) mergedDurableMap.set(k, post);
+    }
+  }
+
+  for (const [cleanSlug, durable] of mergedDurableMap.entries()) {
+    if (allDeleted.has(cleanSlug)) continue;
+    if (postMap.has(cleanSlug)) continue;
+
+    const isTrashed = allTrashed.has(cleanSlug);
+    const isUnpub = allUnpub.has(cleanSlug);
+    const effectiveStatus = (isTrashed
+      ? 'trash'
+      : isUnpub
+      ? 'draft'
+      : durable.status || 'published') as
+      | 'published'
+      | 'draft'
+      | 'scheduled'
+      | 'trash';
 
     if (!includeDrafts) {
-      if (durable.status !== 'published') continue;
+      if (effectiveStatus !== 'published') continue;
       if (durable.publishedDate) {
         const pubTime = new Date(durable.publishedDate).getTime();
         if (!isNaN(pubTime) && pubTime > Date.now()) continue;
       }
     }
 
+    const canonicalSlug = normalizeBlogSlugCandidate(durable.slug || cleanSlug) || cleanSlug;
     const isoDate = durable.publishedDate ? new Date(durable.publishedDate).toISOString() : new Date().toISOString();
-    const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${slug}`;
+    const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${canonicalSlug}`;
     const imageUrl = durable.featuredImage || '/images/categories/office-supplies-stationery.jpg';
     const content = normalizeContentToAst(durable.content);
+    const htmlContent = convertBlogContentToSafeHtml(durable.content);
 
-    postMap.set(slug, {
-      id: `durable-${slug}`,
-      slug,
+    postMap.set(canonicalSlug, {
+      id: `durable-${canonicalSlug}`,
+      slug: canonicalSlug,
       title: durable.title,
-      status: durable.status,
-      excerpt: durable.excerpt,
-      category: durable.category,
-      categories: [durable.category],
-      tags: durable.tags || [],
+      status: effectiveStatus,
+      excerpt: durable.excerpt || '',
+      category: durable.category || 'Office Stationery',
+      categories: [durable.category || 'Office Stationery'],
+      tags: Array.isArray(durable.tags) ? durable.tags : [],
       readTime: estimateReadingTimeFromNodes(durable.content),
       publishedDate: formatDisplayDate(durable.publishedDate),
       publishedIsoDate: isoDate,
@@ -388,12 +437,13 @@ export async function getBlogPosts(options: {
       imageUrl,
       imageAlt: durable.imageAlt || durable.title,
       content,
+      htmlContent,
       seo: {
         title: durable.seoTitle || `${durable.title} | OfficeBazzar`,
-        description: durable.seoDescription || durable.excerpt,
+        description: durable.seoDescription || durable.excerpt || '',
         canonical,
         ogTitle: durable.ogTitle || durable.title,
-        ogDescription: durable.ogDescription || durable.excerpt,
+        ogDescription: durable.ogDescription || durable.excerpt || '',
         ogImage: durable.ogImage || imageUrl,
         focusKeyword: durable.focusKeyword,
       },
@@ -478,7 +528,7 @@ export async function getBlogPosts(options: {
 }
 
 /**
- * Fetch a single blog post by its slug.
+ * Fetch a single blog post by its slug (or normalized / category-prefixed / alias slug).
  * Strictly excludes trashed, draft, or deleted articles for public requests.
  */
 export async function getBlogPostBySlug(
@@ -487,30 +537,57 @@ export async function getBlogPostBySlug(
 ): Promise<KeystaticBlogPost | null> {
   if (!slug) return null;
 
+  const cleanSlug = normalizeBlogSlugCandidate(slug);
+  if (!cleanSlug) return null;
+
   // 1. If slug is permanently deleted or trashed, NEVER return it for public view!
   const [deletedSlugs, trashedSlugs, blogState] = await Promise.all([
     getDurableDeletedSlugs(),
     getDurableTrashedSlugs(),
     getDurableBlogState(),
   ]);
-  const cleanSlug = slug.toLowerCase().trim();
-  if (deletedSlugs.has(cleanSlug) || blogState.deletedSlugs.map((s) => s.toLowerCase()).includes(cleanSlug)) {
+  const allDeleted = new Set([
+    ...Array.from(deletedSlugs).map((s) => normalizeBlogSlugCandidate(s)),
+    ...blogState.deletedSlugs.map((s) => normalizeBlogSlugCandidate(s)),
+  ]);
+  const allTrashed = new Set([
+    ...Array.from(trashedSlugs).map((s) => normalizeBlogSlugCandidate(s)),
+    ...blogState.trashedSlugs.map((s) => normalizeBlogSlugCandidate(s)),
+  ]);
+  const allUnpub = new Set(blogState.unpublishedSlugs.map((s) => normalizeBlogSlugCandidate(s)));
+
+  if (allDeleted.has(cleanSlug)) {
     return null;
   }
-  if (
-    !includeDrafts &&
-    (trashedSlugs.has(cleanSlug) ||
-      blogState.trashedSlugs.map((s) => s.toLowerCase()).includes(cleanSlug) ||
-      blogState.unpublishedSlugs.map((s) => s.toLowerCase()).includes(cleanSlug))
-  ) {
+  if (!includeDrafts && (allTrashed.has(cleanSlug) || allUnpub.has(cleanSlug))) {
     return null;
   }
 
-  // 2. Check durable storage
+  // 2. Check durable storage + Cloudinary blogState.posts (case-insensitive / normalized)
   const durablePosts = await getDurablePosts();
-  const durable = durablePosts.get(slug);
+  let durable: any = durablePosts.get(slug) || durablePosts.get(cleanSlug);
+  if (!durable) {
+    for (const [k, v] of durablePosts.entries()) {
+      if (normalizeBlogSlugCandidate(v?.slug || k) === cleanSlug) {
+        durable = v;
+        break;
+      }
+    }
+  }
+  if (!durable && blogState?.posts && typeof blogState.posts === 'object') {
+    durable = blogState.posts[cleanSlug] || blogState.posts[slug];
+    if (!durable) {
+      for (const [k, v] of Object.entries(blogState.posts)) {
+        if (v && normalizeBlogSlugCandidate((v as any).slug || k) === cleanSlug) {
+          durable = v;
+          break;
+        }
+      }
+    }
+  }
 
   if (durable) {
+    const resolvedSlug = normalizeBlogSlugCandidate(durable.slug || cleanSlug) || cleanSlug;
     if (!includeDrafts) {
       if (durable.status !== 'published') return null;
       if (durable.publishedDate) {
@@ -520,20 +597,20 @@ export async function getBlogPostBySlug(
     }
 
     const isoDate = durable.publishedDate ? new Date(durable.publishedDate).toISOString() : new Date().toISOString();
-    const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${slug}`;
+    const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${resolvedSlug}`;
     const imageUrl = durable.featuredImage || '/images/categories/office-supplies-stationery.jpg';
     const content = normalizeContentToAst(durable.content);
     const htmlContent = convertBlogContentToSafeHtml(durable.content);
 
     return {
-      id: `durable-${slug}`,
-      slug,
+      id: `durable-${resolvedSlug}`,
+      slug: resolvedSlug,
       title: durable.title,
       status: durable.status,
-      excerpt: durable.excerpt,
-      category: durable.category,
-      categories: [durable.category],
-      tags: durable.tags || [],
+      excerpt: durable.excerpt || '',
+      category: durable.category || 'Office Stationery',
+      categories: [durable.category || 'Office Stationery'],
+      tags: Array.isArray(durable.tags) ? durable.tags : [],
       readTime: estimateReadingTimeFromNodes(durable.content),
       publishedDate: formatDisplayDate(durable.publishedDate),
       publishedIsoDate: isoDate,
@@ -545,19 +622,21 @@ export async function getBlogPostBySlug(
       htmlContent,
       seo: {
         title: durable.seoTitle || `${durable.title} | OfficeBazzar`,
-        description: durable.seoDescription || durable.excerpt,
+        description: durable.seoDescription || durable.excerpt || '',
         canonical,
         ogTitle: durable.ogTitle || durable.title,
-        ogDescription: durable.ogDescription || durable.excerpt,
+        ogDescription: durable.ogDescription || durable.excerpt || '',
         ogImage: durable.ogImage || imageUrl,
         focusKeyword: durable.focusKeyword,
       },
     };
   }
 
-  // 3. Check Keystatic reader
+  // 3. Check Keystatic reader (using normalized slug)
   try {
-    const entry = await reader.collections.posts.read(slug);
+    const entry =
+      (await reader.collections.posts.read(cleanSlug)) ||
+      (cleanSlug !== slug ? await reader.collections.posts.read(slug) : null);
     if (entry) {
       const status = (entry.status || 'published') as 'published' | 'draft' | 'scheduled' | 'trash';
       if (!includeDrafts) {
@@ -573,12 +652,12 @@ export async function getBlogPostBySlug(
       const isoDate = entry.publishedDate ? new Date(entry.publishedDate).toISOString() : new Date().toISOString();
       const title = entry.title || 'Untitled Post';
       const excerpt = entry.excerpt || '';
-      const canonical = entry.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${slug}`;
+      const canonical = entry.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${cleanSlug}`;
       const imageUrl = entry.featuredImage || '/images/categories/office-supplies-stationery.jpg';
 
       return {
-        id: `keystatic-${slug}`,
-        slug,
+        id: `keystatic-${cleanSlug}`,
+        slug: cleanSlug,
         title,
         status,
         excerpt,
@@ -608,40 +687,74 @@ export async function getBlogPostBySlug(
     console.warn(`[Keystatic Reader] Error fetching post by slug "${slug}":`, err);
   }
 
-  // 4. Fallback to static post definition ONLY if NOT deleted and NOT in durable store
-  const staticMatch = BLOG_POSTS.find((p) => p.slug === slug);
-  if (staticMatch && !deletedSlugs.has(slug) && !trashedSlugs.has(cleanSlug)) {
-    const d = new Date(staticMatch.publishedDate);
-    const iso = !isNaN(d.getTime()) ? d.toISOString() : new Date().toISOString();
-    return {
-      id: staticMatch.id,
-      slug: staticMatch.slug,
-      title: staticMatch.title,
-      status: 'published',
-      excerpt: staticMatch.excerpt,
-      category: staticMatch.category,
-      categories: [staticMatch.category],
-      tags: staticMatch.tags,
-      readTime: staticMatch.readTime,
-      publishedDate: staticMatch.publishedDate,
-      publishedIsoDate: iso,
-      modifiedIsoDate: iso,
-      author: staticMatch.author,
-      imageUrl: staticMatch.imageUrl,
-      imageAlt: staticMatch.title,
-      content: staticMatch.content.map((para) => ({
-        type: 'paragraph',
-        children: [{ text: para }],
-      })),
-      seo: {
-        title: `${staticMatch.title} | OfficeBazzar`,
-        description: staticMatch.excerpt,
-        canonical: `${PRIMARY_CANONICAL_HOST}/blog/${staticMatch.slug}`,
-        ogTitle: staticMatch.title,
-        ogDescription: staticMatch.excerpt,
-        ogImage: staticMatch.imageUrl,
-      },
-    };
+  // 4. Fallback to static post definition ONLY if NOT deleted/trashed
+  const staticMatch = BLOG_POSTS.find(
+    (p) =>
+      p.slug === slug ||
+      normalizeBlogSlugCandidate(p.slug) === cleanSlug ||
+      normalizeBlogSlugCandidate(p.title) === cleanSlug
+  );
+  if (staticMatch) {
+    const staticClean = normalizeBlogSlugCandidate(staticMatch.slug);
+    if (!allDeleted.has(staticClean) && (includeDrafts || (!allTrashed.has(staticClean) && !allUnpub.has(staticClean)))) {
+      const d = new Date(staticMatch.publishedDate);
+      const iso = !isNaN(d.getTime()) ? d.toISOString() : new Date().toISOString();
+      return {
+        id: staticMatch.id,
+        slug: staticMatch.slug,
+        title: staticMatch.title,
+        status: 'published',
+        excerpt: staticMatch.excerpt,
+        category: staticMatch.category,
+        categories: [staticMatch.category],
+        tags: staticMatch.tags,
+        readTime: staticMatch.readTime,
+        publishedDate: staticMatch.publishedDate,
+        publishedIsoDate: iso,
+        modifiedIsoDate: iso,
+        author: staticMatch.author,
+        imageUrl: staticMatch.imageUrl,
+        imageAlt: staticMatch.title,
+        content: staticMatch.content.map((para) => ({
+          type: 'paragraph',
+          children: [{ text: para }],
+        })),
+        seo: {
+          title: `${staticMatch.title} | OfficeBazzar`,
+          description: staticMatch.excerpt,
+          canonical: `${PRIMARY_CANONICAL_HOST}/blog/${staticMatch.slug}`,
+          ogTitle: staticMatch.title,
+          ogDescription: staticMatch.excerpt,
+          ogImage: staticMatch.imageUrl,
+        },
+      };
+    }
+  }
+
+  // 5. Cross-source fallback: resolve older, category-prefixed, canonical-URL, or title-normalized slugs
+  try {
+    const { posts: allLivePosts } = await getBlogPosts({ perPage: 1000, includeDrafts });
+    const exactNormalized = allLivePosts.find((p) => {
+      const pSlug = normalizeBlogSlugCandidate(p.slug);
+      const pTitleSlug = normalizeBlogSlugCandidate(p.title);
+      const pCanonicalSlug = p.seo?.canonical ? normalizeBlogSlugCandidate(p.seo.canonical) : '';
+      return pSlug === cleanSlug || pTitleSlug === cleanSlug || (pCanonicalSlug && pCanonicalSlug === cleanSlug);
+    });
+    if (exactNormalized) return exactNormalized;
+
+    // Strip any category prefix embedded in a hyphenated slug (e.g. "housekeeping-hygiene-<slug>")
+    const strippedMatch = allLivePosts.find((p) => {
+      const pSlug = normalizeBlogSlugCandidate(p.slug);
+      const pCatSlug = normalizeBlogSlugCandidate(p.category);
+      if (pCatSlug && cleanSlug === `${pCatSlug}-${pSlug}`) return true;
+      if (pSlug.length >= 12 && (cleanSlug.endsWith(`-${pSlug}`) || pSlug.endsWith(`-${cleanSlug}`))) {
+        return true;
+      }
+      return false;
+    });
+    if (strippedMatch) return strippedMatch;
+  } catch (fallbackErr) {
+    console.warn(`[Keystatic Reader] Cross-source fallback notice for "${slug}":`, fallbackErr);
   }
 
   return null;

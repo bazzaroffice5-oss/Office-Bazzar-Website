@@ -6,7 +6,7 @@ import CategoriesSection from '@/components/home/CategoriesSection';
 import { SITE_CONFIG, getLocalBusinessJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 import { getCategories } from '@/lib/db/store';
-import { getBlogPosts } from '@/lib/keystatic/reader';
+import { getBlogPosts, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
 const OurBrandsSection = dynamic(() => import('@/components/home/OurBrandsSection'));
 const ProcessTimelineSection = dynamic(() => import('@/components/home/ProcessTimelineSection'));
@@ -17,7 +17,7 @@ const HomeFaqSection = dynamic(() => import('@/components/home/HomeFaqSection'))
 
 const HOMEPAGE_TITLE = 'Office Bazzar | Corporate Office Supplies India';
 
-export const revalidate = 3600;
+export const revalidate = 60;
 const HOMEPAGE_DESCRIPTION =
   'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.';
 const HOMEPAGE_CANONICAL = `${SITE_CONFIG.url}/`;
@@ -67,16 +67,21 @@ export default async function HomePage() {
   }));
 
   // Pass only lean preview fields to the client component (omit full blog AST content & SEO metadata from homepage HTML)
-  const latestBlogPosts = rawLatestBlogPosts.map((post) => ({
-    id: post.id,
-    slug: post.slug,
-    title: post.title,
-    category: post.category,
-    excerpt: post.excerpt,
-    publishedDate: post.publishedDate,
-    readTime: post.readTime,
-    imageUrl: post.imageUrl,
-  }));
+  const latestBlogPosts = rawLatestBlogPosts
+    .map((post) => {
+      const canonicalSlug = normalizeBlogSlugCandidate(post.slug) || post.slug;
+      return {
+        id: post.id,
+        slug: canonicalSlug,
+        title: post.title,
+        category: post.category,
+        excerpt: post.excerpt,
+        publishedDate: post.publishedDate,
+        readTime: post.readTime,
+        imageUrl: post.imageUrl,
+      };
+    })
+    .filter((post) => Boolean(post.slug));
 
   return (
     <main className="min-h-screen bg-white">

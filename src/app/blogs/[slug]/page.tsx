@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { getBlogPostBySlug, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
 export default async function BlogPostRedirect({
   params,
@@ -6,5 +7,7 @@ export default async function BlogPostRedirect({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  redirect(`/blog/${slug}`);
+  const post = await getBlogPostBySlug(slug);
+  const targetSlug = post?.slug || normalizeBlogSlugCandidate(slug) || slug;
+  redirect(`/blog/${targetSlug}`);
 }
