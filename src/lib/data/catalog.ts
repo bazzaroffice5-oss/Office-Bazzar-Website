@@ -2571,8 +2571,8 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-epson-ecotank-l6160-wi-fi-duplex-multi-function-ink-tank-printer",
-    "name": "Epson Ecotank L6160 Wi-Fi Duplex Multi Function Ink Tank Printer",
-    "slug": "epson-ecotank-l6160-wi-fi-duplex-multi-function-ink-tank-printer",
+    "name": "Epson EcoTank L6160 Ink Tank Printer",
+    "slug": "epson-ecotank-l6160-ink-tank-printer",
     "sku": "OB-COM-1035",
     "categoryId": "printers-technology",
     "categoryName": "Printers & Technology",
@@ -21518,8 +21518,8 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-lazzo-sanitary-cubes-wonder-clean-flush-mate-kwick-drain-cleaner-ob-hou-2127",
-    "name": "Lazzo Sanitary Cubes Wonder Clean Flush Mate Kwick Drain Cleaner",
-    "slug": "lazzo-sanitary-cubes-wonder-clean-flush-mate-kwick-drain-cleaner-ob-hou-2127",
+    "name": "Lazzo Sanitary Cubes & Drain Cleaner",
+    "slug": "lazzo-sanitary-cubes-drain-cleaner-ob-hou-2127",
     "sku": "OB-HOU-2127",
     "categoryId": "housekeeping-hygiene",
     "categoryName": "Housekeeping & Hygiene",

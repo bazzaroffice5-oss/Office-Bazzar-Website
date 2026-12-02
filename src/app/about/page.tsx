@@ -13,12 +13,13 @@ import {
   Compass,
   HeartHandshake,
 } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import nextDynamic from 'next/dynamic';
 import { constructMetadata, getBreadcrumbJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 
-const TrustedClientsSection = dynamic(() => import('@/components/about/TrustedClientsSection'));
+const TrustedClientsSection = nextDynamic(() => import('@/components/about/TrustedClientsSection'));
 
+export const dynamic = 'force-static';
 export const dynamicParams = false;
 export const revalidate = 86400;
 

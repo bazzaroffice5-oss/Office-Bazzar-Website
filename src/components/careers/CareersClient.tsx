@@ -1,17 +1,7 @@
-'use client';
-
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 
 export default function CareersClient() {
-  const handleScrollToOpportunities = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const target = document.getElementById('opportunities');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  };
-
   return (
     <div className="w-full bg-white text-slate-900 selection:bg-emerald-100 selection:text-emerald-950 overflow-x-hidden">
       {/* 1. HERO SECTION (Clean white background, balanced typography & centered CTA) */}
@@ -42,8 +32,7 @@ export default function CareersClient() {
           {/* Centered Explore Opportunities CTA - Compact and well-proportioned */}
           <div className="pt-2 sm:pt-2.5">
             <a
-              href="/careers#opportunities"
-              onClick={handleScrollToOpportunities}
+              href="#opportunities"
               className="inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl bg-[#004b87] hover:bg-[#0a355c] active:bg-[#082b4a] active:scale-[0.98] text-white text-xs sm:text-sm md:text-base font-semibold shadow-xs hover:shadow-sm transition-all duration-200 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] focus-visible:ring-offset-2 cursor-pointer"
             >
               <span className="text-white">Explore Opportunities</span>

@@ -5,6 +5,8 @@ import { FilterParams, Product } from '@/types';
 import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 
+export const revalidate = 120;
+
 function formatSlugLabel(raw: string): string {
   return raw
     .replace(/^brand-/, '')

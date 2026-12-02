@@ -28,24 +28,46 @@ export default function PageTracker() {
     }
     lastTrackedRef.current = currentFull;
 
-    try {
-      const payload = JSON.stringify({
-        path: pathname,
-        referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
-      });
+    const sendVisit = () => {
+      try {
+        const payload = JSON.stringify({
+          path: pathname,
+          referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
+        });
 
-      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-        const blob = new Blob([payload], { type: 'application/json' });
-        navigator.sendBeacon('/api/track-visit', blob);
-      } else {
-        fetch('/api/track-visit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: payload,
-          keepalive: true,
-        }).catch(() => {});
-      }
-    } catch {}
+        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const blob = new Blob([payload], { type: 'application/json' });
+          navigator.sendBeacon('/api/track-visit', blob);
+        } else {
+          fetch('/api/track-visit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            keepalive: true,
+          }).catch(() => {});
+        }
+      } catch {}
+    };
+
+    const idleCb =
+      typeof window !== 'undefined'
+        ? (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+            .requestIdleCallback
+        : undefined;
+    const cancelIdle =
+      typeof window !== 'undefined'
+        ? (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback
+        : undefined;
+
+    if (typeof idleCb === 'function') {
+      const id = idleCb(sendVisit, { timeout: 2500 });
+      return () => {
+        if (typeof cancelIdle === 'function') cancelIdle(id);
+      };
+    }
+
+    const timer = setTimeout(sendVisit, 1800);
+    return () => clearTimeout(timer);
   }, [pathname, searchParams]);
 
   return null;

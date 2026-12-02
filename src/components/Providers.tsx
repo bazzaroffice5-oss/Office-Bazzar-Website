@@ -22,12 +22,46 @@ const BazzarAIChatbot = dynamic(() => import('@/components/chatbot/BazzarAIChatb
 export default function Providers({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isAdminHost, setIsAdminHost] = React.useState(false);
+  const [mountDeferredWidgets, setMountDeferredWidgets] = React.useState(false);
 
   React.useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hostname.includes('admin.officebazzar.com')) {
       setIsAdminHost(true);
     }
   }, []);
+
+  // Defer non-critical floating chatbot widget until browser is idle or user interacts
+  React.useEffect(() => {
+    if (mountDeferredWidgets || typeof window === 'undefined') return;
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setMountDeferredWidgets(true);
+    };
+
+    const idleCb = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback;
+    const cancelIdle = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    if (typeof idleCb === 'function') {
+      idleId = idleCb(activate, { timeout: 3000 });
+    } else {
+      timerId = setTimeout(activate, 2500);
+    }
+
+    window.addEventListener('pointerdown', activate, { once: true, passive: true });
+    window.addEventListener('keydown', activate, { once: true, passive: true });
+
+    return () => {
+      cancelled = true;
+      if (idleId !== null && typeof cancelIdle === 'function') cancelIdle(idleId);
+      if (timerId !== null) clearTimeout(timerId);
+      window.removeEventListener('pointerdown', activate);
+      window.removeEventListener('keydown', activate);
+    };
+  }, [mountDeferredWidgets]);
 
   const isAdmin =
     pathname?.startsWith('/blog-admin-panel') ||
@@ -52,7 +86,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
               {children}
               <CartDrawer />
               <PincodeModal />
-              <BazzarAIChatbot />
+              {mountDeferredWidgets ? <BazzarAIChatbot /> : null}
             </RFQProvider>
           </WishlistProvider>
         </CartProvider>

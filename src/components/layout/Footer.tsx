@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Phone, Mail, MapPin, ArrowRight, Navigation, ExternalLink } from 'lucide-react';
@@ -37,26 +37,7 @@ const SOCIAL_LINKS = [
 
 export default function Footer() {
   const [shouldLoadMap, setShouldLoadMap] = useState(false);
-  const mapContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (shouldLoadMap) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setShouldLoadMap(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '300px' }
-    );
-
-    if (mapContainerRef.current) {
-      observer.observe(mapContainerRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [shouldLoadMap]);
   return (
     <footer id="footer" className="w-full bg-[#0a192f] text-slate-300 pt-8 sm:pt-10 pb-5 sm:pb-6 border-t border-slate-800">
       <h2 className="sr-only">Footer Navigation and Corporate Contact Information</h2>
@@ -254,9 +235,8 @@ export default function Footer() {
                   <span>Visit Our Location</span>
                 </h4>
 
-                {/* Interactive Google Map Embed - Exact Width Matching */}
+                {/* Interactive Google Map Embed - Click-to-Load for Fast Page Speed */}
                 <div
-                  ref={mapContainerRef}
                   className="relative w-full h-24 sm:h-28 rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 shadow-inner group"
                 >
                   {shouldLoadMap ? (
@@ -270,14 +250,15 @@ export default function Footer() {
                       aria-label="Google Map showing OfficeBazzar Tower in Royapettah Chennai"
                     />
                   ) : (
-                    <div
+                    <button
+                      type="button"
                       onClick={() => setShouldLoadMap(true)}
                       className="w-full h-full flex flex-col items-center justify-center text-slate-400 p-2 text-center cursor-pointer hover:bg-slate-800/80 transition-colors"
                     >
-                      <MapPin className="w-4 h-4 text-[#ea580c] mb-0.5 animate-pulse" />
+                      <MapPin className="w-4 h-4 text-[#ea580c] mb-0.5" />
                       <span className="text-[11px] font-medium text-slate-300">Officebazzar Tower, Royapettah</span>
-                      <span className="text-[10px] text-slate-500">Click or scroll to view live map</span>
-                    </div>
+                      <span className="text-[10px] text-slate-500">Click to load interactive map</span>
+                    </button>
                   )}
                 </div>
 
@@ -295,6 +276,34 @@ export default function Footer() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Featured Corporate Supplies Internal Discovery Links */}
+        <div className="py-3.5 border-b border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400">
+          <span className="text-slate-300 font-semibold">Popular Supplies:</span>
+          <Link href="/product/tripod-stand" className="hover:text-emerald-400 transition-colors">
+            Tripod Stand
+          </Link>
+          <span className="text-slate-700">•</span>
+          <Link href="/product/name-plate-plain-innofitt" className="hover:text-emerald-400 transition-colors">
+            Name Plate Plain (Innofitt)
+          </Link>
+          <span className="text-slate-700">•</span>
+          <Link href="/product/stainless-steel-dustbin" className="hover:text-emerald-400 transition-colors">
+            Stainless Steel Dustbin
+          </Link>
+          <span className="text-slate-700">•</span>
+          <Link href="/product/epson-ecotank-l6160-ink-tank-printer" className="hover:text-emerald-400 transition-colors">
+            Epson EcoTank L6160 Printer
+          </Link>
+          <span className="text-slate-700">•</span>
+          <Link href="/product/lazzo-sanitary-cubes-drain-cleaner-ob-hou-2127" className="hover:text-emerald-400 transition-colors">
+            Lazzo Sanitary Cubes &amp; Drain Cleaner
+          </Link>
+          <span className="text-slate-700">•</span>
+          <Link href="/product/tissue-paper-napkin" className="hover:text-emerald-400 transition-colors">
+            Tissue Paper Napkin
+          </Link>
         </div>
 
         {/* Bottom Legal / Copyright Bar */}

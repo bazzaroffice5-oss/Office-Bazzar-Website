@@ -16,6 +16,9 @@ export const revalidate = 3600; // Hybrid ISR: 1 hour stale fallback with instan
 
 const DUPLICATE_PRODUCT_REDIRECTS: Record<string, string> = {
   'tissue-paper-napkin-1': '/product/tissue-paper-napkin',
+  'epson-ecotank-l6160-wi-fi-duplex-multi-function-ink-tank-printer': '/product/epson-ecotank-l6160-ink-tank-printer',
+  'epson-ecotank-16160-wi-fi-duplex-multi-function-ink-tank-printer': '/product/epson-ecotank-l6160-ink-tank-printer',
+  'lazzo-sanitary-cubes-wonder-clean-flush-mate-kwick-drain-cleaner-ob-hou-2127': '/product/lazzo-sanitary-cubes-drain-cleaner-ob-hou-2127',
 };
 import JsonLd from '@/components/seo/JsonLd';
 
