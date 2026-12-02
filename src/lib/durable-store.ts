@@ -1,10 +1,68 @@
 import crypto from 'crypto';
 import { Quotation, QuotationSyncStatus } from '@/types';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
-import { purgeObsoleteProductImages } from '@/lib/products/image-store';
 
 // Strict Cloudinary raw upload guard (Cloudinary max is 10,485,760 bytes)
 const MAX_CLOUDINARY_RAW_BYTES = 9_500_000;
+
+/**
+ * Self-contained obsolete product image cleanup (Cloudinary + KV) with zero Node fs/sharp imports
+ * so durable-store.ts remains safe across all Next.js Turbopack module graphs.
+ */
+async function purgeObsoleteDurableImages(oldImages?: string[], newImages?: string[]): Promise<void> {
+  if (!Array.isArray(oldImages) || oldImages.length === 0) return;
+  const retained = new Set(
+    (Array.isArray(newImages) ? newImages : [])
+      .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+      .map((u) => u.trim())
+  );
+  const obsolete = Array.from(
+    new Set(
+      oldImages
+        .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+        .map((u) => u.trim())
+        .filter((u) => !retained.has(u) && !u.startsWith('data:') && !u.startsWith('/assets/') && !u.startsWith('/images/'))
+    )
+  );
+  if (obsolete.length === 0) return;
+
+  const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || '').trim();
+  const apiKey = (process.env.CLOUDINARY_API_KEY || '').trim();
+  const apiSecret = (process.env.CLOUDINARY_API_SECRET || '').trim();
+
+  await Promise.allSettled(
+    obsolete.map(async (url) => {
+      if (cloudName && apiKey && apiSecret && url.includes('res.cloudinary.com') && url.includes('/office-bazzar-products/')) {
+        const cleanUrl = url.split('?')[0];
+        const match = cleanUrl.match(/\/upload\/(?:v\d+\/)?(office-bazzar-products\/[^.]+)/);
+        const publicId = match ? match[1] : null;
+        if (publicId) {
+          const timestamp = Math.floor(Date.now() / 1000).toString();
+          const paramsToSign = `invalidate=true&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
+          const signature = crypto.createHash('sha1').update(paramsToSign).digest('hex');
+          const formData = new URLSearchParams();
+          formData.append('public_id', publicId);
+          formData.append('api_key', apiKey);
+          formData.append('timestamp', timestamp);
+          formData.append('invalidate', 'true');
+          formData.append('signature', signature);
+          await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/destroy`, {
+            method: 'POST',
+            body: formData,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          }).catch(() => {});
+        }
+      }
+      const filename = url.split('/').pop()?.split('?')[0] || '';
+      if (filename) {
+        await Promise.all([
+          callCloudKV(['DEL', `prod_img_data:${filename}`]).catch(() => {}),
+          callCloudKV(['DEL', `prod_img_meta:${filename}`]).catch(() => {}),
+        ]);
+      }
+    })
+  );
+}
 
 let baseCatalogBySku: Map<string, any> | null = null;
 function getBaseCatalogBySku(): Map<string, any> {
@@ -781,7 +839,7 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
     // Clean up replaced/obsolete product images asynchronously (non-blocking)
     const nextImages: string[] = Array.isArray(product.images) ? product.images : [];
     if (previousImages.length > 0 && nextImages.length > 0) {
-      purgeObsoleteProductImages(previousImages, nextImages).catch(() => {});
+      purgeObsoleteDurableImages(previousImages, nextImages).catch(() => {});
     }
 
     // Mirror to Cloud KV
@@ -831,7 +889,7 @@ export async function deleteDurableProductOverride(skuOrId: string): Promise<voi
 
     // Purge deleted product's obsolete images asynchronously
     if (previousImages.length > 0) {
-      purgeObsoleteProductImages(previousImages, []).catch(() => {});
+      purgeObsoleteDurableImages(previousImages, []).catch(() => {});
     }
 
     await callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(finalState)]).catch(() => {});
