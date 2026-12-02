@@ -270,18 +270,23 @@ export default async function BlogDetailPage({
           />
         </div>
 
-        {/* Article Content Rendered via DocumentRenderer */}
+        {/* Article Content Rendered via Sanitized Semantic HTML or Keystatic DocumentRenderer */}
         <div
           className="prose prose-slate max-w-none text-sm sm:text-base text-slate-700 leading-relaxed border-b border-slate-200 pb-10
-            [&>h2]:text-xl sm:[&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-slate-900 [&>h2]:mt-8 [&>h2]:mb-3
-            [&>h3]:text-lg sm:[&>h3]:text-xl [&>h3]:font-semibold [&>h3]:text-slate-900 [&>h3]:mt-6 [&>h3]:mb-2
-            [&>p]:leading-relaxed [&>p]:mb-4
-            [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-4 [&>ul>li]:mb-1
-            [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-4 [&>ol>li]:mb-1
-            [&>blockquote]:border-l-4 [&>blockquote]:border-[#004b87] [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-slate-600
-            [&>img]:rounded-xl [&>img]:border [&>img]:border-slate-200"
+            [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-8 [&_h2]:mb-3
+            [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-900 [&_h3]:mt-6 [&_h3]:mb-2
+            [&_p]:leading-relaxed [&_p]:mb-4
+            [&_strong]:font-semibold [&_strong]:text-slate-900
+            [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ul>li]:mb-1.5
+            [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_ol>li]:mb-1.5
+            [&_blockquote]:border-l-4 [&_blockquote]:border-[#004b87] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-4
+            [&_a]:text-[#004b87] [&_a]:underline [&_a]:decoration-[#004b87]/50 [&_a]:underline-offset-2 [&_a]:font-medium hover:[&_a]:text-[#ea580c] hover:[&_a]:decoration-[#ea580c]
+            [&_img]:rounded-xl [&_img]:border [&_img]:border-slate-200 [&_img]:my-4
+            [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2 [&_th]:text-left [&_td]:border [&_td]:border-slate-200 [&_td]:p-2"
         >
-          {Array.isArray(post.content) ? (
+          {post.htmlContent ? (
+            <div dangerouslySetInnerHTML={{ __html: post.htmlContent }} />
+          ) : Array.isArray(post.content) ? (
             <DocumentRenderer document={post.content} />
           ) : (
             <p className="leading-relaxed">{post.excerpt}</p>

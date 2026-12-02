@@ -28,6 +28,7 @@ export interface KeystaticBlogPost {
   imageUrl: string;
   imageAlt: string;
   content: any; // Keystatic Document AST
+  htmlContent?: string; // Sanitized semantic HTML for rich admin-authored posts
   seo: {
     title: string;
     description: string;
@@ -72,6 +73,152 @@ function estimateReadingTimeFromNodes(nodes: any): string {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   const mins = Math.max(1, Math.ceil(words / 200));
   return `${mins} min read`;
+}
+
+function escapeHtmlAttr(str: string): string {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function sanitizeBlogHtml(html: string): string {
+  return html
+    .replace(/<(script|style|iframe|object|embed|meta|link)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|meta|link)[^>]*\/?>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/href\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, 'href="#"')
+    .replace(/src\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, '');
+}
+
+function formatInlineMarkdownToHtml(text: string): string {
+  let out = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  // Images: ![alt](url)
+  out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, url) => {
+    if (/^javascript:/i.test(url)) return '';
+    return `<img src="${escapeHtmlAttr(url)}" alt="${escapeHtmlAttr(alt)}" loading="lazy" />`;
+  });
+  // Markdown links: [label](url)
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, url) => {
+    if (/^javascript:/i.test(url)) return label;
+    const isExternal = /^https?:\/\//i.test(url) && !url.toLowerCase().includes('officebazzar.com');
+    const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a href="${escapeHtmlAttr(url)}"${attrs}>${label}</a>`;
+  });
+  // Bare URLs (not already inside an href/src attribute)
+  out = out.replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_m, lead, url) => {
+    const cleanUrl = url.replace(/[.,;!?]+$/, '');
+    const trailing = url.slice(cleanUrl.length);
+    const isExternal = !cleanUrl.toLowerCase().includes('officebazzar.com');
+    const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `${lead}<a href="${escapeHtmlAttr(cleanUrl)}"${attrs}>${cleanUrl}</a>${trailing}`;
+  });
+  // Bold & Italic
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  return out;
+}
+
+/**
+ * Convert admin-authored HTML or Markdown content into clean, sanitized semantic HTML
+ * for live blog rendering on /blog/[slug].
+ */
+function convertBlogContentToSafeHtml(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+
+  // If already semantic HTML, sanitize and ensure external links have safe attributes
+  if (/<\/?(h[1-6]|p|ul|ol|li|strong|em|b|i|a|blockquote|img|table|div|br)\b/i.test(trimmed)) {
+    return sanitizeBlogHtml(trimmed);
+  }
+
+  // Convert Markdown / plain structured text line-by-line
+  const lines = trimmed.replace(/\r\n/g, '\n').split('\n');
+  const htmlParts: string[] = [];
+  let inUl = false;
+  let inOl = false;
+
+  const closeLists = () => {
+    if (inUl) {
+      htmlParts.push('</ul>');
+      inUl = false;
+    }
+    if (inOl) {
+      htmlParts.push('</ol>');
+      inOl = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeLists();
+      continue;
+    }
+
+    const h3Match = line.match(/^###\s+(.+)$/);
+    if (h3Match) {
+      closeLists();
+      htmlParts.push(`<h3>${formatInlineMarkdownToHtml(h3Match[1])}</h3>`);
+      continue;
+    }
+
+    const h2Match = line.match(/^##\s+(.+)$/);
+    if (h2Match) {
+      closeLists();
+      htmlParts.push(`<h2>${formatInlineMarkdownToHtml(h2Match[1])}</h2>`);
+      continue;
+    }
+
+    const h1Match = line.match(/^#\s+(.+)$/);
+    if (h1Match) {
+      closeLists();
+      htmlParts.push(`<h2>${formatInlineMarkdownToHtml(h1Match[1])}</h2>`);
+      continue;
+    }
+
+    const ulMatch = line.match(/^[-*•]\s+(.+)$/);
+    if (ulMatch) {
+      if (inOl) {
+        htmlParts.push('</ol>');
+        inOl = false;
+      }
+      if (!inUl) {
+        htmlParts.push('<ul>');
+        inUl = true;
+      }
+      htmlParts.push(`<li>${formatInlineMarkdownToHtml(ulMatch[1])}</li>`);
+      continue;
+    }
+
+    const olMatch = line.match(/^\d+[.)]\s+(.+)$/);
+    if (olMatch) {
+      if (inUl) {
+        htmlParts.push('</ul>');
+        inUl = false;
+      }
+      if (!inOl) {
+        htmlParts.push('<ol>');
+        inOl = true;
+      }
+      htmlParts.push(`<li>${formatInlineMarkdownToHtml(olMatch[1])}</li>`);
+      continue;
+    }
+
+    const quoteMatch = line.match(/^>\s+(.+)$/);
+    if (quoteMatch) {
+      closeLists();
+      htmlParts.push(`<blockquote><p>${formatInlineMarkdownToHtml(quoteMatch[1])}</p></blockquote>`);
+      continue;
+    }
+
+    closeLists();
+    htmlParts.push(`<p>${formatInlineMarkdownToHtml(line)}</p>`);
+  }
+
+  closeLists();
+  return sanitizeBlogHtml(htmlParts.join('\n'));
 }
 
 function normalizeContentToAst(content: any): any[] {
@@ -376,6 +523,7 @@ export async function getBlogPostBySlug(
     const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${slug}`;
     const imageUrl = durable.featuredImage || '/images/categories/office-supplies-stationery.jpg';
     const content = normalizeContentToAst(durable.content);
+    const htmlContent = convertBlogContentToSafeHtml(durable.content);
 
     return {
       id: `durable-${slug}`,
@@ -394,6 +542,7 @@ export async function getBlogPostBySlug(
       imageUrl,
       imageAlt: durable.imageAlt || durable.title,
       content,
+      htmlContent,
       seo: {
         title: durable.seoTitle || `${durable.title} | OfficeBazzar`,
         description: durable.seoDescription || durable.excerpt,

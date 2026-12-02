@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -61,6 +61,180 @@ const DEFAULT_CATEGORIES = [
   'Procurement Advisory',
 ];
 
+const VISUAL_PROSE_CLASSES =
+  'prose prose-slate max-w-none text-sm text-slate-800 leading-relaxed ' +
+  '[&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h2]:leading-snug ' +
+  '[&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-slate-900 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:leading-snug ' +
+  '[&_p]:mb-3 [&_p]:leading-relaxed ' +
+  '[&_strong]:font-bold [&_strong]:text-slate-900 [&_b]:font-bold [&_b]:text-slate-900 ' +
+  '[&_em]:italic [&_i]:italic ' +
+  '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ul>li]:mb-1 ' +
+  '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_ol>li]:mb-1 ' +
+  '[&_blockquote]:border-l-4 [&_blockquote]:border-[#004b87] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-3 ' +
+  '[&_a]:text-[#004b87] [&_a]:underline [&_a]:decoration-[#004b87]/60 [&_a]:underline-offset-2 [&_a]:font-medium hover:[&_a]:text-[#ea580c] [&_a]:cursor-pointer ' +
+  '[&_img]:rounded-xl [&_img]:border [&_img]:border-slate-200 [&_img]:my-3 [&_img]:max-w-full ' +
+  '[&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2 [&_th]:text-left [&_td]:border [&_td]:border-slate-200 [&_td]:p-2';
+
+function escapeHtmlAttr(str: string): string {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function sanitizeVisualHtml(html: string): string {
+  if (!html) return '';
+  let clean = html
+    .replace(/<(script|style|iframe|object|embed|meta|link|title|head)[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|style|iframe|object|embed|meta|link)[^>]*\/?>/gi, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s(style|class|id|dir|lang|data-[a-z0-9_-]+)\s*=\s*("[^"]*"|'[^']*')/gi, '')
+    .replace(/href\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, 'href="#"')
+    .replace(/src\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, '')
+    .replace(/<\/?(span|font|o:p)[^>]*>/gi, '')
+    .replace(/<h1(\s[^>]*)?>/gi, '<h2>')
+    .replace(/<\/h1>/gi, '</h2>')
+    .replace(/<b(\s[^>]*)?>/gi, '<strong>')
+    .replace(/<\/b>/gi, '</strong>')
+    .replace(/<i(\s[^>]*)?>/gi, '<em>')
+    .replace(/<\/i>/gi, '</em>');
+
+  // Ensure external links open cleanly in new tab
+  clean = clean.replace(/<a\s+([^>]*href\s*=\s*['"]([^'"]+)['"][^>]*)>/gi, (_m, attrs, href) => {
+    const isExternal = /^https?:\/\//i.test(href) && !href.toLowerCase().includes('officebazzar.com');
+    const cleanHref = escapeHtmlAttr(href.trim());
+    return isExternal
+      ? `<a href="${cleanHref}" target="_blank" rel="noopener noreferrer">`
+      : `<a href="${cleanHref}">`;
+  });
+
+  return clean.trim();
+}
+
+function formatInlineMarkdown(text: string): string {
+  let out = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, url) => {
+    if (/^javascript:/i.test(url)) return '';
+    return `<img src="${escapeHtmlAttr(url)}" alt="${escapeHtmlAttr(alt)}" />`;
+  });
+
+  out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, url) => {
+    if (/^javascript:/i.test(url)) return label;
+    const isExternal = /^https?:\/\//i.test(url) && !url.toLowerCase().includes('officebazzar.com');
+    const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `<a href="${escapeHtmlAttr(url)}"${attrs}>${label}</a>`;
+  });
+
+  out = out.replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_m, lead, url) => {
+    const cleanUrl = url.replace(/[.,;!?]+$/, '');
+    const trailing = url.slice(cleanUrl.length);
+    const isExternal = !cleanUrl.toLowerCase().includes('officebazzar.com');
+    const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    return `${lead}<a href="${escapeHtmlAttr(cleanUrl)}"${attrs}>${cleanUrl}</a>${trailing}`;
+  });
+
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  return out;
+}
+
+function contentToVisualHtml(input: string): string {
+  if (!input || !input.trim()) return '';
+  const trimmed = input.trim();
+
+  if (/<\/?(h[1-6]|p|ul|ol|li|strong|em|b|i|a|blockquote|img|table|div|br)\b/i.test(trimmed)) {
+    return sanitizeVisualHtml(trimmed);
+  }
+
+  const lines = trimmed.replace(/\r\n/g, '\n').split('\n');
+  const htmlParts: string[] = [];
+  let inUl = false;
+  let inOl = false;
+
+  const closeLists = () => {
+    if (inUl) {
+      htmlParts.push('</ul>');
+      inUl = false;
+    }
+    if (inOl) {
+      htmlParts.push('</ol>');
+      inOl = false;
+    }
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeLists();
+      continue;
+    }
+
+    const h3 = line.match(/^###\s+(.+)$/);
+    if (h3) {
+      closeLists();
+      htmlParts.push(`<h3>${formatInlineMarkdown(h3[1])}</h3>`);
+      continue;
+    }
+
+    const h2 = line.match(/^##\s+(.+)$/);
+    if (h2) {
+      closeLists();
+      htmlParts.push(`<h2>${formatInlineMarkdown(h2[1])}</h2>`);
+      continue;
+    }
+
+    const h1 = line.match(/^#\s+(.+)$/);
+    if (h1) {
+      closeLists();
+      htmlParts.push(`<h2>${formatInlineMarkdown(h1[1])}</h2>`);
+      continue;
+    }
+
+    const ul = line.match(/^[-*•]\s+(.+)$/);
+    if (ul) {
+      if (inOl) {
+        htmlParts.push('</ol>');
+        inOl = false;
+      }
+      if (!inUl) {
+        htmlParts.push('<ul>');
+        inUl = true;
+      }
+      htmlParts.push(`<li>${formatInlineMarkdown(ul[1])}</li>`);
+      continue;
+    }
+
+    const ol = line.match(/^\d+[.)]\s+(.+)$/);
+    if (ol) {
+      if (inUl) {
+        htmlParts.push('</ul>');
+        inUl = false;
+      }
+      if (!inOl) {
+        htmlParts.push('<ol>');
+        inOl = true;
+      }
+      htmlParts.push(`<li>${formatInlineMarkdown(ol[1])}</li>`);
+      continue;
+    }
+
+    const quote = line.match(/^>\s+(.+)$/);
+    if (quote) {
+      closeLists();
+      htmlParts.push(`<blockquote><p>${formatInlineMarkdown(quote[1])}</p></blockquote>`);
+      continue;
+    }
+
+    closeLists();
+    htmlParts.push(`<p>${formatInlineMarkdown(line)}</p>`);
+  }
+
+  closeLists();
+  return sanitizeVisualHtml(htmlParts.join('\n'));
+}
+
 export default function BlogAdminDashboardClient({ initialPosts, username }: Props) {
   const router = useRouter();
   const [posts, setPosts] = useState<AdminBlogPost[]>(initialPosts);
@@ -119,7 +293,9 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   });
 
   const [tagInput, setTagInput] = useState('');
-  const [editorActiveTab, setEditorActiveTab] = useState<'edit' | 'preview'>('edit');
+  const [editorActiveTab, setEditorActiveTab] = useState<'visual' | 'code'>('visual');
+  const visualEditorRef = useRef<HTMLDivElement>(null);
+  const isInternalVisualUpdateRef = useRef(false);
   const [editorDevicePreview, setEditorDevicePreview] = useState<'desktop' | 'mobile'>('desktop');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -288,7 +464,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
     });
     setTagInput('Procurement, Office Supplies');
     setSaveMessage(null);
-    setEditorActiveTab('edit');
+    setEditorActiveTab('visual');
     setCurrentView('editor');
     setMobileMenuOpen(false);
   };
@@ -296,10 +472,10 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   // Open Edit Post Editor
   const handleEditPost = (post: AdminBlogPost) => {
     setEditingSlug(post.slug);
-    setFormData({ ...post });
+    setFormData({ ...post, content: contentToVisualHtml(post.content || '') });
     setTagInput((post.tags || []).join(', '));
     setSaveMessage(null);
-    setEditorActiveTab('edit');
+    setEditorActiveTab('visual');
     setCurrentView('editor');
     setMobileMenuOpen(false);
   };
@@ -485,10 +661,74 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
     );
   }, [posts, formData.slug, editingSlug]);
 
-  // Insert markdown syntax helper
-  const insertMarkdown = (prefix: string, suffix = '') => {
+  // Keep Visual contentEditable canvas synced when switching tabs or loading a post
+  useEffect(() => {
+    if (currentView !== 'editor' || editorActiveTab !== 'visual') return;
+    if (isInternalVisualUpdateRef.current) {
+      isInternalVisualUpdateRef.current = false;
+      return;
+    }
+    const el = visualEditorRef.current;
+    if (!el) return;
+    const targetHtml = contentToVisualHtml(formData.content || '');
+    if (el.innerHTML !== targetHtml) {
+      el.innerHTML = targetHtml;
+    }
+  }, [currentView, editorActiveTab, editingSlug, formData.content]);
+
+  const syncVisualToState = () => {
+    const el = visualEditorRef.current;
+    if (!el) return;
+    isInternalVisualUpdateRef.current = true;
+    const clean = sanitizeVisualHtml(el.innerHTML);
+    setFormData((prev) => ({ ...prev, content: clean }));
+  };
+
+  const insertHtmlAtVisualCaret = (html: string) => {
+    const el = visualEditorRef.current;
+    if (!el) return;
+    el.focus();
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      if (typeof document.execCommand === 'function') {
+        document.execCommand('insertHTML', false, html);
+      } else {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        const frag = range.createContextualFragment(html);
+        range.insertNode(frag);
+      }
+    } else {
+      el.innerHTML = `${el.innerHTML}${html}`;
+    }
+    syncVisualToState();
+  };
+
+  // Smart paste handler: converts rich HTML, Markdown, structured text, or bare URLs into clean semantic HTML
+  const handleVisualPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const htmlData = e.clipboardData.getData('text/html');
+    const plainData = e.clipboardData.getData('text/plain');
+
+    let cleanHtml = '';
+    if (htmlData && /<(h[1-6]|ul|ol|li|strong|b|em|i|a|blockquote|table|p)\b/i.test(htmlData)) {
+      cleanHtml = sanitizeVisualHtml(htmlData);
+    } else if (plainData) {
+      cleanHtml = contentToVisualHtml(plainData);
+    }
+
+    if (cleanHtml) {
+      insertHtmlAtVisualCaret(cleanHtml);
+    }
+  };
+
+  // Insert syntax helper for Code / Text mode
+  const insertCodeSnippet = (prefix: string, suffix = '') => {
     const textarea = document.getElementById('blog-content-textarea') as HTMLTextAreaElement;
-    if (!textarea) return;
+    if (!textarea) {
+      setFormData((prev) => ({ ...prev, content: `${prev.content}${prefix}${suffix}` }));
+      return;
+    }
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
     const text = textarea.value;
@@ -500,6 +740,114 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
       textarea.focus();
       textarea.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
     }, 50);
+  };
+
+  const insertImageInEditor = (url: string, alt: string) => {
+    const imgHtml = `<p><img src="${escapeHtmlAttr(url)}" alt="${escapeHtmlAttr(alt)}" /></p>`;
+    if (editorActiveTab === 'visual') {
+      insertHtmlAtVisualCaret(imgHtml);
+    } else {
+      insertCodeSnippet(imgHtml, '');
+    }
+  };
+
+  // Unified WordPress-style formatting toolbar handler (works in both Visual and Code / Text modes)
+  const applyEditorFormat = (
+    action: 'h2' | 'h3' | 'bold' | 'italic' | 'ul' | 'ol' | 'quote' | 'link' | 'table'
+  ) => {
+    if (editorActiveTab === 'code') {
+      switch (action) {
+        case 'h2':
+          insertCodeSnippet('<h2>', '</h2>\n');
+          return;
+        case 'h3':
+          insertCodeSnippet('<h3>', '</h3>\n');
+          return;
+        case 'bold':
+          insertCodeSnippet('<strong>', '</strong>');
+          return;
+        case 'italic':
+          insertCodeSnippet('<em>', '</em>');
+          return;
+        case 'ul':
+          insertCodeSnippet('<ul>\n  <li>', '</li>\n</ul>\n');
+          return;
+        case 'ol':
+          insertCodeSnippet('<ol>\n  <li>', '</li>\n</ol>\n');
+          return;
+        case 'quote':
+          insertCodeSnippet('<blockquote><p>', '</p></blockquote>\n');
+          return;
+        case 'link': {
+          const url = window.prompt('Enter link URL (internal /path or https://...):', 'https://www.officebazzar.com/');
+          if (!url || !url.trim()) return;
+          const cleanUrl = url.trim();
+          const isExternal = /^https?:\/\//i.test(cleanUrl) && !cleanUrl.toLowerCase().includes('officebazzar.com');
+          const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+          insertCodeSnippet(`<a href="${escapeHtmlAttr(cleanUrl)}"${attrs}>`, '</a>');
+          return;
+        }
+        case 'table':
+          insertCodeSnippet(
+            '<table>\n  <thead><tr><th>Item</th><th>Description</th><th>Specification</th></tr></thead>\n  <tbody><tr><td>Product A</td><td>Heavy Duty</td><td>High Grade</td></tr></tbody>\n</table>\n',
+            ''
+          );
+          return;
+      }
+    }
+
+    // Visual Mode direct formatting
+    const el = visualEditorRef.current;
+    if (!el) return;
+    el.focus();
+
+    switch (action) {
+      case 'h2':
+        document.execCommand('formatBlock', false, '<h2>');
+        syncVisualToState();
+        break;
+      case 'h3':
+        document.execCommand('formatBlock', false, '<h3>');
+        syncVisualToState();
+        break;
+      case 'bold':
+        document.execCommand('bold', false);
+        syncVisualToState();
+        break;
+      case 'italic':
+        document.execCommand('italic', false);
+        syncVisualToState();
+        break;
+      case 'ul':
+        document.execCommand('insertUnorderedList', false);
+        syncVisualToState();
+        break;
+      case 'ol':
+        document.execCommand('insertOrderedList', false);
+        syncVisualToState();
+        break;
+      case 'quote':
+        document.execCommand('formatBlock', false, '<blockquote>');
+        syncVisualToState();
+        break;
+      case 'link': {
+        const sel = window.getSelection();
+        const selectedText = sel && sel.toString().trim() ? sel.toString().trim() : '';
+        const url = window.prompt('Enter link URL (internal /path or https://...):', 'https://www.officebazzar.com/');
+        if (!url || !url.trim()) return;
+        const cleanUrl = url.trim();
+        const isExternal = /^https?:\/\//i.test(cleanUrl) && !cleanUrl.toLowerCase().includes('officebazzar.com');
+        const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+        const label = selectedText || cleanUrl;
+        insertHtmlAtVisualCaret(`<a href="${escapeHtmlAttr(cleanUrl)}"${attrs}>${label}</a>`);
+        break;
+      }
+      case 'table':
+        insertHtmlAtVisualCaret(
+          '<table><thead><tr><th>Item</th><th>Description</th><th>Specification</th></tr></thead><tbody><tr><td>Product A</td><td>Heavy Duty</td><td>High Grade</td></tr></tbody></table><p><br/></p>'
+        );
+        break;
+    }
   };
 
   // Save / Publish / Schedule / Trash
@@ -647,7 +995,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
           if (mediaPickerTarget === 'featured') {
             setFormData((prev) => ({ ...prev, featuredImage: data.url }));
           } else {
-            insertMarkdown(`![${file.name}](`, `${data.url})`);
+            insertImageInEditor(data.url, file.name);
           }
           setMediaPickerOpen(false);
         }
@@ -1585,30 +1933,33 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                     </div>
                   </div>
 
-                  {/* Formatting Toolbar & Content Editor */}
+                  {/* Formatting Toolbar & WordPress-Style Visual / Code Content Editor */}
                   <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
                     <div className="bg-slate-50 border-b border-slate-200 p-2.5 flex items-center justify-between flex-wrap gap-2">
                       <div className="flex items-center gap-1 flex-wrap">
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('## ', '\n')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('h2')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
-                          title="Heading 2"
+                          title="Heading 2 (H2)"
                         >
                           <Heading2 className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('### ', '\n')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('h3')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
-                          title="Heading 3"
+                          title="Heading 3 (H3)"
                         >
                           <Heading3 className="w-4 h-4" />
                         </button>
                         <div className="w-px h-4 bg-slate-300 mx-1" />
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('**', '**')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('bold')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Bold"
                         >
@@ -1616,7 +1967,8 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         </button>
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('*', '*')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('italic')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Italic"
                         >
@@ -1625,7 +1977,8 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         <div className="w-px h-4 bg-slate-300 mx-1" />
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('- ', '\n')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('ul')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Bulleted List"
                         >
@@ -1633,7 +1986,8 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         </button>
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('1. ', '\n')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('ol')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Numbered List"
                         >
@@ -1641,7 +1995,8 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         </button>
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('> ', '\n')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('quote')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Quote"
                         >
@@ -1650,7 +2005,8 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         <div className="w-px h-4 bg-slate-300 mx-1" />
                         <button
                           type="button"
-                          onClick={() => insertMarkdown('[', '](https://www.officebazzar.com/)')}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('link')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Insert Link"
                         >
@@ -1670,11 +2026,8 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            insertMarkdown(
-                              '| Item | Description | Specification |\n| :--- | :--- | :--- |\n| Product A | Heavy Duty | High Grade |\n'
-                            )
-                          }
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applyEditorFormat('table')}
                           className="p-1.5 rounded-md hover:bg-slate-200 text-slate-700 cursor-pointer"
                           title="Insert Table"
                         >
@@ -1685,40 +2038,60 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                       <div className="flex bg-slate-200/70 rounded-lg p-0.5 text-xs">
                         <button
                           type="button"
-                          onClick={() => setEditorActiveTab('edit')}
+                          onClick={() => {
+                            setFormData((prev) => ({ ...prev, content: contentToVisualHtml(prev.content || '') }));
+                            setEditorActiveTab('visual');
+                          }}
                           className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                            editorActiveTab === 'edit' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                            editorActiveTab === 'visual' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
+                          }`}
+                        >
+                          Visual
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editorActiveTab === 'visual') {
+                              syncVisualToState();
+                            }
+                            setEditorActiveTab('code');
+                          }}
+                          className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
+                            editorActiveTab === 'code' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
                           }`}
                         >
                           Code / Text
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditorActiveTab('preview')}
-                          className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                            editorActiveTab === 'preview' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600'
-                          }`}
-                        >
-                          Visual Preview
-                        </button>
                       </div>
                     </div>
 
-                    {editorActiveTab === 'edit' ? (
+                    {editorActiveTab === 'visual' ? (
+                      <div className="relative">
+                        {!formData.content?.replace(/<[^>]+>/g, '').trim() && (
+                          <div className="pointer-events-none absolute top-5 left-6 text-xs sm:text-sm text-slate-400">
+                            Write or paste formatted text, headings, lists, or links here...
+                          </div>
+                        )}
+                        <div
+                          ref={visualEditorRef}
+                          contentEditable
+                          suppressContentEditableWarning
+                          onInput={syncVisualToState}
+                          onBlur={syncVisualToState}
+                          onPaste={handleVisualPaste}
+                          aria-label="Visual blog content editor"
+                          className={`min-h-[420px] p-5 sm:p-6 focus:outline-none ${VISUAL_PROSE_CLASSES}`}
+                        />
+                      </div>
+                    ) : (
                       <textarea
                         id="blog-content-textarea"
                         rows={18}
                         value={formData.content}
                         onChange={(e) => setFormData((prev) => ({ ...prev, content: e.target.value }))}
-                        placeholder="Start writing article content using Markdown formatting..."
+                        placeholder="Edit semantic HTML (<h2>, <h3>, <p>, <ul>, <a href=...>) or Markdown..."
                         className="w-full p-5 font-mono text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none resize-y leading-relaxed"
                       />
-                    ) : (
-                      <div className="p-6 min-h-[400px] prose prose-slate max-w-none text-xs sm:text-sm">
-                        <div className="whitespace-pre-wrap font-sans leading-relaxed text-slate-800">
-                          {formData.content || '(No content written yet)'}
-                        </div>
-                      </div>
                     )}
                   </div>
 
@@ -2532,7 +2905,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                     if (mediaPickerTarget === 'featured') {
                       setFormData((prev) => ({ ...prev, featuredImage: item.url }));
                     } else {
-                      insertMarkdown(`![${item.name}](`, `${item.url})`);
+                      insertImageInEditor(item.url, item.name);
                     }
                     setMediaPickerOpen(false);
                   }}
@@ -2577,9 +2950,12 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
               <div className="p-4 bg-slate-50 border-l-4 border-[#004b87] rounded-r-xl text-xs text-slate-700 italic">
                 {previewModalPost.excerpt}
               </div>
-              <div className="whitespace-pre-wrap font-sans text-xs sm:text-sm leading-relaxed text-slate-800 pt-2 border-t border-slate-100">
-                {previewModalPost.content || '(No content body)'}
-              </div>
+              <div
+                className={`pt-3 border-t border-slate-100 ${VISUAL_PROSE_CLASSES}`}
+                dangerouslySetInnerHTML={{
+                  __html: contentToVisualHtml(previewModalPost.content || '') || '<p>(No content body)</p>',
+                }}
+              />
             </div>
           </div>
         </div>
