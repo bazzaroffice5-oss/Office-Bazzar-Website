@@ -21,20 +21,12 @@ import JsonLd from '@/components/seo/JsonLd';
 import { DocumentRenderer } from '@keystatic/core/renderer';
 import {
   getBlogPostBySlug,
-  getAllBlogSlugs,
   getBlogPosts,
   KeystaticBlogPost,
 } from '@/lib/keystatic/reader';
 
-export const revalidate = 60; // Keep live/durable blog posts fresh alongside on-demand revalidateBlogCache
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  const slugs = await getAllBlogSlugs();
-  return slugs.map((slug) => ({
-    slug,
-  }));
-}
+export const dynamic = 'force-dynamic'; // Always resolve live Cloudinary/durable + Keystatic posts without build-time static 404s
+export const revalidate = 0;
 
 export async function generateMetadata({
   params,
@@ -160,7 +152,7 @@ export default async function BlogDetailPage({
 
   // Fetch related articles
   const { posts: allPosts } = await getBlogPosts({ perPage: 4 });
-  const relatedPosts = allPosts.filter((p) => p.slug !== slug).slice(0, 3);
+  const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
 
   // Structured Data
   const articleJsonLd = getUnifiedArticleJsonLd(post);

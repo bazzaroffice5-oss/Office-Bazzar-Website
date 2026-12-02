@@ -17,9 +17,11 @@ import JsonLd from '@/components/seo/JsonLd';
 import {
   getBlogPosts,
   getAllBlogCategories,
+  normalizeBlogSlugCandidate,
 } from '@/lib/keystatic/reader';
 
-export const revalidate = 60; // Keep live/durable blog listing fresh alongside on-demand revalidateBlogCache
+export const dynamic = 'force-dynamic'; // Always serve live Cloudinary/durable + Keystatic posts
+export const revalidate = 0;
 
 export const metadata: Metadata = constructMetadata({
   title: 'Corporate Procurement & Facility Guides',
@@ -193,13 +195,16 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {posts.map((post) => (
+            {posts.map((post) => {
+              const canonicalSlug = normalizeBlogSlugCandidate(post.slug) || post.slug;
+              const postHref = `/blog/${encodeURIComponent(canonicalSlug)}`;
+              return (
               <article
                 key={post.id}
                 className="group flex flex-col bg-white rounded-2xl border border-slate-200/90 overflow-hidden hover:border-slate-300 transition-all duration-300 hover:shadow-lg"
               >
                 <Link
-                  href={`/blog/${post.slug}`}
+                  href={postHref}
                   className="relative w-full aspect-[16/10] bg-slate-100 overflow-hidden block"
                   aria-label={post.title}
                 >
@@ -230,7 +235,7 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
                     </div>
 
                     <h2 className="text-base sm:text-lg font-semibold text-slate-900 group-hover:text-[#004b87] transition-colors line-clamp-2 leading-snug">
-                      <Link href={`/blog/${post.slug}`}>{post.title}</Link>
+                      <Link href={postHref}>{post.title}</Link>
                     </h2>
 
                     <p className="text-xs sm:text-sm text-slate-600 mt-2 line-clamp-3 leading-relaxed">
@@ -240,7 +245,7 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
 
                   <div className="mt-5 pt-3.5 border-t border-slate-100">
                     <Link
-                      href={`/blog/${post.slug}`}
+                      href={postHref}
                       className="w-full py-2.5 px-4 rounded-xl bg-[#004b87] hover:bg-[#003866] text-white flex items-center justify-center gap-2 text-xs font-semibold shadow-xs transition-colors"
                     >
                       <span>Read Full Guide</span>
@@ -249,7 +254,8 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
 

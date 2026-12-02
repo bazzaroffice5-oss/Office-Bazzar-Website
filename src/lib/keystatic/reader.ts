@@ -326,10 +326,11 @@ export async function getBlogPosts(options: {
 
     // Filter drafts, future scheduled posts, and trash items unless explicitly requested
     if (!includeDrafts) {
-      if (effectiveStatus !== 'published') continue;
-      if (effectivePublishedDate) {
+      if (effectiveStatus === 'scheduled' && effectivePublishedDate) {
         const pubTime = new Date(effectivePublishedDate).getTime();
         if (!isNaN(pubTime) && pubTime > Date.now()) continue;
+      } else if (effectiveStatus !== 'published') {
+        continue;
       }
     }
 
@@ -406,10 +407,11 @@ export async function getBlogPosts(options: {
       | 'trash';
 
     if (!includeDrafts) {
-      if (effectiveStatus !== 'published') continue;
-      if (durable.publishedDate) {
+      if (effectiveStatus === 'scheduled' && durable.publishedDate) {
         const pubTime = new Date(durable.publishedDate).getTime();
         if (!isNaN(pubTime) && pubTime > Date.now()) continue;
+      } else if (effectiveStatus !== 'published') {
+        continue;
       }
     }
 
@@ -588,11 +590,13 @@ export async function getBlogPostBySlug(
 
   if (durable) {
     const resolvedSlug = normalizeBlogSlugCandidate(durable.slug || cleanSlug) || cleanSlug;
+    const effectiveStatus = (durable.status || 'published') as 'published' | 'draft' | 'scheduled' | 'trash';
     if (!includeDrafts) {
-      if (durable.status !== 'published') return null;
-      if (durable.publishedDate) {
+      if (effectiveStatus === 'scheduled' && durable.publishedDate) {
         const pubTime = new Date(durable.publishedDate).getTime();
         if (!isNaN(pubTime) && pubTime > Date.now()) return null;
+      } else if (effectiveStatus !== 'published') {
+        return null;
       }
     }
 
@@ -606,7 +610,7 @@ export async function getBlogPostBySlug(
       id: `durable-${resolvedSlug}`,
       slug: resolvedSlug,
       title: durable.title,
-      status: durable.status,
+      status: effectiveStatus === 'scheduled' ? 'published' : effectiveStatus,
       excerpt: durable.excerpt || '',
       category: durable.category || 'Office Stationery',
       categories: [durable.category || 'Office Stationery'],
@@ -640,10 +644,11 @@ export async function getBlogPostBySlug(
     if (entry) {
       const status = (entry.status || 'published') as 'published' | 'draft' | 'scheduled' | 'trash';
       if (!includeDrafts) {
-        if (status !== 'published') return null;
-        if (entry.publishedDate) {
+        if (status === 'scheduled' && entry.publishedDate) {
           const pubTime = new Date(entry.publishedDate).getTime();
           if (!isNaN(pubTime) && pubTime > Date.now()) return null;
+        } else if (status !== 'published') {
+          return null;
         }
       }
 
@@ -731,14 +736,20 @@ export async function getBlogPostBySlug(
     }
   }
 
-  // 5. Cross-source fallback: resolve older, category-prefixed, canonical-URL, or title-normalized slugs
+  // 5. Cross-source fallback: resolve older, category-prefixed, id, canonical-URL, or title-normalized slugs
   try {
     const { posts: allLivePosts } = await getBlogPosts({ perPage: 1000, includeDrafts });
     const exactNormalized = allLivePosts.find((p) => {
       const pSlug = normalizeBlogSlugCandidate(p.slug);
+      const pId = normalizeBlogSlugCandidate(p.id);
       const pTitleSlug = normalizeBlogSlugCandidate(p.title);
       const pCanonicalSlug = p.seo?.canonical ? normalizeBlogSlugCandidate(p.seo.canonical) : '';
-      return pSlug === cleanSlug || pTitleSlug === cleanSlug || (pCanonicalSlug && pCanonicalSlug === cleanSlug);
+      return (
+        pSlug === cleanSlug ||
+        pId === cleanSlug ||
+        pTitleSlug === cleanSlug ||
+        (pCanonicalSlug && pCanonicalSlug === cleanSlug)
+      );
     });
     if (exactNormalized) return exactNormalized;
 
