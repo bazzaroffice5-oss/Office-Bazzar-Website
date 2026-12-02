@@ -165,6 +165,7 @@ export default function ProductAdminDashboardClient({
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formImagePreview, setFormImagePreview] = useState<string | null>(null);
+  const [autoRemoveBg, setAutoRemoveBg] = useState(true);
   const [imageBadge, setImageBadge] = useState<string | null>(null);
 
   // Operational states
@@ -384,7 +385,11 @@ export default function ProductAdminDashboardClient({
       setFormImageUrl(''); // Clear old URL state so newly selected file is authoritative
       const previewUrl = URL.createObjectURL(file);
       setFormImagePreview(previewUrl);
-      setImageBadge('Auto-Removing Background • Generating Transparent <=180KB WebP');
+      setImageBadge(
+        autoRemoveBg
+          ? 'Auto-Removing Background • Fitting 1000×1000 Square • <400KB WebP'
+          : 'Smart Framing 1000×1000 Square • <400KB WebP'
+      );
     }
   };
 
@@ -413,6 +418,7 @@ export default function ProductAdminDashboardClient({
       if (formPrice.trim()) formData.append('price', formPrice.trim());
       if (formImageFile) {
         formData.append('imageFile', formImageFile);
+        formData.append('autoRemoveBackground', String(autoRemoveBg));
       } else if (formImageUrl.trim()) {
         formData.append('imageUrl', formImageUrl.trim());
       }
@@ -474,6 +480,7 @@ export default function ProductAdminDashboardClient({
       if (formPrice.trim()) formData.append('price', formPrice.trim());
       if (formImageFile) {
         formData.append('imageFile', formImageFile);
+        formData.append('autoRemoveBackground', String(autoRemoveBg));
       } else if (formImageUrl.trim()) {
         formData.append('imageUrl', formImageUrl.trim());
       }
@@ -1298,6 +1305,26 @@ export default function ProductAdminDashboardClient({
                           </div>
                         </div>
                       )}
+
+                      <label className="inline-flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={autoRemoveBg}
+                          onChange={(e) => {
+                            const next = e.target.checked;
+                            setAutoRemoveBg(next);
+                            if (formImageFile) {
+                              setImageBadge(
+                                next
+                                  ? 'Auto-Removing Background • Fitting 1000×1000 Square • <400KB WebP'
+                                  : 'Smart Framing 1000×1000 Square • <400KB WebP'
+                              );
+                            }
+                          }}
+                          className="w-3.5 h-3.5 rounded border-slate-300 text-[#004b87] focus:ring-[#004b87]"
+                        />
+                        <span>Auto-remove background &amp; fit size (1000×1000 WebP)</span>
+                      </label>
 
                       <div className="text-xs text-slate-500 font-medium">
                         Or enter an external/existing Image URL directly below:

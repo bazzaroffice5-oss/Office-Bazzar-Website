@@ -140,6 +140,8 @@ export async function POST(request: NextRequest) {
       const publishStatus = (formData.get('publishStatus') as string) || 'published';
       const file = formData.get('imageFile') as File | null;
       const imageUrlInput = formData.get('imageUrl') as string | null;
+      const autoRemoveBgInput = formData.get('autoRemoveBackground') as string | null;
+      const autoRemoveBackground = autoRemoveBgInput !== 'false';
       const specificationsStr = formData.get('specifications') as string | null;
 
       if (!name || !sku) {
@@ -163,10 +165,10 @@ export async function POST(request: NextRequest) {
 
       // Handle Image: File Upload takes priority, otherwise use direct URL input
       if (file && file.size > 0) {
-        if (file.size > 2 * 1024 * 1024) {
+        if (file.size > 5 * 1024 * 1024) {
           return NextResponse.json(
             {
-              error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 2MB limit. Please upload an image under 2MB.`,
+              error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 5MB limit. Please upload an image under 5MB.`,
             },
             { status: 400 }
           );
@@ -179,6 +181,7 @@ export async function POST(request: NextRequest) {
             buffer,
             mimeType: file.type,
             sku: cleanSku,
+            autoRemoveBackground,
           });
           imagesList.push(stored.publicUrl);
         } catch (uploadErr) {

@@ -72,6 +72,8 @@ export async function PUT(
       const publishStatus = formData.get('publishStatus') as string | null;
       const file = formData.get('imageFile') as File | null;
       const imageUrlInput = formData.get('imageUrl') as string | null;
+      const autoRemoveBgInput = formData.get('autoRemoveBackground') as string | null;
+      const autoRemoveBackground = autoRemoveBgInput !== 'false';
       const specificationsStr = formData.get('specifications') as string | null;
 
       let determinedActive = existing.isActive;
@@ -120,10 +122,10 @@ export async function PUT(
       // Priority 1: File Upload (new image chosen)
       // Priority 2: Direct URL Input (URL provided or edited)
       if (file && file.size > 0) {
-        if (file.size > 2 * 1024 * 1024) {
+        if (file.size > 5 * 1024 * 1024) {
           return NextResponse.json(
             {
-              error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 2MB limit. Please upload an image under 2MB.`,
+              error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 5MB limit. Please upload an image under 5MB.`,
             },
             { status: 400 }
           );
@@ -137,6 +139,7 @@ export async function PUT(
             buffer,
             mimeType: file.type,
             sku: cleanSku,
+            autoRemoveBackground,
           });
           updates.images = [stored.publicUrl];
           (updates as any).image = stored.publicUrl;

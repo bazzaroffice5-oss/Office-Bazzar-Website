@@ -32,6 +32,8 @@ export interface ImageProcessingOptions {
   maxWidth?: number;
   maxHeight?: number;
   skuOrBaseName?: string;
+  autoRemoveBackground?: boolean;
+  maxSizeBytes?: number;
 }
 
 /**
@@ -201,24 +203,94 @@ export async function makeBackgroundTransparent(
 }
 
 /**
- * Strict <=180KB WebP optimization.
- * Iteratively steps down quality [82, 72, 62, 50, 40] until buffer <= 180KB.
+ * Trim excess margin around the product subject and center it with balanced padding
+ * onto a clean square canvas (default 1000x1000), preserving aspect ratio without distortion.
+ * Falls back gracefully to aspect-preserving fit-inside resize if trimming is not possible.
  */
-export async function compressToWebpUnder180Kb(
+export async function frameAndCenterProductImage(
+  sourceBuffer: Buffer,
+  canvasSize = 1000,
+  isTransparent = true
+): Promise<{ buffer: Buffer; width: number; height: number }> {
+  const sharpModule = await import('sharp');
+  const sharp = sharpModule.default || sharpModule;
+
+  // Target inner box leaves ~7% balanced padding on every side
+  const innerMax = Math.max(200, Math.round(canvasSize * 0.86));
+  const canvasBg = isTransparent
+    ? { r: 0, g: 0, b: 0, alpha: 0 }
+    : { r: 255, g: 255, b: 255, alpha: 1 };
+
+  try {
+    let trimmedBuffer = sourceBuffer;
+    try {
+      trimmedBuffer = await sharp(sourceBuffer)
+        .ensureAlpha()
+        .trim({ threshold: 12 })
+        .png()
+        .toBuffer();
+    } catch {
+      // Uniform or un-trimmable image: continue with untrimmed buffer
+      trimmedBuffer = sourceBuffer;
+    }
+
+    const fittedSubject = await sharp(trimmedBuffer)
+      .resize({
+        width: innerMax,
+        height: innerMax,
+        fit: 'inside',
+        withoutEnlargement: false,
+      })
+      .ensureAlpha()
+      .png()
+      .toBuffer();
+
+    const framed = await sharp({
+      create: {
+        width: canvasSize,
+        height: canvasSize,
+        channels: 4,
+        background: canvasBg,
+      },
+    })
+      .composite([{ input: fittedSubject, gravity: 'center' }])
+      .png()
+      .toBuffer();
+
+    return { buffer: framed, width: canvasSize, height: canvasSize };
+  } catch {
+    const fallback = await sharp(sourceBuffer)
+      .resize({
+        width: canvasSize,
+        height: canvasSize,
+        fit: 'contain',
+        background: canvasBg,
+      })
+      .png()
+      .toBuffer();
+    return { buffer: fallback, width: canvasSize, height: canvasSize };
+  }
+}
+
+/**
+ * WebP optimization targeting a strict byte ceiling (default 400KB for 1000x1000 products,
+ * or 180KB for legacy callers). Starts at quality 85 and iteratively steps down if needed.
+ */
+export async function compressToWebpUnderLimit(
   sourceBuffer: Buffer,
   initialWidth: number,
-  initialHeight: number
+  initialHeight: number,
+  maxBytes = 400 * 1024
 ): Promise<{ buffer: Buffer; sizeBytes: number; qualityUsed: number }> {
   const sharpModule = await import('sharp');
   const sharp = sharpModule.default || sharpModule;
 
-  const MAX_BYTES = 180 * 1024; // 180KB strict limit
-  const qualities = [82, 72, 62, 50, 40, 32];
+  const qualities = [85, 78, 70, 60, 50, 40, 32];
 
   let currentBuffer = sourceBuffer;
   let currentWidth = initialWidth;
   let currentHeight = initialHeight;
-  let qualityUsed = 82;
+  let qualityUsed = 85;
 
   for (const q of qualities) {
     qualityUsed = q;
@@ -226,33 +298,43 @@ export async function compressToWebpUnder180Kb(
       .webp({ quality: q, effort: 4, alphaQuality: 90 })
       .toBuffer();
 
-    if (encoded.byteLength <= MAX_BYTES) {
+    if (encoded.byteLength <= maxBytes) {
       return { buffer: encoded, sizeBytes: encoded.byteLength, qualityUsed };
     }
   }
 
-  // If still over 180KB, scale down dimensions and retry
+  // If still over limit, scale down dimensions and retry
   while (currentWidth > 320 && currentHeight > 320) {
     currentWidth = Math.round(currentWidth * 0.85);
     currentHeight = Math.round(currentHeight * 0.85);
     const scaled = await sharp(currentBuffer)
       .resize({ width: currentWidth, height: currentHeight, fit: 'inside' })
-      .webp({ quality: 50, effort: 4 })
+      .webp({ quality: 55, effort: 4 })
       .toBuffer();
 
-    if (scaled.byteLength <= MAX_BYTES) {
-      return { buffer: scaled, sizeBytes: scaled.byteLength, qualityUsed: 50 };
+    if (scaled.byteLength <= maxBytes) {
+      return { buffer: scaled, sizeBytes: scaled.byteLength, qualityUsed: 55 };
     }
     currentBuffer = scaled;
   }
 
-  // Final fallback guaranteed under 180KB
   const finalFallback = await sharp(currentBuffer)
-    .resize({ width: 400, height: 400, fit: 'inside' })
-    .webp({ quality: 40, effort: 4 })
+    .resize({ width: 500, height: 500, fit: 'inside' })
+    .webp({ quality: 45, effort: 4 })
     .toBuffer();
 
-  return { buffer: finalFallback, sizeBytes: finalFallback.byteLength, qualityUsed: 40 };
+  return { buffer: finalFallback, sizeBytes: finalFallback.byteLength, qualityUsed: 45 };
+}
+
+/**
+ * Strict <=180KB WebP optimization (backwards-compatible wrapper).
+ */
+export async function compressToWebpUnder180Kb(
+  sourceBuffer: Buffer,
+  initialWidth: number,
+  initialHeight: number
+): Promise<{ buffer: Buffer; sizeBytes: number; qualityUsed: number }> {
+  return compressToWebpUnderLimit(sourceBuffer, initialWidth, initialHeight, 180 * 1024);
 }
 
 /**
@@ -342,18 +424,57 @@ export async function processAndOptimizeImage(
   }
 
   // Raster image dimensions
-  const maxWidth = options.maxWidth || (folder === 'office-bazzar-products' ? 800 : 1200);
-  const maxHeight = options.maxHeight || (folder === 'office-bazzar-products' ? 800 : 675);
+  const isProduct = folder === 'office-bazzar-products';
+  const maxWidth = options.maxWidth || (isProduct ? 1000 : 1200);
+  const maxHeight = options.maxHeight || (isProduct ? 1000 : 675);
+  const autoRemoveBackground = options.autoRemoveBackground !== false;
+  const maxSizeBytes = options.maxSizeBytes || (isProduct ? 400 * 1024 : 180 * 1024);
 
-  // 1. Automatic Background Removal & Transparency
-  const { buffer: transparentBuffer, isTransparent, width, height } =
-    await makeBackgroundTransparent(buffer, maxWidth, maxHeight);
+  // 1. Optional Automatic Background Removal & Transparency (with graceful fallback)
+  let workingBuffer = buffer;
+  let isTransparent = false;
+  let width = maxWidth;
+  let height = maxHeight;
 
-  // 2. Strict <= 180KB WebP Optimization
-  const { buffer: optimizedBuffer, sizeBytes } = await compressToWebpUnder180Kb(
-    transparentBuffer,
+  if (autoRemoveBackground) {
+    try {
+      const bgResult = await makeBackgroundTransparent(buffer, maxWidth, maxHeight);
+      workingBuffer = bgResult.buffer;
+      isTransparent = bgResult.isTransparent;
+      width = bgResult.width;
+      height = bgResult.height;
+    } catch (bgErr) {
+      console.warn('[ImageProcessor] Background removal fallback to standard framing:', bgErr);
+    }
+  }
+
+  // 2. Smart Square Framing & Centering (1000x1000 with balanced padding) for product images
+  if (isProduct) {
+    const framed = await frameAndCenterProductImage(
+      workingBuffer,
+      Math.min(maxWidth, maxHeight),
+      isTransparent
+    );
+    workingBuffer = framed.buffer;
+    width = framed.width;
+    height = framed.height;
+  } else if (!autoRemoveBackground) {
+    const sharpModule = await import('sharp');
+    const sharp = sharpModule.default || sharpModule;
+    const resized = await sharp(workingBuffer)
+      .resize({ width: maxWidth, height: maxHeight, fit: 'inside', withoutEnlargement: true })
+      .toBuffer({ resolveWithObject: true });
+    workingBuffer = resized.data;
+    width = resized.info.width;
+    height = resized.info.height;
+  }
+
+  // 3. Lightweight WebP Optimization (q~85, < 400KB target for products / <= 180KB for blogs)
+  const { buffer: optimizedBuffer, sizeBytes } = await compressToWebpUnderLimit(
+    workingBuffer,
     width,
-    height
+    height,
+    maxSizeBytes
   );
 
   const sizeKb = Math.round(sizeBytes / 1024);

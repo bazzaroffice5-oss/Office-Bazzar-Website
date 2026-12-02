@@ -197,30 +197,34 @@ export async function saveProductImage({
   buffer,
   mimeType,
   sku,
+  autoRemoveBackground = true,
 }: {
   filename: string;
   buffer: Buffer;
   mimeType?: string;
   sku?: string;
+  autoRemoveBackground?: boolean;
 }): Promise<SaveProductImageResult> {
-  // Strict file size validation (max 2MB to prevent storage bloat)
-  const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
+  // Strict file size validation (max 5MB raw input before WebP < 400KB compression)
+  const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
   if (buffer.length > MAX_IMAGE_SIZE_BYTES) {
     throw new Error(
-      `Image size (${(buffer.length / (1024 * 1024)).toFixed(2)} MB) exceeds the maximum allowed limit of 2MB. Please upload a smaller image.`
+      `Image size (${(buffer.length / (1024 * 1024)).toFixed(2)} MB) exceeds the maximum allowed limit of 5MB. Please upload a smaller image.`
     );
   }
 
-  // 1. Process with automated Transparent Background + <=180KB WebP Image Processor
+  // 1. Process with automated Background Removal (optional) + 1000x1000 Square Framing + <400KB WebP
   try {
     const { processAndOptimizeImage } = await import('@/lib/images/processor');
     const processed = await processAndOptimizeImage({
       buffer,
       filename,
       folder: 'office-bazzar-products',
-      maxWidth: 800,
-      maxHeight: 800,
+      maxWidth: 1000,
+      maxHeight: 1000,
       skuOrBaseName: sku,
+      autoRemoveBackground,
+      maxSizeBytes: 400 * 1024,
     });
 
     if (processed.isCloudinary) {
