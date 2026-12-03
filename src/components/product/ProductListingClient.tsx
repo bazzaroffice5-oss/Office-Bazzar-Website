@@ -464,7 +464,7 @@ export default function ProductListingClient({
         </div>
       ) : (
         <div
-          className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6 w-full transition-opacity duration-200 ${
+          className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 w-full transition-opacity duration-200 ${
             isPending ? 'opacity-50 pointer-events-none' : 'opacity-100'
           }`}
         >
@@ -472,7 +472,7 @@ export default function ProductListingClient({
             <ProductCard
               key={product.id}
               product={product}
-              priority={index < 4}
+              priority={index < 2}
             />
           ))}
         </div>

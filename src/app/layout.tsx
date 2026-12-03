@@ -111,7 +111,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body
-        className="min-h-full flex flex-col font-sans bg-white text-slate-900 selection:bg-emerald-500 selection:text-white"
+        className="min-h-full flex flex-col font-sans bg-white text-slate-900 overflow-x-clip selection:bg-emerald-500 selection:text-white"
       >
         <JsonLd data={rootGraphSchema} id="root-schema-graph" />
         <Providers>

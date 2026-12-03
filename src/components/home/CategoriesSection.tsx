@@ -11,10 +11,10 @@ export default function CategoriesSection({
 }) {
   const displayCategories = categories || [];
   return (
-    <section className="w-full py-12 sm:py-16 bg-slate-50/70 border-b border-slate-100">
+    <section className="w-full py-8 sm:py-12 lg:py-16 bg-slate-50/70 border-b border-slate-100">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 sm:mb-8 gap-3 sm:gap-4">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
               Workplace Procurement Categories
@@ -34,23 +34,24 @@ export default function CategoriesSection({
           </Link>
         </div>
 
-        {/* 4 Category Cards in 4-Column Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        {/* 4 Category Cards: 2-column on mobile, 4-column on desktop */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-5">
           {displayCategories.map((cat) => (
             <Link
               key={cat.id}
               href={`/category/${cat.slug}`}
               prefetch={true}
-              className="group relative flex flex-col bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-slate-300 overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] focus-visible:ring-offset-2"
+              className="group relative flex flex-col bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 hover:border-slate-300 overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] focus-visible:ring-offset-2 h-full"
             >
               {/* Category Image Banner with Consistent Sizing and Smooth Hover */}
-              <div className="relative w-full h-36 sm:h-40 md:h-44 bg-slate-100 overflow-hidden flex items-center justify-center">
+              <div className="relative w-full aspect-[4/3] sm:aspect-auto sm:h-40 md:h-44 bg-slate-100 overflow-hidden flex items-center justify-center">
                 <Image
                   src={cat.imageUrl || '/images/categories/office-supplies-stationery.jpg'}
                   alt={`${cat.name} wholesale catalog`}
                   fill
+                  loading="lazy"
                   className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                  sizes="(max-width: 768px) 50vw, 25vw"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/30 via-transparent to-transparent opacity-50 group-hover:opacity-30 transition-opacity" />
               </div>

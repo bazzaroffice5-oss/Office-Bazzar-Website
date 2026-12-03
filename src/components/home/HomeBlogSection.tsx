@@ -21,10 +21,10 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
   if (posts.length === 0) return null;
 
   return (
-    <section className="w-full py-12 sm:py-16 bg-white border-b border-slate-100">
+    <section className="w-full py-8 sm:py-12 lg:py-16 bg-white border-b border-slate-100">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-3 pb-3.5 border-b border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-5 sm:mb-8 gap-2.5 sm:gap-3 pb-3.5 border-b border-slate-100">
           <div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Latest Insights
@@ -66,6 +66,7 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
                   src={post.imageUrl}
                   alt={post.title}
                   fill
+                  loading="lazy"
                   className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                 />
@@ -107,7 +108,7 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
                 <div className="mt-3.5 pt-3 border-t border-slate-100">
                   <Link
                     href={canonicalHref}
-                    className="w-full py-2 px-3 rounded-lg sm:rounded-xl bg-[#004b87] hover:bg-[#003866] active:bg-[#002f57] border border-[#004b87] text-white flex items-center justify-center gap-2 text-xs sm:text-[13px] font-bold shadow-2xs transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] focus-visible:ring-offset-2"
+                    className="w-full min-h-[40px] py-2 px-3 rounded-lg sm:rounded-xl bg-[#004b87] hover:bg-[#003866] active:bg-[#002f57] border border-[#004b87] text-white flex items-center justify-center gap-2 text-xs sm:text-[13px] font-bold shadow-2xs transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] focus-visible:ring-offset-2"
                   >
                     <span>Read More</span>
                     <ArrowRight className="w-3.5 h-3.5 text-white transition-transform duration-200 group-hover:translate-x-1" />

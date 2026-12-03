@@ -84,7 +84,7 @@ export default async function HomePage() {
     .filter((post) => Boolean(post.slug));
 
   return (
-    <main className="min-h-screen bg-white">
+    <main className="min-h-screen bg-white overflow-x-clip">
       <JsonLd data={getLocalBusinessJsonLd()} id="local-business-schema-home" />
       {/* 1. Hero Section + Trust Highlights Bar */}
       <HeroSection />

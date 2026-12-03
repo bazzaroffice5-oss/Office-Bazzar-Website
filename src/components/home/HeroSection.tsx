@@ -1,9 +1,6 @@
-'use client';
-
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, useReducedMotion } from 'framer-motion';
 import {
   FileText,
   Layers,
@@ -12,371 +9,221 @@ import {
 } from 'lucide-react';
 
 export default function HeroSection() {
-  const shouldReduceMotion = useReducedMotion();
-  const collageRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (shouldReduceMotion || !collageRef.current) return;
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - left) / width - 0.5) * 8;
-    const y = ((e.clientY - top) / height - 0.5) * 8;
-
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(() => {
-      if (collageRef.current) {
-        collageRef.current.style.transform = `perspective(1000px) rotateY(${x * 0.3}deg) rotateX(${-y * 0.3}deg)`;
-      }
-    });
-  };
-
-  const handleMouseLeave = () => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    if (collageRef.current) {
-      collageRef.current.style.transform = shouldReduceMotion ? 'none' : 'perspective(1000px) rotateY(0deg) rotateX(0deg)';
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
-
   return (
     <section
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="relative w-full bg-gradient-to-b from-[#f8fafc]/60 via-white to-white pt-6 sm:pt-10 lg:pt-12 pb-10 sm:pb-14 lg:pb-16 overflow-hidden select-none border-b border-slate-100"
+      className="relative w-full bg-gradient-to-b from-[#f8fafc]/60 via-white to-white pt-5 pb-8 sm:pt-10 sm:pb-14 lg:pt-12 lg:pb-16 overflow-x-clip select-none border-b border-slate-100"
     >
       {/* Soft Ambient Radial Background Glow */}
       <div
         aria-hidden="true"
-        className="absolute top-0 right-0 w-[550px] lg:w-[720px] h-[450px] lg:h-[600px] bg-gradient-to-bl from-sky-100/50 via-emerald-50/40 to-transparent blur-3xl pointer-events-none"
+        className="absolute top-0 right-0 w-[340px] sm:w-[550px] lg:w-[720px] h-[300px] sm:h-[450px] lg:h-[600px] bg-gradient-to-bl from-sky-100/50 via-emerald-50/40 to-transparent blur-3xl pointer-events-none"
       />
       <div
         aria-hidden="true"
-        className="absolute top-1/4 left-0 w-80 h-80 bg-emerald-50/40 blur-3xl pointer-events-none"
+        className="absolute top-1/4 left-0 w-64 sm:w-80 h-64 sm:h-80 bg-emerald-50/40 blur-3xl pointer-events-none"
       />
 
       {/* Main Container */}
       <div className="relative w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 xl:gap-10 items-center">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-6 xl:gap-10 items-center">
+
           {/* ================= LEFT COLUMN: COPY, HEADLINE & CTAS ================= */}
           <div className="lg:col-span-6 flex flex-col items-start z-10 text-left">
-            
+
             {/* Eyebrow: OFFICE SUPPLIES • HOUSEKEEPING • CORPORATE PROCUREMENT */}
-            <motion.div
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              className="flex items-center flex-wrap gap-2 sm:gap-2.5 text-xs sm:text-[13px] font-medium mb-4 sm:mb-5"
-            >
+            <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 sm:gap-2.5 text-xs sm:text-[13px] font-medium mb-3.5 sm:mb-5">
               <span className="w-2 h-2 rounded-full bg-[#16a34a] shrink-0" />
               <span className="text-slate-700">Office Supplies</span>
-              
+
               <span className="w-2 h-2 rounded-full bg-[#16a34a] shrink-0" />
               <span className="text-slate-700">Housekeeping</span>
-              
+
               <span className="w-2 h-2 rounded-full bg-[#2563eb] shrink-0" />
               <span className="text-slate-700">Corporate Procurement</span>
-            </motion.div>
+            </div>
 
             {/* Main Headline */}
-            <motion.h1
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.08, ease: 'easeOut' }}
-              className="text-left font-bold tracking-tight text-[#0f172a] text-[28px] xs:text-[32px] sm:text-4xl lg:text-[42px] xl:text-[48px] leading-[1.18] sm:leading-[1.16] mb-4 sm:mb-5"
-            >
-              <span className="block font-bold whitespace-nowrap">Everything Your</span>
-              <span className="block font-bold whitespace-nowrap">Workplace Needs.</span>
-              <span className="block font-bold whitespace-nowrap text-[#057a3b]">All in One Place.</span>
-            </motion.h1>
+            <h1 className="text-left font-bold tracking-tight text-[#0f172a] text-[28px] sm:text-4xl lg:text-[42px] xl:text-[48px] leading-[1.16] mb-3.5 sm:mb-5">
+              <span className="block font-bold sm:whitespace-nowrap">Everything Your</span>
+              <span className="block font-bold sm:whitespace-nowrap">Workplace Needs.</span>
+              <span className="block font-bold sm:whitespace-nowrap text-[#057a3b]">All in One Place.</span>
+            </h1>
 
             {/* Subtitle / Supporting text */}
-            <motion.p
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.16, ease: 'easeOut' }}
-              className="text-sm sm:text-base lg:text-[17px] text-slate-600 max-w-[480px] leading-relaxed mb-7 sm:mb-8 font-normal"
-            >
+            <p className="text-sm sm:text-base lg:text-[17px] text-slate-600 max-w-[480px] leading-relaxed mb-5 sm:mb-8 font-normal">
               Direct wholesale supply for office stationery, housekeeping chemicals, printer consumables, and workplace essentials — with 100% GST input tax credit and prompt Chennai fleet delivery.
-            </motion.p>
+            </p>
 
             {/* Action Buttons */}
-            <motion.div
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.24, ease: 'easeOut' }}
-              className="flex flex-wrap items-center gap-3.5 sm:gap-4.5"
-            >
-              {/* Primary Button: Explore Products -> */}
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4 w-full sm:w-auto">
               <Link
                 href="/products"
-                className="group inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3.5 bg-[#057a3b] hover:bg-[#046330] active:scale-[0.98] text-white text-sm sm:text-base font-semibold rounded-full transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
+                className="group w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3 bg-[#057a3b] hover:bg-[#046330] active:scale-[0.98] text-white text-sm sm:text-base font-semibold rounded-full transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
               >
                 <span>Explore Products</span>
                 <span className="text-lg leading-none transition-transform duration-200 group-hover:translate-x-1">→</span>
               </Link>
-            </motion.div>
+            </div>
           </div>
 
           {/* ================= RIGHT COLUMN: INDIVIDUAL ASSET PRODUCT COLLAGE ================= */}
-          <div className="lg:col-span-6 relative flex items-center justify-center pt-6 lg:pt-0">
-            
-            {/* Collage Stage with Mouse Parallax */}
-            <div
-              ref={collageRef}
-              style={{
-                transform: 'perspective(1000px) rotateY(0deg) rotateX(0deg)',
-                transition: 'transform 0.18s ease-out',
-              }}
-              className="relative w-full max-w-[620px] lg:max-w-[660px] aspect-[580/430] select-none"
-            >
-              {/* ---------------- BACKGROUND PASTEL ABSTRACT SHAPES (Matching Reference) ---------------- */}
+          <div className="lg:col-span-6 relative flex items-center justify-center pt-2 sm:pt-4 lg:pt-0">
+            <div className="relative w-full max-w-[560px] lg:max-w-[660px] aspect-[580/430] select-none">
+              {/* Background Pastel Abstract Shapes */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 pointer-events-none overflow-hidden"
               >
-                {/* Broad Sky-Blue Diagonal Pastel Stroke */}
-                <div className="absolute top-[6%] right-[4%] w-[460px] h-[110px] -rotate-[28deg] bg-gradient-to-r from-sky-200/60 via-sky-100/40 to-transparent rounded-3xl blur-md" />
-                
-                {/* Broad Mint Diagonal Pastel Stroke */}
-                <div className="absolute bottom-[10%] left-[6%] w-[480px] h-[95px] -rotate-[26deg] bg-gradient-to-r from-emerald-200/50 via-teal-100/40 to-transparent rounded-3xl blur-md" />
-                
-                {/* Secondary Sky Blue Soft Accent */}
-                <div className="absolute top-0 right-1/4 w-52 h-52 bg-sky-100/60 rounded-full blur-3xl" />
+                <div className="absolute top-[6%] right-[4%] w-[75%] h-[26%] -rotate-[28deg] bg-gradient-to-r from-sky-200/60 via-sky-100/40 to-transparent rounded-3xl blur-md" />
+                <div className="absolute bottom-[10%] left-[6%] w-[78%] h-[22%] -rotate-[26deg] bg-gradient-to-r from-emerald-200/50 via-teal-100/40 to-transparent rounded-3xl blur-md" />
+                <div className="absolute top-0 right-1/4 w-44 sm:w-52 h-44 sm:h-52 bg-sky-100/60 rounded-full blur-3xl" />
               </div>
 
-              {/* ---------------- 7 INDIVIDUAL HIGH-RESOLUTION PRODUCT CARDS ---------------- */}
-
-              {/* CARD 1: TOP-LEFT — Mesh Pen Stand with Stationery & Scissors */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [-3, 3, -3],
-                }}
-                transition={{
-                  opacity: { duration: 0.5 },
-                  scale: { duration: 0.5 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.05, rotate: -2, zIndex: 30 }}
-                className="absolute left-[1%] top-[12%] w-[27%] aspect-[1/1.2] -rotate-[5deg] z-10 cursor-pointer"
+              {/* CARD 1: TOP-LEFT — Mesh Pen Stand */}
+              <div
+                className="absolute left-[1%] top-[12%] w-[27%] aspect-[1/1.2] -rotate-[5deg] z-10 transition-transform duration-300 hover:scale-105 hover:-rotate-2 hover:z-30"
                 title="Office Stationery & Desk Organizers"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/pen-stand.jpg"
                       alt="Desk Pen Stand with Scissors and Stationery"
                       fill
-                      priority
+                      loading="lazy"
                       className="object-contain"
-                      sizes="(max-width: 640px) 130px, 180px"
+                      sizes="(max-width: 768px) 28vw, 180px"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* CARD 2: TOP-CENTER — Corrugated Shipping Box */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [3, -3, 3],
-                }}
-                transition={{
-                  opacity: { duration: 0.5 },
-                  scale: { duration: 0.5 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 4.6, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.05, rotate: 0, zIndex: 30 }}
-                className="absolute left-[26%] top-[2%] w-[28%] aspect-[1.25/1] -rotate-[2deg] z-5 cursor-pointer"
+              <div
+                className="absolute left-[26%] top-[2%] w-[28%] aspect-[1.25/1] -rotate-[2deg] z-5 transition-transform duration-300 hover:scale-105 hover:rotate-0 hover:z-30"
                 title="Packaging & Corrugated Boxes"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/carton-box.jpg"
                       alt="Corrugated Packaging Shipping Box"
                       fill
-                      priority
+                      loading="lazy"
                       className="object-contain"
-                      sizes="(max-width: 640px) 140px, 190px"
+                      sizes="(max-width: 768px) 28vw, 190px"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* CARD 3: TOP-RIGHT — Colored Pens Desktop Organizer Tray */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [-3, 3, -3],
-                }}
-                transition={{
-                  opacity: { duration: 0.5 },
-                  scale: { duration: 0.5 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 3.8, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.05, rotate: -1, zIndex: 30 }}
-                className="absolute left-[53%] top-[0%] w-[28%] aspect-[1/1.08] -rotate-[3deg] z-5 cursor-pointer"
+              <div
+                className="absolute left-[53%] top-[0%] w-[28%] aspect-[1/1.08] -rotate-[3deg] z-5 transition-transform duration-300 hover:scale-105 hover:-rotate-1 hover:z-30"
                 title="Writing Instruments & Gel Pens"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/colored-pens.jpg"
                       alt="Writing Pens Display Organizer"
                       fill
-                      priority
+                      loading="lazy"
                       className="object-contain"
-                      sizes="(max-width: 640px) 140px, 190px"
+                      sizes="(max-width: 768px) 28vw, 190px"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
-              {/* CARD 4: CENTER MAIN FOCAL — Premium A4 Copy Paper Reams */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [2, -2, 2],
-                }}
-                transition={{
-                  opacity: { duration: 0.55 },
-                  scale: { duration: 0.55 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 5.0, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.04, rotate: -1.5, zIndex: 35 }}
-                className="absolute left-[32%] top-[30%] w-[45%] aspect-[1.22/1] -rotate-[3.5deg] z-20 cursor-pointer"
+              {/* CARD 4: CENTER MAIN FOCAL LCP IMAGE — Premium A4 Copy Paper Reams */}
+              <div
+                className="absolute left-[32%] top-[30%] w-[45%] aspect-[1.22/1] -rotate-[3.5deg] z-20 transition-transform duration-300 hover:scale-105 hover:-rotate-1 hover:z-35"
                 title="A4 Copier Paper Bulk Reams"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2.5 sm:p-3 md:p-3.5 shadow-[0_20px_40px_-6px_rgba(0,0,0,0.18),0_10px_22px_-6px_rgba(0,0,0,0.08)] border-[3.5px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-2 sm:p-3 md:p-3.5 shadow-[0_20px_40px_-6px_rgba(0,0,0,0.18),0_10px_22px_-6px_rgba(0,0,0,0.08)] border-[3.5px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/copy-paper.jpg"
                       alt="Premium A4 Office Copy Paper Reams"
                       fill
                       priority
+                      fetchPriority="high"
                       className="object-contain"
-                      sizes="(max-width: 640px) 230px, 300px"
+                      sizes="(max-width: 768px) 100vw, 50vw"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* CARD 5: FAR-RIGHT — Dark Green Heavy-Duty Office Waste Bin */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [-3, 3, -3],
-                }}
-                transition={{
-                  opacity: { duration: 0.5 },
-                  scale: { duration: 0.5 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 4.5, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.05, rotate: 1, zIndex: 30 }}
-                className="absolute right-[0%] top-[16%] w-[28%] aspect-[1/1.28] rotate-[3.5deg] z-10 cursor-pointer"
+              <div
+                className="absolute right-[0%] top-[16%] w-[28%] aspect-[1/1.28] rotate-[3.5deg] z-10 transition-transform duration-300 hover:scale-105 hover:rotate-1 hover:z-30"
                 title="Industrial & Commercial Waste Bins"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/green-bin.jpg"
                       alt="Dark Green Commercial Office Waste Bin"
                       fill
+                      loading="lazy"
                       className="object-contain"
-                      sizes="(max-width: 640px) 140px, 190px"
+                      sizes="(max-width: 768px) 28vw, 190px"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* CARD 6: BOTTOM-LEFT — Housekeeping Cleaning Supplies Set */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [3, -3, 3],
-                }}
-                transition={{
-                  opacity: { duration: 0.5 },
-                  scale: { duration: 0.5 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.05, rotate: -1, zIndex: 30 }}
-                className="absolute left-[14%] bottom-[1%] w-[38%] aspect-[1.32/1] -rotate-[3deg] z-10 cursor-pointer"
+              <div
+                className="absolute left-[14%] bottom-[1%] w-[38%] aspect-[1.32/1] -rotate-[3deg] z-10 transition-transform duration-300 hover:scale-105 hover:-rotate-1 hover:z-30"
                 title="Housekeeping Chemicals & Cleaning Supplies"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/cleaning-supplies.jpg"
                       alt="Office Housekeeping Cleaning Spray, Sponge, Cleaner and Wipes"
                       fill
+                      loading="lazy"
                       className="object-contain"
-                      sizes="(max-width: 640px) 180px, 240px"
+                      sizes="(max-width: 768px) 38vw, 240px"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* CARD 7: BOTTOM-RIGHT — Stacked Packaging Boxes & Detergent */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: shouldReduceMotion ? 0 : [-2, 2, -2],
-                }}
-                transition={{
-                  opacity: { duration: 0.5 },
-                  scale: { duration: 0.5 },
-                  y: shouldReduceMotion ? { duration: 0 } : { duration: 4.1, repeat: Infinity, ease: 'easeInOut' },
-                }}
-                whileHover={{ scale: 1.05, rotate: 1, zIndex: 30 }}
-                className="absolute right-[4%] bottom-[2%] w-[34%] aspect-[1.22/1] rotate-[4deg] z-15 cursor-pointer"
+              <div
+                className="absolute right-[4%] bottom-[2%] w-[34%] aspect-[1.22/1] rotate-[4deg] z-15 transition-transform duration-300 hover:scale-105 hover:rotate-1 hover:z-30"
                 title="Packaging Materials & Heavy Cleaners"
               >
-                <div className="w-full h-full bg-white rounded-2xl md:rounded-3xl p-2 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden transition-shadow hover:shadow-2xl">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/stacked-boxes.jpg"
                       alt="Stacked Packaging Boxes and Heavy-Duty Cleaning Chemical"
                       fill
+                      loading="lazy"
                       className="object-contain"
-                      sizes="(max-width: 640px) 160px, 220px"
+                      sizes="(max-width: 768px) 34vw, 220px"
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* ================= TRUST HIGHLIGHTS FEATURE ROW (Matching Reference) ================= */}
-        <div className="mt-12 sm:mt-16 pt-8 sm:pt-10 border-t border-slate-100">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
-            
+        {/* ================= TRUST HIGHLIGHTS FEATURE ROW ================= */}
+        <div className="mt-8 sm:mt-14 lg:mt-16 pt-6 sm:pt-10 border-t border-slate-100">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-6 lg:gap-8">
+
             {/* 1. Wide Product Range */}
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-[#057a3b] shrink-0">
-                <Layers className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-[#057a3b] shrink-0">
+                <Layers className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">
@@ -389,9 +236,9 @@ export default function HeroSection() {
             </div>
 
             {/* 2. 100% GST ITC Invoicing */}
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-blue-50 border border-blue-100/80 flex items-center justify-center text-[#2563eb] shrink-0">
-                <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-blue-50 border border-blue-100/80 flex items-center justify-center text-[#2563eb] shrink-0">
+                <FileText className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">
@@ -404,9 +251,9 @@ export default function HeroSection() {
             </div>
 
             {/* 3. Dedicated Account Desk */}
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-[#057a3b] shrink-0">
-                <Headphones className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-[#057a3b] shrink-0">
+                <Headphones className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">
@@ -419,9 +266,9 @@ export default function HeroSection() {
             </div>
 
             {/* 4. Royapettah Dispatch Hub */}
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-blue-50 border border-blue-100/80 flex items-center justify-center text-[#2563eb] shrink-0">
-                <Box className="w-5 h-5 sm:w-6 sm:h-6" />
+            <div className="flex items-center gap-2.5 sm:gap-3.5">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-blue-50 border border-blue-100/80 flex items-center justify-center text-[#2563eb] shrink-0">
+                <Box className="w-4 h-4 sm:w-6 sm:h-6" />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">

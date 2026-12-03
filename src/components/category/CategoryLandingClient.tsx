@@ -184,7 +184,7 @@ export default function CategoryLandingClient({
         </div>
 
         {/* Category Cards in Responsive Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
           {cards.map((card, index) => (
             <Link
               key={card.id}
@@ -196,9 +196,10 @@ export default function CategoryLandingClient({
                 src={card.imageUrl}
                 alt={`${card.name} Category`}
                 fill
-                priority={index < 4}
+                priority={index < 2}
+                loading={index < 2 ? undefined : 'lazy'}
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
               />
 
               {/* Subtle Overall Gradient/Tint on Hover */}
@@ -515,9 +516,9 @@ export default function CategoryLandingClient({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 w-full">
-          {initialProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 w-full">
+          {initialProducts.map((product, index) => (
+            <ProductCard key={product.id} product={product} priority={index < 2} />
           ))}
         </div>
       )}
