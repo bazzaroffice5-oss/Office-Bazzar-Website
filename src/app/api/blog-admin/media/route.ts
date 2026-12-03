@@ -34,18 +34,19 @@ export async function POST(request: NextRequest) {
 
   try {
     const formData = await request.formData();
-    const file = formData.get('file') as File | null;
+    const file = (formData.get('file') || formData.get('image') || formData.get('imageFile')) as File | null;
 
-    if (!file) {
-      return NextResponse.json({ error: 'No file provided' }, { status: 400, headers: NO_CACHE_HEADERS });
+    if (!file || typeof file.arrayBuffer !== 'function') {
+      return NextResponse.json({ success: false, error: 'No image file provided.' }, { status: 400, headers: NO_CACHE_HEADERS });
     }
 
-    // Strict 2MB file size enforcement
-    const MAX_MEDIA_SIZE = 2 * 1024 * 1024; // 2MB
+    // 4.2MB raw upload ceiling (safely under Vercel's 4.5MB body limit; client pre-compresses to <350KB WebP)
+    const MAX_MEDIA_SIZE = Math.round(4.2 * 1024 * 1024);
     if (file.size > MAX_MEDIA_SIZE) {
       return NextResponse.json(
         {
-          error: `File "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the maximum allowed limit of 2MB. Please upload an image under 2MB.`,
+          success: false,
+          error: `File "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 4.2MB upload limit. Please use a smaller image.`,
         },
         { status: 400, headers: NO_CACHE_HEADERS }
       );
@@ -54,12 +55,20 @@ export async function POST(request: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
-    const result = await saveUploadedMedia(file.name, buffer);
+    const result = await saveUploadedMedia(file.name || `blog-image-${Date.now()}.webp`, buffer);
+    if (!result.success || !result.url) {
+      const status = result.message?.toLowerCase().includes('limit') ? 400 : 502;
+      return NextResponse.json(
+        { success: false, error: result.message || 'Image upload to Cloudinary failed.' },
+        { status, headers: NO_CACHE_HEADERS }
+      );
+    }
+
     return NextResponse.json(result, { headers: NO_CACHE_HEADERS });
   } catch (error) {
     console.error('[Media Upload Error]:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Upload failed' },
+      { success: false, error: error instanceof Error ? error.message : 'Upload failed' },
       { status: 500, headers: NO_CACHE_HEADERS }
     );
   }

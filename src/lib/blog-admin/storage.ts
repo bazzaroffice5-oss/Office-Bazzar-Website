@@ -1018,17 +1018,17 @@ export async function saveUploadedMedia(
   badgeText?: string;
   message: string;
 }> {
-  // Strict 2MB file size enforcement
-  const MAX_FILE_SIZE = 2 * 1024 * 1024;
+  // Enforce 4.2MB raw upload ceiling (safely below Vercel's 4.5MB serverless body limit)
+  const MAX_FILE_SIZE = Math.round(4.2 * 1024 * 1024);
   if (buffer.length > MAX_FILE_SIZE) {
     return {
       success: false,
       url: '',
-      message: `File size exceeds the 2MB limit. Please upload an image under 2MB.`,
+      message: `File size (${(buffer.length / (1024 * 1024)).toFixed(1)} MB) exceeds the 4.2MB upload limit. Please use a smaller image.`,
     };
   }
 
-  // 1. Process with automated Transparent Background + <=180KB WebP Image Processor
+  // 1. Primary path: Optimize to <=350KB WebP (max 1200px wide, no forced background stripping) & upload to Cloudinary
   try {
     const { processAndOptimizeImage } = await import('@/lib/images/processor');
     const processed = await processAndOptimizeImage({
@@ -1036,24 +1036,28 @@ export async function saveUploadedMedia(
       filename,
       folder: 'office-bazzar-blogs',
       maxWidth: 1200,
-      maxHeight: 675,
+      maxHeight: 1200,
+      autoRemoveBackground: false,
+      maxSizeBytes: 350 * 1024,
     });
 
-    return {
-      success: true,
-      url: processed.publicUrl,
-      name: processed.filename,
-      size: `${processed.sizeKb} KB`,
-      isTransparent: processed.isTransparent,
-      isCloudinary: processed.isCloudinary,
-      badgeText: processed.badgeText,
-      message: 'Image successfully processed and hosted.',
-    };
+    if (processed.isCloudinary && processed.publicUrl.startsWith('https://')) {
+      return {
+        success: true,
+        url: processed.publicUrl,
+        name: processed.filename,
+        size: `${processed.sizeKb} KB`,
+        isTransparent: processed.isTransparent,
+        isCloudinary: true,
+        badgeText: processed.badgeText,
+        message: 'Image uploaded to Cloudinary successfully.',
+      };
+    }
   } catch (err) {
-    console.warn('[BlogMedia] Processing exception, using fallback:', err);
+    console.warn('[BlogMedia] Primary processor notice, attempting direct Cloudinary upload:', err);
   }
 
-  // Sanitize filename fallback
+  // 2. Fallback path: Compress via Sharp if available and upload directly to Cloudinary (no read-only disk dependency)
   let cleanName = filename
     .toLowerCase()
     .replace(/[^a-z0-9._-]/g, '-')
@@ -1066,81 +1070,68 @@ export async function saveUploadedMedia(
       const sharpModule = await import('sharp');
       const sharp = sharpModule.default || sharpModule;
       finalBuffer = await sharp(buffer)
-        .resize({ width: 1200, height: 675, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 80, effort: 4 })
+        .rotate()
+        .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 84, effort: 4 })
         .toBuffer();
       cleanName = cleanName.replace(/\.[^.]+$/, '.webp');
     } catch (e) {
-      console.warn('[BlogMedia] Image compression fallback:', e);
+      console.warn('[BlogMedia] Sharp compression skipped, uploading raw buffer to Cloudinary:', e);
       finalBuffer = buffer;
     }
   }
 
-  const targetPath = path.join(process.cwd(), 'public', 'images', 'blog', cleanName);
-  const publicUrl = `/images/blog/${cleanName}`;
-  const repoFilePath = `public/images/blog/${cleanName}`;
-  const token = process.env.GITHUB_TOKEN || process.env.BLOG_GITHUB_TOKEN;
-
-  let localSaved = false;
   try {
-    const blogDir = path.join(process.cwd(), 'public', 'images', 'blog');
-    if (!fs.existsSync(blogDir)) {
-      fs.mkdirSync(blogDir, { recursive: true });
+    const { uploadToCloudinaryDirect } = await import('@/lib/images/processor');
+    const cloudinaryUrl = await uploadToCloudinaryDirect(finalBuffer, 'office-bazzar-blogs');
+    if (cloudinaryUrl && cloudinaryUrl.startsWith('https://')) {
+      const sizeKb = Math.max(1, Math.round(finalBuffer.length / 1024));
+      return {
+        success: true,
+        url: cloudinaryUrl,
+        name: cleanName,
+        size: `${sizeKb} KB`,
+        isTransparent: false,
+        isCloudinary: true,
+        badgeText: `Optimized WebP • ${sizeKb} KB • Live on Cloudinary`,
+        message: 'Image uploaded to Cloudinary successfully.',
+      };
     }
-    fs.writeFileSync(targetPath, finalBuffer);
-    localSaved = true;
-  } catch (err) {
-    console.warn('[Media Storage] Local write skipped:', err);
+  } catch (cloudErr) {
+    console.error('[BlogMedia] Direct Cloudinary upload failed:', cloudErr);
   }
 
-  if (token) {
+  // 3. Only allow local public/ write when running on a writable local dev filesystem (never return broken 404 URLs on Vercel)
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  if (!isServerless) {
     try {
-      const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${repoFilePath}`;
-
-      let existingSha: string | undefined;
-      const getRes = await fetch(`${apiUrl}?ref=${GITHUB_BRANCH}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'OfficeBazzar-Admin-Panel',
-        },
-      });
-
-      if (getRes.ok) {
-        const fileInfo = await getRes.json();
-        existingSha = fileInfo.sha;
+      const blogDir = path.join(process.cwd(), 'public', 'images', 'blog');
+      if (!fs.existsSync(blogDir)) {
+        fs.mkdirSync(blogDir, { recursive: true });
       }
-
-      await fetch(apiUrl, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'OfficeBazzar-Admin-Panel',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: `feat(media): upload "${cleanName}"`,
-          content: finalBuffer.toString('base64'),
-          branch: GITHUB_BRANCH,
-          sha: existingSha,
-        }),
-      });
-    } catch (e) {
-      console.warn('[Media Storage] GitHub sync notice:', e);
+      const targetPath = path.join(blogDir, cleanName);
+      fs.writeFileSync(targetPath, finalBuffer);
+      const sizeKb = Math.max(1, Math.round(finalBuffer.length / 1024));
+      return {
+        success: true,
+        url: `/images/blog/${cleanName}`,
+        name: cleanName,
+        size: `${sizeKb} KB`,
+        isTransparent: false,
+        isCloudinary: false,
+        badgeText: `Optimized WebP • ${sizeKb} KB • Local Dev`,
+        message: 'Image saved to local development storage.',
+      };
+    } catch (err) {
+      console.warn('[BlogMedia] Local disk write failed:', err);
     }
   }
 
   return {
-    success: true,
-    url: publicUrl,
-    name: cleanName,
-    size: `${Math.round(finalBuffer.length / 1024)} KB`,
-    isTransparent: true,
+    success: false,
+    url: '',
     isCloudinary: false,
-    badgeText: `Transparent WebP • ${Math.round(finalBuffer.length / 1024)} KB • Local Cache`,
-    message: localSaved
-      ? 'Media saved to local storage'
-      : 'Media processed successfully',
+    message:
+      'Cloudinary upload failed. Please check CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET environment variables and retry.',
   };
 }

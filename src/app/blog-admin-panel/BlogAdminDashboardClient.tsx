@@ -265,6 +265,10 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [mediaPickerTarget, setMediaPickerTarget] = useState<'featured' | 'content'>('featured');
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [mediaUploadFeedback, setMediaUploadFeedback] = useState<{
+    type: 'info' | 'success' | 'error';
+    message: string;
+  } | null>(null);
 
   // Editor form state (Featured image is empty by default; manual selection only)
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
@@ -704,8 +708,23 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
     syncVisualToState();
   };
 
-  // Smart paste handler: converts rich HTML, Markdown, structured text, or bare URLs into clean semantic HTML
+  // Smart paste handler: uploads clipboard images to Cloudinary OR converts rich HTML/Markdown/URLs into clean semantic HTML
   const handleVisualPaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const items = e.clipboardData?.items;
+    if (items && items.length > 0) {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item && item.type && item.type.startsWith('image/')) {
+          const pastedFile = item.getAsFile();
+          if (pastedFile) {
+            e.preventDefault();
+            void uploadBlogImageFile(pastedFile, 'editor');
+            return;
+          }
+        }
+      }
+    }
+
     e.preventDefault();
     const htmlData = e.clipboardData.getData('text/html');
     const plainData = e.clipboardData.getData('text/plain');
@@ -974,36 +993,152 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
     }
   };
 
-  // Upload Media handler
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploadingMedia(true);
-    const body = new FormData();
-    body.append('file', file);
+  // Client-side HTML5 canvas compression: max 1200px width, WebP ~0.85 quality (<350KB target)
+  const compressBlogImageFile = async (file: File): Promise<File> => {
+    if (typeof window === 'undefined' || !file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      return file;
+    }
 
     try {
+      const objectUrl = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new window.Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = objectUrl;
+      });
+      URL.revokeObjectURL(objectUrl);
+
+      const maxWidth = 1200;
+      const scale = img.naturalWidth > maxWidth ? maxWidth / img.naturalWidth : 1;
+      const targetWidth = Math.max(1, Math.round(img.naturalWidth * scale));
+      const targetHeight = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = targetWidth;
+      canvas.height = targetHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+      const targetMaxBytes = 350 * 1024;
+      const qualities = [0.85, 0.74, 0.62, 0.5];
+      let bestBlob: Blob | null = null;
+
+      for (const q of qualities) {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), 'image/webp', q)
+        );
+        if (blob) {
+          bestBlob = blob;
+          if (blob.size <= targetMaxBytes) break;
+        }
+      }
+
+      if (!bestBlob) return file;
+      const baseName = (file.name || `pasted-image-${Date.now()}`).replace(/\.[^/.]+$/, '');
+      return new File([bestBlob], `${baseName}.webp`, { type: 'image/webp' });
+    } catch {
+      return file;
+    }
+  };
+
+  // Unified Blog Image Upload handler (supports file pick, drag-and-drop, and Ctrl+V clipboard paste)
+  const uploadBlogImageFile = async (
+    rawFile: File,
+    target: 'featured' | 'editor' | 'library'
+  ) => {
+    setUploadingMedia(true);
+    setMediaUploadFeedback({
+      type: 'info',
+      message: 'Compressing to WebP & uploading to Cloudinary...',
+    });
+
+    try {
+      const compressedFile = await compressBlogImageFile(rawFile);
+      const body = new FormData();
+      body.append('file', compressedFile);
+
       const res = await fetch('/api/blog-admin/media', {
         method: 'POST',
         body,
       });
-      if (res.ok) {
-        const data = await res.json();
-        await loadMedia();
-        if (mediaPickerOpen) {
-          if (mediaPickerTarget === 'featured') {
-            setFormData((prev) => ({ ...prev, featuredImage: data.url }));
-          } else {
-            insertImageInEditor(data.url, file.name);
-          }
-          setMediaPickerOpen(false);
-        }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.url) {
+        const errMsg = data?.error || data?.message || `Upload failed (HTTP ${res.status}).`;
+        setMediaUploadFeedback({ type: 'error', message: errMsg });
+        return;
+      }
+
+      const altText =
+        formData.title?.trim() ||
+        rawFile.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() ||
+        'Blog image';
+
+      if (target === 'featured') {
+        setFormData((prev) => ({
+          ...prev,
+          featuredImage: data.url,
+          imageAlt: prev.imageAlt || altText,
+        }));
+      } else if (target === 'editor') {
+        insertImageInEditor(data.url, altText);
+      }
+
+      setMediaUploadFeedback({
+        type: 'success',
+        message: data.badgeText || `Uploaded to Cloudinary (${data.size || 'WebP'}).`,
+      });
+      await loadMedia();
+      if (mediaPickerOpen) {
+        setMediaPickerOpen(false);
       }
     } catch (err) {
       console.error('Upload error:', err);
+      setMediaUploadFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Network error while uploading image.',
+      });
     } finally {
       setUploadingMedia(false);
+    }
+  };
+
+  const handleFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+    explicitTarget?: 'featured' | 'editor' | 'library'
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const resolvedTarget =
+      explicitTarget ||
+      (mediaPickerOpen ? (mediaPickerTarget === 'featured' ? 'featured' : 'editor') : 'library');
+    await uploadBlogImageFile(file, resolvedTarget);
+  };
+
+  const handleFeaturedImagePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item && item.type && item.type.startsWith('image/')) {
+        const pastedFile = item.getAsFile();
+        if (pastedFile) {
+          e.preventDefault();
+          void uploadBlogImageFile(pastedFile, 'featured');
+          return;
+        }
+      }
+    }
+  };
+
+  const handleFeaturedImageDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const droppedFile = e.dataTransfer?.files?.[0];
+    if (droppedFile && droppedFile.type.startsWith('image/')) {
+      void uploadBlogImageFile(droppedFile, 'featured');
     }
   };
 
@@ -2429,11 +2564,36 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                     </div>
                   </div>
 
-                  {/* Featured Image Box (Manual Only: Optional, with Remove button & empty state) */}
-                  <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-3">
-                    <h3 className="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">
-                      Featured Image
-                    </h3>
+                  {/* Featured Image Box (Supports Direct Upload, Drag-and-Drop, Ctrl+V Paste, and Media Library) */}
+                  <div
+                    tabIndex={0}
+                    onPaste={handleFeaturedImagePaste}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={handleFeaturedImageDrop}
+                    className="bg-white p-5 rounded-2xl border border-slate-200 focus:border-[#004b87] focus:ring-2 focus:ring-[#004b87]/15 outline-none shadow-2xs space-y-3"
+                  >
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Featured Image
+                      </h3>
+                      <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                        Ctrl+V Paste Supported
+                      </span>
+                    </div>
+
+                    {mediaUploadFeedback && (
+                      <div
+                        className={`px-3 py-2 rounded-xl text-[11px] font-semibold border ${
+                          mediaUploadFeedback.type === 'error'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : mediaUploadFeedback.type === 'success'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-blue-50 text-[#004b87] border-blue-200'
+                        }`}
+                      >
+                        {mediaUploadFeedback.message}
+                      </div>
+                    )}
 
                     {formData.featuredImage ? (
                       <div className="space-y-3">
@@ -2450,21 +2610,31 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                             <span className="w-2 h-2 rounded-full bg-[#F97316] animate-pulse" />
                             <span>
                               {formData.featuredImage.includes('cloudinary.com')
-                                ? 'Transparent WebP • Live on Cloudinary'
-                                : 'Transparent WebP • <=180KB Optimized'}
+                                ? 'Optimized WebP • Live on Cloudinary'
+                                : 'Optimized WebP • Verified Image'}
                             </span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
+                          <label className="flex-1 py-1.5 px-3 rounded-lg bg-[#004b87] hover:bg-[#0a355c] text-white text-xs font-semibold text-center cursor-pointer">
+                            <span>{uploadingMedia ? 'Uploading...' : 'Upload New'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingMedia}
+                              onChange={(e) => void handleFileUpload(e, 'featured')}
+                              className="hidden"
+                            />
+                          </label>
                           <button
                             type="button"
                             onClick={() => {
                               setMediaPickerTarget('featured');
                               setMediaPickerOpen(true);
                             }}
-                            className="flex-1 py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
+                            className="py-1.5 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold cursor-pointer"
                           >
-                            Replace Image
+                            Library
                           </button>
                           <button
                             type="button"
@@ -2500,20 +2670,34 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         </div>
                       </div>
                     ) : (
-                      <div className="border-2 border-dashed border-slate-200 rounded-xl p-5 text-center space-y-2">
+                      <div className="border-2 border-dashed border-slate-200 hover:border-[#004b87]/40 rounded-xl p-5 text-center space-y-2 transition-colors">
                         <ImageIcon className="w-8 h-8 text-slate-300 mx-auto" />
-                        <p className="text-xs text-slate-500 font-medium">No image selected</p>
-                        <p className="text-[11px] text-slate-400">Featured image is optional.</p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMediaPickerTarget('featured');
-                            setMediaPickerOpen(true);
-                          }}
-                          className="mt-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
-                        >
-                          Select from Media Library
-                        </button>
+                        <p className="text-xs text-slate-600 font-semibold">
+                          {uploadingMedia ? 'Compressing & uploading to Cloudinary...' : 'Upload, drag & drop, or press Ctrl+V to paste image'}
+                        </p>
+                        <p className="text-[11px] text-slate-400">Auto-compressed to &lt;350 KB WebP on Cloudinary.</p>
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                          <label className="px-3 py-1.5 bg-[#004b87] hover:bg-[#0a355c] text-white text-xs font-semibold rounded-lg cursor-pointer">
+                            <span>{uploadingMedia ? 'Uploading...' : 'Upload Image'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              disabled={uploadingMedia}
+                              onChange={(e) => void handleFileUpload(e, 'featured')}
+                              className="hidden"
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMediaPickerTarget('featured');
+                              setMediaPickerOpen(true);
+                            }}
+                            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg cursor-pointer"
+                          >
+                            Media Library
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
