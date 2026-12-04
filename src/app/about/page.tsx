@@ -132,17 +132,17 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* Right Column: Office Bazzar Corporate Headquarters Image */}
+          {/* Right Column: Office Bazzar Corporate Building & Storefront Image */}
           <div className="lg:col-span-6 relative flex items-center justify-center">
-            <div className="relative w-full max-w-[500px] aspect-square rounded-2xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-100">
+            <div className="relative w-full max-w-[440px] aspect-[3/4] rounded-2xl overflow-hidden border border-slate-200/90 shadow-md bg-slate-100">
               <Image
-                src="/images/officebazzar-building.webp?v=20261112_v1"
-                alt="Office Bazzar corporate headquarters building featuring glass facade and Officebazzar.com signage"
+                src="/images/officebazzar-building.webp?v=20261204"
+                alt="Office Bazzar corporate building and storefront"
                 fill
-                priority
+                loading="lazy"
                 quality={85}
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 500px, 500px"
-                className="object-cover object-center"
+                sizes="(max-width: 768px) 100vw, 45vw"
+                className="object-cover object-center rounded-2xl"
               />
             </div>
           </div>

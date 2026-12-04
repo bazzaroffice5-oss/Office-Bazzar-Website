@@ -1,12 +1,13 @@
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, Building2, Factory, Truck, CreditCard } from 'lucide-react';
 
 export default function AboutSummarySection() {
   return (
-    <section className="w-full py-16 sm:py-20 bg-slate-50/70 border-b border-slate-100">
+    <section className="w-full py-8 sm:py-12 lg:py-16 bg-slate-50/70 border-b border-slate-100">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
           {/* Left Text Column */}
           <div className="lg:col-span-6 space-y-5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[#16a34a] text-xs font-medium">
@@ -66,8 +67,20 @@ export default function AboutSummarySection() {
             </div>
           </div>
 
-          {/* Right Image Column: Reserved for future image */}
-          <div className="lg:col-span-6 relative flex items-center justify-center empty:hidden lg:empty:flex" />
+          {/* Right Image Column: Office Bazzar Corporate Building & Storefront */}
+          <div className="lg:col-span-6 relative flex items-center justify-center">
+            <div className="relative w-full max-w-[420px] aspect-[3/4] rounded-2xl overflow-hidden border border-slate-200/90 shadow-md bg-slate-100">
+              <Image
+                src="/images/officebazzar-building.webp?v=20261204"
+                alt="Office Bazzar corporate building and storefront"
+                fill
+                loading="lazy"
+                quality={85}
+                sizes="(max-width: 768px) 100vw, 45vw"
+                className="object-cover object-center rounded-2xl"
+              />
+            </div>
+          </div>
         </div>
       </div>
     </section>
