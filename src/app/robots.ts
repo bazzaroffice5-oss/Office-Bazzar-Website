@@ -2,6 +2,13 @@ import { MetadataRoute } from 'next';
 import { SITE_CONFIG } from '@/lib/seo/config';
 
 const PRIVATE_DISALLOW = [
+  '/search',
+  '/search/',
+  '/*?srchval=',
+  '/*?city=',
+  '/*?query=',
+  '/blog-admin',
+  '/blog-admin/',
   '/blog-admin-panel',
   '/blog-admin-panel/',
   '/product-admin-panel',

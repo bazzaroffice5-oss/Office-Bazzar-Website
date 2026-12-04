@@ -60,6 +60,7 @@ export default function WindowPagination({
       {hasPrevious ? (
         <a
           href={prevUrl}
+          rel="prev"
           onClick={(e) => handlePageClick(e, validCurrentPage - 1)}
           aria-label="Go to previous page"
           className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2 rounded-xl border border-[#E2EBE3] text-xs font-semibold text-[#526174] bg-white hover:bg-[#EDF5EF] transition-colors cursor-pointer select-none"
@@ -139,6 +140,7 @@ export default function WindowPagination({
       {hasNext ? (
         <a
           href={nextUrl}
+          rel="next"
           onClick={(e) => handlePageClick(e, validCurrentPage + 1)}
           aria-label="Go to next page"
           className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2 rounded-xl border border-[#E2EBE3] text-xs font-semibold text-[#526174] bg-white hover:bg-[#EDF5EF] transition-colors cursor-pointer select-none"

@@ -4,7 +4,7 @@ import { recordPageView, formatToIST } from '@/lib/analytics/store';
 
 export const dynamic = 'force-dynamic';
 
-const BOT_REGEX = /bot|crawler|spider|crawling|googlebot|bingbot|yandex|slurp|duckduckbot|baiduspider|headlesschrome|lighthouse|inspect|curl|wget/i;
+const BOT_REGEX = /bot|crawler|spider|crawling|googlebot|bingbot|yandex|slurp|duckduckbot|baiduspider|headlesschrome|lighthouse|inspect|curl|wget|semrush|ahrefs|mj12bot|dotbot|screaming|seobility|siteaudit|pagespeed|gtmetrix|pingdom|uptimerobot|applebot|petalbot|bytespider|gptbot|claudebot|perplexitybot/i;
 
 function getClientIp(req: NextRequest): string {
   const forwarded = req.headers.get('x-forwarded-for');

@@ -12,7 +12,7 @@ function placeholderSvgResponse() {
     status: 200,
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+      'Cache-Control': 'public, s-maxage=86400, max-age=3600, stale-while-revalidate=604800',
     },
   });
 }
@@ -44,7 +44,7 @@ export async function GET(
       headers: {
         'Content-Type': image.mimeType,
         'Content-Length': image.buffer.length.toString(),
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        'Cache-Control': 'public, s-maxage=31536000, max-age=31536000, immutable',
         ETag: etag,
       },
     });

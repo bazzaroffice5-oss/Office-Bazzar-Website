@@ -75,10 +75,10 @@ export default function ProductCard({
   const initialImage = resolveProductImageUrl(rawImage);
   const [imgSrc, setImgSrc] = useState<string>(initialImage);
 
-  // Synchronize state if product props update dynamically
+  // Synchronize state strictly when product identity or image prop changes
   React.useEffect(() => {
     setImgSrc(resolveProductImageUrl(rawImage));
-  }, [rawImage]);
+  }, [product.id, product.sku, rawImage]);
 
   const brandDisplayName = product.brandName || 'OfficeBazzar';
 

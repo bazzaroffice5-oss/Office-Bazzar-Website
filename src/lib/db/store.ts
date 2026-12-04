@@ -182,7 +182,7 @@ async function syncCustomProducts(force = false) {
   const disk = loadCustomProductsFromDisk();
   let durable: any[] = [];
   try {
-    durable = await loadDurableCustomProducts(true);
+    durable = await loadDurableCustomProducts(force);
   } catch {
     durable = [];
   }
@@ -195,7 +195,9 @@ async function syncCustomProducts(force = false) {
       continue;
     }
     const idx = storeState.productsList.findIndex(
-      (p) => p.id === dp.id || p.sku.toUpperCase() === (dp.sku || '').toUpperCase()
+      (p) =>
+        (Boolean(dp.id) && p.id === dp.id) ||
+        (Boolean(dp.sku) && p.sku.toUpperCase() === dp.sku.toUpperCase())
     );
     if (idx !== -1) {
       // Preserve live Zoho CRM Note data (including images & edits) so stale disk/tmp data never overwrites it
@@ -231,7 +233,7 @@ async function syncCustomProducts(force = false) {
         } as Product;
 
         const exIdx = storeState.productsList.findIndex(
-          (p) => p.id === resolved.id || p.sku.toUpperCase() === sUpper
+          (p) => (Boolean(resolved.id) && p.id === resolved.id) || p.sku.toUpperCase() === sUpper
         );
         if (exIdx !== -1) {
           const existingImgs = storeState.productsList[exIdx].images || [];

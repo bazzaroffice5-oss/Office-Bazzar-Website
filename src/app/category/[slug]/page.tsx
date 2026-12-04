@@ -58,8 +58,20 @@ export async function generateMetadata({
     metaDescription = `Page ${parsedPage} — ${metaDescription}`;
   }
 
-  // Always canonicalize ?sub= filter views to the primary category URL present in sitemap.xml
-  const canonicalUrl = getCanonicalUrl(`/category/${category.slug}`);
+  // Self-referencing canonical aligned with sitemap URLs (/category/[slug] and /category/[slug]?sub=...)
+  const canonicalParams = new URLSearchParams();
+  if (activeSub) {
+    canonicalParams.set('sub', activeSub.slug);
+  } else if (isViewAll) {
+    canonicalParams.set('view', 'all');
+  }
+  if (isPaginated) {
+    canonicalParams.set('page', String(parsedPage));
+  }
+  const canonicalQs = canonicalParams.toString();
+  const canonicalUrl = getCanonicalUrl(
+    canonicalQs ? `/category/${category.slug}?${canonicalQs}` : `/category/${category.slug}`
+  );
 
   return {
     title: metaTitle,

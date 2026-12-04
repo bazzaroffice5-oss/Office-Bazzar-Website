@@ -128,11 +128,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: '/(blog|products|categories)',
+        source: '/(blog|products|categories|shop)',
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, s-maxage=60, stale-while-revalidate=3600',
+            value: 'public, s-maxage=600, stale-while-revalidate=86400',
           },
         ],
       },
@@ -141,7 +141,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, s-maxage=60, stale-while-revalidate=3600',
+            value: 'public, s-maxage=300, stale-while-revalidate=3600',
           },
         ],
       },
@@ -150,7 +150,34 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, s-maxage=120, stale-while-revalidate=3600',
+            value: 'public, s-maxage=900, stale-while-revalidate=86400',
+          },
+        ],
+      },
+      {
+        source: '/product/:slug*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=1800, stale-while-revalidate=86400',
+          },
+        ],
+      },
+      {
+        source: '/(sitemap.xml|robots.txt)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=3600, stale-while-revalidate=86400',
+          },
+        ],
+      },
+      {
+        source: '/api/products/images/:filename*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=86400, max-age=86400, stale-while-revalidate=604800',
           },
         ],
       },
@@ -159,7 +186,25 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, s-maxage=60, stale-while-revalidate=3600',
+            value: 'public, s-maxage=300, stale-while-revalidate=3600',
+          },
+        ],
+      },
+      {
+        source: '/(cart|checkout|account|login|register|admin|product-admin-panel|blog-admin-panel|analytics-admin-panel)',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      },
+      {
+        source: '/(cart|checkout|account|admin|product-admin-panel|blog-admin-panel|analytics-admin-panel)/:path*',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
           },
         ],
       },

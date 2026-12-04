@@ -79390,7 +79390,8 @@ export const SKU_SUBCATEGORY_OVERRIDES: Record<
   'OB-HOU-3602': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3637': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
   'OB-HOU-3638': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
-  'OB-HOU-3639': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' }
+  'OB-HOU-3639': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
+  'OB-PAC-2008': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Maintenance' }
 };
 
 export const INITIAL_PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => {

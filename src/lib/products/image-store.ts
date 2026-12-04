@@ -470,13 +470,26 @@ export async function getProductImage(
     // continue
   }
 
-  // Layer 2: Local static assets directory
+  // Layer 2: Local static assets directory (exact filename first, then exact-SKU extension fallback for legacy .png/.jpg URLs)
   try {
-    const staticFile = path.join(process.cwd(), 'public', 'assets', 'products', 'catalog_2026', cleanFilename);
+    const staticDir = path.join(process.cwd(), 'public', 'assets', 'products', 'catalog_2026');
+    const staticFile = path.join(staticDir, cleanFilename);
     if (fs.existsSync(staticFile)) {
       const buffer = fs.readFileSync(staticFile);
       const mimeType = getMimeType(cleanFilename, buffer);
       return { buffer, mimeType };
+    }
+    const exactSkuMatch = cleanFilename.toUpperCase().match(/^(OB-[A-Z0-9]+-\d+)(?:_[A-Z0-9-]+)?\.[A-Z0-9]+$/);
+    if (exactSkuMatch) {
+      const exactSku = exactSkuMatch[1];
+      for (const ext of ['.webp', '.jpg', '.jpeg', '.png']) {
+        const candidate = path.join(staticDir, `${exactSku}${ext}`);
+        if (fs.existsSync(candidate)) {
+          const buffer = fs.readFileSync(candidate);
+          const mimeType = getMimeType(`${exactSku}${ext}`, buffer);
+          return { buffer, mimeType };
+        }
+      }
     }
   } catch {
     // continue

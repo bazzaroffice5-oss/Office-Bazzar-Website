@@ -408,6 +408,45 @@ export default async function BlogDetailPage({
             </div>
           </section>
         )}
+
+        {/* Popular Supply Categories Internal Discovery Links */}
+        <section className="mt-10 pt-6 border-t border-slate-200">
+          <h2 className="text-sm font-bold text-slate-900 mb-3">
+            Explore Popular Corporate Supply Categories
+          </h2>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Link
+              href="/category/office-stationery"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#004b87] text-slate-700 hover:text-white font-medium transition-colors"
+            >
+              Office Stationery
+            </Link>
+            <Link
+              href="/category/housekeeping-hygiene"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#004b87] text-slate-700 hover:text-white font-medium transition-colors"
+            >
+              Housekeeping &amp; Hygiene
+            </Link>
+            <Link
+              href="/category/printers-technology"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#004b87] text-slate-700 hover:text-white font-medium transition-colors"
+            >
+              Printers &amp; Technology
+            </Link>
+            <Link
+              href="/category/packaging-supplies"
+              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#004b87] text-slate-700 hover:text-white font-medium transition-colors"
+            >
+              Packaging Supplies
+            </Link>
+            <Link
+              href="/products"
+              className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-[#16a34a] text-[#15803d] hover:text-white font-semibold transition-colors"
+            >
+              Browse All Products
+            </Link>
+          </div>
+        </section>
       </article>
     </main>
   );

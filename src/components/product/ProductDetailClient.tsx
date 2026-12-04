@@ -32,11 +32,11 @@ export default function ProductDetailClient({
   const productImages = resolveProductImages(product.images);
   const [activeImage, setActiveImage] = useState<string>(productImages[0]);
 
-  // Synchronize when product images prop updates dynamically
+  // Synchronize when product or images prop updates dynamically
   React.useEffect(() => {
     const nextImages = resolveProductImages(product.images);
     setActiveImage(nextImages[0]);
-  }, [product.images]);
+  }, [product.id, product.sku, product.images]);
 
   const inWishlist = isInWishlist(product.id);
   const cartItem = items.find((i) => i.product.id === product.id);
