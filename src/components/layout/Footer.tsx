@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Phone, Mail, MapPin, ArrowRight, Navigation, ExternalLink } from 'lucide-react';
@@ -36,8 +36,6 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Footer() {
-  const [shouldLoadMap, setShouldLoadMap] = useState(false);
-
   return (
     <footer id="footer" className="w-full bg-[#0a192f] text-slate-300 pt-8 sm:pt-10 pb-5 sm:pb-6 border-t border-slate-800">
       <h2 className="sr-only">Footer Navigation and Corporate Contact Information</h2>
@@ -235,31 +233,27 @@ export default function Footer() {
                   <span>Visit Our Location</span>
                 </h4>
 
-                {/* Interactive Google Map Embed - Click-to-Load for Fast Page Speed */}
-                <div
-                  className="relative w-full h-24 sm:h-28 rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 shadow-inner group"
-                >
-                  {shouldLoadMap ? (
-                    <iframe
-                      title="OfficeBazzar Central Logistics Hub Location Map"
-                      src={GOOGLE_MAPS_EMBED_URL}
-                      className="w-full h-full border-0 filter contrast-[1.05] opacity-90 group-hover:opacity-100 transition-opacity"
-                      loading="lazy"
-                      allowFullScreen
-                      referrerPolicy="no-referrer-when-downgrade"
-                      aria-label="Google Map showing OfficeBazzar Tower in Royapettah Chennai"
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShouldLoadMap(true)}
-                      className="w-full h-full flex flex-col items-center justify-center text-slate-400 p-2 text-center cursor-pointer hover:bg-slate-800/80 transition-colors"
-                    >
-                      <MapPin className="w-4 h-4 text-[#ea580c] mb-0.5" />
-                      <span className="text-[11px] font-medium text-slate-300">Officebazzar Tower, Royapettah</span>
-                      <span className="text-[10px] text-slate-500">Click to load interactive map</span>
-                    </button>
-                  )}
+                {/* Direct Google Map Card with Top-Left Maps Badge & Native Lazy Loading */}
+                <div className="relative w-full h-24 sm:h-28 rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 shadow-inner group">
+                  <iframe
+                    title="OfficeBazzar Central Logistics Hub Location Map"
+                    src={GOOGLE_MAPS_EMBED_URL}
+                    className="w-full h-full border-0 filter contrast-[1.05] opacity-95 group-hover:opacity-100 transition-opacity"
+                    loading="lazy"
+                    allowFullScreen
+                    referrerPolicy="no-referrer-when-downgrade"
+                    aria-label="Google Map showing OfficeBazzar Tower in Royapettah Chennai"
+                  />
+                  <a
+                    href={GOOGLE_MAPS_VIEW_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open OfficeBazzar Tower in Google Maps"
+                    className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/95 hover:bg-white text-slate-800 text-[10px] font-semibold shadow-sm border border-slate-200/80 transition-colors"
+                  >
+                    <span>Maps</span>
+                    <ExternalLink className="w-2.5 h-2.5 text-slate-600" />
+                  </a>
                 </div>
 
                 {/* Get Directions Button - Edge-to-Edge Matching with Map */}
