@@ -4,6 +4,7 @@ import {
   createProductAdminSessionToken,
   PRODUCT_ADMIN_COOKIE_NAME,
 } from '@/lib/product-admin/auth';
+import { isValidSameSiteOrigin } from '@/lib/auth/service';
 
 const rateLimitMap = new Map<string, { attempts: number; resetAt: number }>();
 const MAX_FAILED_ATTEMPTS = 5;
@@ -52,6 +53,13 @@ function clearRateLimit(ip: string) {
 
 export async function POST(request: NextRequest) {
   try {
+    if (!isValidSameSiteOrigin(request)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Invalid request origin.' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     const ip = getClientIp(request);
     const rateLimit = checkRateLimit(ip);
 

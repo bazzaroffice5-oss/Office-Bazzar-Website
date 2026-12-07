@@ -6,6 +6,8 @@ import {
 } from '@/lib/notifications/service';
 import { createBulkRFQ } from '@/lib/db/store';
 import { syncContactEnquiryToZoho } from '@/lib/zoho/crm';
+import { isValidSameSiteOrigin } from '@/lib/auth/service';
+import { checkDistributedRateLimit } from '@/lib/distributed/coordinator';
 
 // In-memory sliding window rate limiter for Contact Us submissions
 const contactRateMap = new Map<string, number[]>();
@@ -37,11 +39,20 @@ function sanitizeHeader(val?: unknown): string {
 
 export async function POST(req: Request) {
   try {
-    // 1. Rate limiting by IP
+    // 0. Require valid same-site Origin/Referer
+    if (!isValidSameSiteOrigin(req)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Invalid request origin.' },
+        { status: 403 }
+      );
+    }
+
+    // 1. Rate limiting by IP (local + distributed)
     const forwardedHeader = req.headers.get('x-forwarded-for');
     const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '127.0.0.1';
 
-    if (!checkContactRateLimit(clientIp)) {
+    const distIpRate = await checkDistributedRateLimit(`contact:ip:${clientIp}`, MAX_CONTACT_PER_WINDOW, 900);
+    if (!distIpRate.allowed || !checkContactRateLimit(clientIp)) {
       return NextResponse.json(
         {
           error:
@@ -87,6 +98,15 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: 'A valid email address is required (e.g. name@company.com).' },
         { status: 400 }
+      );
+    }
+
+    // Per-email rate limit (max 3 contact inquiries per email per hour)
+    const emailRate = await checkDistributedRateLimit(`contact:email:${cleanEmail}`, 3, 3600);
+    if (!emailRate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many messages submitted for this email address. Please wait before submitting again.' },
+        { status: 429 }
       );
     }
 

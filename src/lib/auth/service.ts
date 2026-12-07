@@ -12,19 +12,209 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { sendZohoEmail } from '@/lib/zoho/email';
+import { checkDistributedRateLimit } from '@/lib/distributed/coordinator';
 
 const SESSION_COOKIE_NAME = 'ob_session';
 const OTP_TICKET_COOKIE_NAME = 'ob_auth_ticket';
 const SESSION_EXPIRY_SECONDS = 30 * 24 * 60 * 60; // 30 Days
 const OTP_EXPIRY_SECONDS = 10 * 60; // 10 Minutes
-const OTP_COOLDOWN_SECONDS = 60; // 60 Seconds rate limit
+const OTP_COOLDOWN_SECONDS = 60; // 60 Seconds resend cooldown
+const OTP_MAX_PER_EMAIL_HOUR = 3;
+const OTP_MAX_PER_EMAIL_DAY = 5;
+const OTP_MAX_PER_IP_HOUR = 5;
+const OTP_MAX_PER_IP_DAY = 10;
+const OTP_MAX_VERIFY_ATTEMPTS = 5;
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCKOUT_SECONDS = 15 * 60; // 15 Minutes
+
+let fallbackProcessAuthSecret: string | null = null;
+
+// In-memory safety nets (supplementing distributed KV rate limiting)
+const localOtpBucketMap = new Map<string, { count: number; resetAt: number }>();
+const otpFailedAttemptsMap = new Map<string, { attempts: number; expiresAt: number }>();
+const consumedOtpTicketsMap = new Map<string, number>();
+const loginFailureMap = new Map<string, { attempts: number; resetAt: number }>();
 
 function getAuthSecret(): string {
+  const explicit =
+    process.env.AUTH_SECRET_KEY?.trim() ||
+    process.env.ADMIN_SECRET_KEY?.trim();
+  if (explicit) return explicit;
+
+  // Derive deterministic server-only secret from private backend env secrets (never hardcoded in repo)
+  const privateMaterial = [
+    process.env.CLOUDINARY_API_SECRET || '',
+    process.env.ZOHO_CLIENT_SECRET || '',
+    process.env.KV_REST_API_TOKEN || '',
+    process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  ]
+    .filter(Boolean)
+    .join('|');
+
+  if (privateMaterial) {
+    return crypto
+      .createHmac('sha256', privateMaterial)
+      .update('officebazzar_auth_secret_v2')
+      .digest('hex');
+  }
+
+  if (!fallbackProcessAuthSecret) {
+    fallbackProcessAuthSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return fallbackProcessAuthSecret;
+}
+
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function getClientIp(request: NextRequest | Request): string {
+  const forwarded = request.headers.get('x-forwarded-for');
+  if (forwarded) {
+    return forwarded.split(',')[0].trim();
+  }
+  return request.headers.get('x-real-ip')?.trim() || '127.0.0.1';
+}
+
+export function isValidEmailAddress(email?: unknown): email is string {
+  if (typeof email !== 'string') return false;
+  const trimmed = email.trim();
+  if (!trimmed || trimmed.length > 100) return false;
+  if (/[\r\n\0<>]/.test(trimmed)) return false;
+  return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmed);
+}
+
+export function getAdminAllowedEmails(): string[] {
   return (
-    process.env.AUTH_SECRET_KEY ||
-    process.env.ADMIN_SECRET_KEY ||
-    'officebazzar-auth-secret-key-production-2026'
-  );
+    process.env.ADMIN_ALLOWED_EMAILS ||
+    'sales4@officebazzar.com,marketing@officebazzar.com'
+  )
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isAdminEmailAddress(email: string): boolean {
+  const clean = email.trim().toLowerCase();
+  return getAdminAllowedEmails().includes(clean);
+}
+
+/**
+ * Strict Origin / Referer check for mutating auth & email endpoints.
+ * Requires Origin (or Referer) matching officebazzar.com / request host (or localhost in dev).
+ */
+export function isValidSameSiteOrigin(request: NextRequest | Request): boolean {
+  const origin = request.headers.get('origin');
+  const referer = request.headers.get('referer');
+  const host = (request.headers.get('host') || '').split(':')[0].toLowerCase();
+  const isProd = process.env.NODE_ENV === 'production';
+
+  const sourceHeader = origin || referer;
+  if (!sourceHeader) {
+    // Reject requests with no Origin/Referer in production (blocks curl/bot scripts)
+    return !isProd;
+  }
+
+  try {
+    const parsed = new URL(sourceHeader);
+    const hostname = parsed.hostname.toLowerCase();
+
+    if (hostname === 'officebazzar.com' || hostname.endsWith('.officebazzar.com')) {
+      return true;
+    }
+    if (host && hostname === host) {
+      return true;
+    }
+    if (!isProd && (hostname === 'localhost' || hostname === '127.0.0.1')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function checkLocalRateBucket(
+  key: string,
+  limit: number,
+  windowSec: number
+): { allowed: boolean; resetSec: number } {
+  const now = Date.now();
+  const existing = localOtpBucketMap.get(key);
+  if (!existing || now > existing.resetAt) {
+    localOtpBucketMap.set(key, { count: 1, resetAt: now + windowSec * 1000 });
+    return { allowed: true, resetSec: windowSec };
+  }
+  if (existing.count >= limit) {
+    return {
+      allowed: false,
+      resetSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+    };
+  }
+  existing.count += 1;
+  return {
+    allowed: true,
+    resetSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+  };
+}
+
+async function enforceDualRateLimit(
+  key: string,
+  limit: number,
+  windowSec: number
+): Promise<{ allowed: boolean; resetSec: number }> {
+  const local = checkLocalRateBucket(key, limit, windowSec);
+  if (!local.allowed) return local;
+
+  try {
+    const dist = await checkDistributedRateLimit(key, limit, windowSec);
+    if (!dist.allowed) {
+      return { allowed: false, resetSec: Math.max(1, dist.resetSec) };
+    }
+  } catch {
+    // Local bucket already enforced above
+  }
+
+  return local;
+}
+
+export async function checkLoginBruteForce(
+  key: string
+): Promise<{ allowed: boolean; retryAfterSec: number }> {
+  const now = Date.now();
+  const record = loginFailureMap.get(key);
+  if (record && now <= record.resetAt && record.attempts >= LOGIN_MAX_FAILURES) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((record.resetAt - now) / 1000)),
+    };
+  }
+  if (record && now > record.resetAt) {
+    loginFailureMap.delete(key);
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+export function recordLoginFailure(key: string): void {
+  const now = Date.now();
+  const record = loginFailureMap.get(key);
+  if (!record || now > record.resetAt) {
+    loginFailureMap.set(key, {
+      attempts: 1,
+      resetAt: now + LOGIN_LOCKOUT_SECONDS * 1000,
+    });
+  } else {
+    record.attempts += 1;
+  }
+}
+
+export function clearLoginFailures(key: string): void {
+  loginFailureMap.delete(key);
 }
 
 export interface SessionUser {
@@ -54,16 +244,126 @@ function signPayload(data: string, secret: string): string {
 }
 
 /**
- * Generate a cryptographically secure 6-digit numeric OTP and signed ticket
+ * Generate a cryptographically secure 6-digit numeric OTP and signed ticket.
+ * Enforces strict per-email + per-IP rate limits and resend cooldowns, and
+ * suppresses OTP dispatch for internal/admin emails to prevent employee inbox spam.
  */
 export async function createAndSendOtp(
   email: string,
-  name?: string
-): Promise<{ success: boolean; ticket: string; cooldown: number; error?: string }> {
+  name?: string,
+  clientIp?: string
+): Promise<{
+  success: boolean;
+  ticket: string;
+  cooldown: number;
+  error?: string;
+  rateLimited?: boolean;
+  retryAfterSec?: number;
+  suppressed?: boolean;
+}> {
   const cleanEmail = email.trim().toLowerCase();
+  const cleanIp = (clientIp || 'unknown').trim();
+  const emailKeyHash = crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 24);
+
+  // 1. Strict per-recipient-email 60-second resend cooldown
+  const cooldownCheck = await enforceDualRateLimit(
+    `otp:email:cooldown:${emailKeyHash}`,
+    1,
+    OTP_COOLDOWN_SECONDS
+  );
+  if (!cooldownCheck.allowed) {
+    return {
+      success: false,
+      ticket: '',
+      cooldown: cooldownCheck.resetSec,
+      rateLimited: true,
+      retryAfterSec: cooldownCheck.resetSec,
+      error: `Please wait ${cooldownCheck.resetSec} seconds before requesting another verification code.`,
+    };
+  }
+
+  // 2. Strict per-recipient-email hourly cap (max 3/hour)
+  const emailHourCheck = await enforceDualRateLimit(
+    `otp:email:hour:${emailKeyHash}`,
+    OTP_MAX_PER_EMAIL_HOUR,
+    3600
+  );
+  if (!emailHourCheck.allowed) {
+    return {
+      success: false,
+      ticket: '',
+      cooldown: emailHourCheck.resetSec,
+      rateLimited: true,
+      retryAfterSec: emailHourCheck.resetSec,
+      error: 'Too many verification code requests for this email. Please try again later.',
+    };
+  }
+
+  // 3. Strict per-recipient-email daily cap (max 5/24h)
+  const emailDayCheck = await enforceDualRateLimit(
+    `otp:email:day:${emailKeyHash}`,
+    OTP_MAX_PER_EMAIL_DAY,
+    86400
+  );
+  if (!emailDayCheck.allowed) {
+    return {
+      success: false,
+      ticket: '',
+      cooldown: emailDayCheck.resetSec,
+      rateLimited: true,
+      retryAfterSec: emailDayCheck.resetSec,
+      error: 'Daily verification code limit reached for this email. Please try again tomorrow.',
+    };
+  }
+
+  // 4. Strict per-IP hourly & daily caps
+  if (cleanIp && cleanIp !== 'unknown') {
+    const ipHourCheck = await enforceDualRateLimit(
+      `otp:ip:hour:${cleanIp}`,
+      OTP_MAX_PER_IP_HOUR,
+      3600
+    );
+    if (!ipHourCheck.allowed) {
+      return {
+        success: false,
+        ticket: '',
+        cooldown: ipHourCheck.resetSec,
+        rateLimited: true,
+        retryAfterSec: ipHourCheck.resetSec,
+        error: 'Too many verification requests from your network. Please try again later.',
+      };
+    }
+
+    const ipDayCheck = await enforceDualRateLimit(
+      `otp:ip:day:${cleanIp}`,
+      OTP_MAX_PER_IP_DAY,
+      86400
+    );
+    if (!ipDayCheck.allowed) {
+      return {
+        success: false,
+        ticket: '',
+        cooldown: ipDayCheck.resetSec,
+        rateLimited: true,
+        retryAfterSec: ipDayCheck.resetSec,
+        error: 'Daily verification request limit reached for your network. Please try again tomorrow.',
+      };
+    }
+  }
+
+  // 5. Never allow unauthenticated OTP spam to internal/admin emails (admins use password sign-in)
+  if (isAdminEmailAddress(cleanEmail)) {
+    return {
+      success: true,
+      ticket: '',
+      cooldown: OTP_COOLDOWN_SECONDS,
+      suppressed: true,
+    };
+  }
+
   const secret = getAuthSecret();
 
-  // 1. Generate 6-digit OTP
+  // 6. Generate 6-digit OTP
   const otp = crypto.randomInt(100000, 999999).toString();
   const salt = crypto.randomBytes(8).toString('hex');
   const otpHash = crypto
@@ -74,7 +374,7 @@ export async function createAndSendOtp(
   const now = Date.now();
   const payload: OtpTicketPayload = {
     email: cleanEmail,
-    name: name?.trim() || undefined,
+    name: name?.trim().slice(0, 80) || undefined,
     otpHash: `${otpHash}:${salt}`,
     expiresAt: now + OTP_EXPIRY_SECONDS * 1000,
     issuedAt: now,
@@ -85,9 +385,9 @@ export async function createAndSendOtp(
   const signature = signPayload(serialized, secret);
   const ticket = `${serialized}.${signature}`;
 
-  // 2. Dispatch OTP Email via Zoho Email API
+  // 7. Dispatch OTP Email via Zoho Email API
   try {
-    await sendOtpEmail(cleanEmail, otp, name);
+    await sendOtpEmail(cleanEmail, otp, payload.name);
   } catch (emailErr) {
     console.error('[AuthService] Failed to send OTP email:', emailErr);
   }
@@ -100,7 +400,8 @@ export async function createAndSendOtp(
 }
 
 /**
- * Verify a submitted OTP against a signed ticket
+ * Verify a submitted OTP against a signed ticket.
+ * Enforces server-side attempt lockout and single-use replay prevention.
  */
 export function verifyOtpTicket(
   ticketString: string,
@@ -108,6 +409,11 @@ export function verifyOtpTicket(
 ): { success: boolean; email?: string; name?: string; error?: string } {
   if (!ticketString || !submittedOtp) {
     return { success: false, error: 'OTP ticket and code are required.' };
+  }
+
+  const cleanOtp = submittedOtp.trim();
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    return { success: false, error: 'Please enter a valid 6-digit verification code.' };
   }
 
   const parts = ticketString.split('.');
@@ -126,6 +432,20 @@ export function verifyOtpTicket(
     return { success: false, error: 'Tampered or invalid verification ticket.' };
   }
 
+  const ticketFingerprint = crypto.createHash('sha256').update(ticketString).digest('hex');
+  const now = Date.now();
+
+  // Prune expired consumed tickets opportunistically
+  if (consumedOtpTicketsMap.size > 500) {
+    for (const [k, exp] of consumedOtpTicketsMap.entries()) {
+      if (now > exp) consumedOtpTicketsMap.delete(k);
+    }
+  }
+
+  if (consumedOtpTicketsMap.has(ticketFingerprint)) {
+    return { success: false, error: 'Verification code has already been used. Please request a new code.' };
+  }
+
   let payload: OtpTicketPayload;
   try {
     payload = JSON.parse(Buffer.from(serialized, 'base64url').toString('utf8'));
@@ -133,26 +453,36 @@ export function verifyOtpTicket(
     return { success: false, error: 'Malformed ticket payload.' };
   }
 
-  if (Date.now() > payload.expiresAt) {
+  if (now > payload.expiresAt) {
     return { success: false, error: 'Verification code has expired. Please request a new code.' };
   }
 
-  if (payload.attempts >= 3) {
+  const attemptRec = otpFailedAttemptsMap.get(ticketFingerprint);
+  if (attemptRec && now <= attemptRec.expiresAt && attemptRec.attempts >= OTP_MAX_VERIFY_ATTEMPTS) {
     return { success: false, error: 'Too many incorrect attempts. Please request a new code.' };
   }
 
   const [expectedHash, salt] = payload.otpHash.split(':');
   const computedHash = crypto
     .createHash('sha256')
-    .update(`${payload.email}:${submittedOtp.trim()}:${salt}:${secret}`)
+    .update(`${payload.email}:${cleanOtp}:${salt}:${secret}`)
     .digest('hex');
 
   if (
     expectedHash.length !== computedHash.length ||
     !crypto.timingSafeEqual(Buffer.from(expectedHash), Buffer.from(computedHash))
   ) {
+    const nextAttempts = (attemptRec && now <= attemptRec.expiresAt ? attemptRec.attempts : 0) + 1;
+    otpFailedAttemptsMap.set(ticketFingerprint, {
+      attempts: nextAttempts,
+      expiresAt: payload.expiresAt,
+    });
     return { success: false, error: 'Invalid verification code. Please check and try again.' };
   }
+
+  // Mark ticket as consumed (single-use replay protection)
+  consumedOtpTicketsMap.set(ticketFingerprint, payload.expiresAt);
+  otpFailedAttemptsMap.delete(ticketFingerprint);
 
   return {
     success: true,
@@ -165,7 +495,9 @@ export function verifyOtpTicket(
  * Send branded HTML email containing the OTP verification code via Zoho Email API
  */
 async function sendOtpEmail(email: string, otp: string, name?: string): Promise<void> {
-  const customerGreeting = name ? `Hello ${name},` : 'Hello,';
+  const safeName = name ? escapeHtml(name.replace(/[\r\n]/g, '').trim()) : '';
+  const customerGreeting = safeName ? `Hello ${safeName},` : 'Hello,';
+  const plainGreeting = name ? `Hello ${name.replace(/[\r\n]/g, '').trim()},` : 'Hello,';
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -194,10 +526,10 @@ async function sendOtpEmail(email: string, otp: string, name?: string): Promise<
 
   await sendZohoEmail({
     toEmail: email,
-    toName: name,
+    toName: name?.replace(/[\r\n]/g, '').trim(),
     subject: `Your Office Bazzar Verification Code: ${otp}`,
     html,
-    text: `${customerGreeting}\n\nYour Office Bazzar verification code is: ${otp}\nValid for 10 minutes.`,
+    text: `${plainGreeting}\n\nYour Office Bazzar verification code is: ${otp}\nValid for 10 minutes.`,
   });
 }
 
@@ -340,26 +672,18 @@ export function getSessionFromRequest(request: NextRequest): SessionUser | null 
 }
 
 /**
- * Verify administrative credentials against configured environment variables
+ * Verify administrative credentials against configured environment variables.
+ * Uses constant-time comparison and generic non-enumerating errors.
  */
 export function verifyAdminCredentials(
   email: string,
   password?: string
 ): { success: boolean; user?: SessionUser; error?: string } {
   const cleanEmail = email.trim().toLowerCase();
-  const adminEmails = (
-    process.env.ADMIN_ALLOWED_EMAILS ||
-    'sales4@officebazzar.com,marketing@officebazzar.com'
-  )
-    .split(',')
-    .map((e) => e.trim().toLowerCase());
+  const adminEmails = getAdminAllowedEmails();
 
-  if (!adminEmails.includes(cleanEmail)) {
-    return { success: false, error: 'Account does not have administrative privileges.' };
-  }
-
-  if (!password) {
-    return { success: false, error: 'Password is required for administrative access.' };
+  if (!adminEmails.includes(cleanEmail) || !password) {
+    return { success: false, error: 'Invalid credentials. Please verify your email and password.' };
   }
 
   let expectedPassword = process.env.ADMIN_PASSWORD;
@@ -370,11 +694,13 @@ export function verifyAdminCredentials(
   }
 
   if (!expectedPassword) {
-    return { success: false, error: 'Admin authentication is not configured.' };
+    return { success: false, error: 'Invalid credentials. Please verify your email and password.' };
   }
 
-  if (password !== expectedPassword) {
-    return { success: false, error: 'Invalid password. Please verify your credentials.' };
+  const inputDigest = crypto.createHash('sha256').update(password).digest();
+  const expectedDigest = crypto.createHash('sha256').update(expectedPassword).digest();
+  if (!crypto.timingSafeEqual(inputDigest, expectedDigest)) {
+    return { success: false, error: 'Invalid credentials. Please verify your email and password.' };
   }
 
   const name = cleanEmail === 'sales4@officebazzar.com' ? 'Sales Operations' : 'Marketing Lead';

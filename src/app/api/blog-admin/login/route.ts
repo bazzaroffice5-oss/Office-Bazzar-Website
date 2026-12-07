@@ -5,6 +5,7 @@ import {
   createSessionToken,
   ADMIN_COOKIE_NAME,
 } from '@/lib/blog-admin/auth';
+import { isValidSameSiteOrigin } from '@/lib/auth/service';
 
 // In-memory rate limiting map: IP -> { attempts: number; resetAt: number }
 const rateLimitMap = new Map<string, { attempts: number; resetAt: number }>();
@@ -54,6 +55,13 @@ function clearRateLimit(ip: string) {
 
 export async function POST(request: NextRequest) {
   try {
+    if (!isValidSameSiteOrigin(request)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Invalid request origin.' },
+        { status: 403, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     const ip = getClientIp(request);
     const rateLimit = checkRateLimit(ip);
 

@@ -59,6 +59,15 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    // Enforce authentication BEFORE any database/Zoho CRM lookup
+    const sessionUser = getSessionFromRequest(req);
+    if (!sessionUser) {
+      return NextResponse.json(
+        { error: 'Unauthorized. Please sign in to view this quotation document.' },
+        { status: 401 }
+      );
+    }
+
     const { id } = await context.params;
     const decodedId = decodeURIComponent(id);
     const { searchParams } = new URL(req.url);
@@ -73,13 +82,6 @@ export async function GET(
     }
 
     // Role-based customer isolation check
-    const sessionUser = getSessionFromRequest(req);
-    if (!sessionUser) {
-      return NextResponse.json(
-        { error: 'Unauthorized. Please sign in to view this quotation document.' },
-        { status: 401 }
-      );
-    }
     if (sessionUser.role === 'customer' && sessionUser.email.toLowerCase() !== quotation.email.toLowerCase()) {
       return NextResponse.json(
         { error: 'Forbidden. You do not have permission to view this quotation.' },

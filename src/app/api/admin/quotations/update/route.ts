@@ -18,6 +18,16 @@ const VALID_STATUSES: QuotationStatus[] = [
 
 export async function POST(req: NextRequest) {
   try {
+    // Enforce Admin authorization BEFORE any database/Zoho CRM lookup
+    const sessionUser = getSessionFromRequest(req);
+    if (!sessionUser || (sessionUser.role !== 'admin' && sessionUser.role !== 'staff')) {
+      return NextResponse.json(
+        { error: 'Unauthorized. Administrative session required to modify quotation.' },
+        { status: 401 }
+      );
+    }
+    const actor = `${sessionUser.name || 'Admin'} (${sessionUser.email})`;
+
     const body = await req.json();
     const {
       id,
@@ -55,16 +65,6 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Enforce Admin authorization on update endpoint
-    const sessionUser = getSessionFromRequest(req);
-    if (!sessionUser || (sessionUser.role !== 'admin' && sessionUser.role !== 'staff')) {
-      return NextResponse.json(
-        { error: 'Unauthorized. Administrative session required to modify quotation.' },
-        { status: 401 }
-      );
-    }
-    const actor = `${sessionUser.name || 'Admin'} (${sessionUser.email})`;
 
     // Determine effective editor action
     const effectiveAction: AdminQuotationUpdateInput['action'] =

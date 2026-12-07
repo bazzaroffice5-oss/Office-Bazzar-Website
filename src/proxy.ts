@@ -24,7 +24,7 @@ export async function proxy(request: NextRequest) {
 
   // 2. Cross-Instance Distributed Rate Limiting for Sensitive Endpoints
   if (pathname === '/api/auth/send-otp') {
-    const rate = await checkDistributedRateLimit(`otp-send:${ip}`, 6, 60);
+    const rate = await checkDistributedRateLimit(`otp-send:${ip}`, 3, 300);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: 'Too many verification code requests. Please wait before retrying.' },
@@ -34,10 +34,45 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname === '/api/auth/verify-otp') {
-    const rate = await checkDistributedRateLimit(`otp-verify:${ip}`, 12, 60);
+    const rate = await checkDistributedRateLimit(`otp-verify:${ip}`, 10, 300);
     if (!rate.allowed) {
       return NextResponse.json(
         { error: 'Too many verification attempts. Please wait before retrying.' },
+        { status: 429, headers: { 'Retry-After': String(rate.resetSec) } }
+      );
+    }
+  }
+
+  if (pathname === '/api/auth/login' && method === 'POST') {
+    const rate = await checkDistributedRateLimit(`auth-login:${ip}`, 10, 300);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many login requests. Please wait before retrying.' },
+        { status: 429, headers: { 'Retry-After': String(rate.resetSec) } }
+      );
+    }
+  }
+
+  if (pathname === '/api/auth/register' && method === 'POST') {
+    const rate = await checkDistributedRateLimit(`auth-register:${ip}`, 5, 300);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many registration requests. Please wait before retrying.' },
+        { status: 429, headers: { 'Retry-After': String(rate.resetSec) } }
+      );
+    }
+  }
+
+  if (
+    method === 'POST' &&
+    (pathname === '/api/blog-admin/login' ||
+      pathname === '/api/product-admin/login' ||
+      pathname === '/api/analytics-admin/login')
+  ) {
+    const rate = await checkDistributedRateLimit(`admin-login:${pathname}:${ip}`, 8, 300);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many login attempts. Please wait before retrying.' },
         { status: 429, headers: { 'Retry-After': String(rate.resetSec) } }
       );
     }
@@ -65,7 +100,7 @@ export async function proxy(request: NextRequest) {
 
   // 3. CSRF / Origin Header Verification on Mutating State Requests (Exempting Webhooks)
   if (
-    (method === 'POST' || method === 'PUT' || method === 'DELETE') &&
+    (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') &&
     pathname.startsWith('/api/') &&
     !pathname.startsWith('/api/webhooks/')
   ) {
@@ -81,8 +116,8 @@ export async function proxy(request: NextRequest) {
           originHostname === hostWithoutPort ||
           originHostname === 'officebazzar.com' ||
           originHostname.endsWith('.officebazzar.com') ||
-          originHostname === 'localhost' ||
-          originHostname === '127.0.0.1';
+          (process.env.NODE_ENV !== 'production' &&
+            (originHostname === 'localhost' || originHostname === '127.0.0.1'));
 
         if (!isAllowed) {
           return NextResponse.json(
@@ -91,7 +126,10 @@ export async function proxy(request: NextRequest) {
           );
         }
       } catch {
-        // Invalid origin format
+        return NextResponse.json(
+          { error: 'Forbidden: Invalid request origin.' },
+          { status: 403 }
+        );
       }
     }
   }

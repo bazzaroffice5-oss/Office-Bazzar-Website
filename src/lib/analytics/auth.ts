@@ -7,16 +7,37 @@ export const EXACT_ADMIN_PASSWORD = 'Officebazzar2026!';
 
 const DEFAULT_ADMIN_EMAIL = 'bazzaroffice5@gmail.com';
 const DEFAULT_SECONDARY_EMAIL = 'bazzaroffcie5@gmail.com';
-const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1000;
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 Days
 
-const DETERMINISTIC_SECRET = 'officebazzar_analytics_sec_2026_durable_secret_key_chennai';
+let fallbackAnalyticsSecret: string | null = null;
 
 function getSigningSecret(): string {
   const secret = process.env.ADMIN_SECRET_KEY || process.env.ANALYTICS_SESSION_SECRET;
   if (secret && secret.trim()) {
     return secret.trim();
   }
-  return DETERMINISTIC_SECRET;
+
+  // Derive deterministic server-only secret from private backend env secrets (never hardcoded in repo)
+  const privateMaterial = [
+    process.env.CLOUDINARY_API_SECRET || '',
+    process.env.ZOHO_CLIENT_SECRET || '',
+    process.env.KV_REST_API_TOKEN || '',
+    process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  ]
+    .filter(Boolean)
+    .join('|');
+
+  if (privateMaterial) {
+    return crypto
+      .createHmac('sha256', privateMaterial)
+      .update('officebazzar_analytics_session_secret_v2')
+      .digest('hex');
+  }
+
+  if (!fallbackAnalyticsSecret) {
+    fallbackAnalyticsSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return fallbackAnalyticsSecret;
 }
 
 function cleanEnvVal(val?: string): string {
@@ -42,9 +63,12 @@ export function verifyAnalyticsCredentials(
     cleanEmail = 'bazzaroffice5@gmail.com';
   }
 
-  // 1. Strict, case-sensitive password lock: EXACTLY 'Officebazzar2026!'
+  // 1. Strict, case-sensitive constant-time password check
   const inputPassword = password.trim();
-  if (inputPassword !== EXACT_ADMIN_PASSWORD) {
+  const expectedPassword = cleanEnvVal(process.env.ANALYTICS_ADMIN_PASSWORD) || EXACT_ADMIN_PASSWORD;
+  const inputDigest = crypto.createHash('sha256').update(inputPassword).digest();
+  const expectedDigest = crypto.createHash('sha256').update(expectedPassword).digest();
+  if (!crypto.timingSafeEqual(inputDigest, expectedDigest)) {
     return { success: false, error: 'Invalid administrator credentials. Access denied.' };
   }
 
@@ -80,7 +104,7 @@ export function verifyAnalyticsCredentials(
 }
 
 export function createAnalyticsSessionToken(email: string): string {
-  const expiresAt = Date.now() + ONE_YEAR_MS;
+  const expiresAt = Date.now() + SESSION_DURATION_MS;
   const payload = JSON.stringify({ u: cleanEnvVal(email).toLowerCase(), exp: expiresAt });
   const payloadB64 = Buffer.from(payload).toString('base64url');
   const signature = crypto.createHmac('sha256', getSigningSecret()).update(payloadB64).digest('base64url');

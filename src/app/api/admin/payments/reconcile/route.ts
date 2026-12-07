@@ -1,43 +1,53 @@
-import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { NextRequest, NextResponse } from 'next/server';
 import { reconcilePendingPayments } from '@/lib/payments/reconciliation';
+import { getSessionFromRequest } from '@/lib/auth/service';
+import { getProductAdminSession } from '@/lib/product-admin/auth';
 
-function isAuthorized(req: Request): boolean {
-  // 1. Check Vercel Cron header
-  if (req.headers.get('x-vercel-cron')) {
-    return true;
-  }
+function timingSafeMatch(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const h1 = crypto.createHash('sha256').update(a).digest();
+  const h2 = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(h1, h2);
+}
 
-  // 2. Check Admin Secret Key header or Bearer token
-  const adminSecret = process.env.ADMIN_SECRET_KEY || process.env.ADMIN_PASSWORD || '';
+async function isAuthorized(req: NextRequest): Promise<boolean> {
+  // 1. Verified Vercel Cron Bearer token (never trust spoofable x-vercel-cron header alone)
+  const cronSecret = process.env.CRON_SECRET?.trim();
   const authHeader = req.headers.get('authorization') || '';
-  const customHeader = req.headers.get('x-admin-secret') || '';
-
-  if (adminSecret) {
-    if (customHeader === adminSecret) return true;
-    if (authHeader.startsWith('Bearer ') && authHeader.slice(7) === adminSecret) return true;
-  }
-
-  // 3. Check query param secret
-  const url = new URL(req.url);
-  const querySecret = url.searchParams.get('secret');
-  if (adminSecret && querySecret === adminSecret) {
+  if (cronSecret && authHeader.startsWith('Bearer ') && timingSafeMatch(authHeader.slice(7).trim(), cronSecret)) {
     return true;
   }
 
-  // 4. Check admin session cookie
-  const cookieHeader = req.headers.get('cookie') || '';
-  if (cookieHeader.includes('ob_admin_session=') || cookieHeader.includes('admin_session=')) {
+  // 2. Verified Admin Secret Key header or Bearer token
+  const adminSecret = process.env.ADMIN_SECRET_KEY?.trim();
+  const customHeader = req.headers.get('x-admin-secret') || '';
+  if (adminSecret) {
+    if (timingSafeMatch(customHeader, adminSecret)) return true;
+    if (authHeader.startsWith('Bearer ') && timingSafeMatch(authHeader.slice(7).trim(), adminSecret)) {
+      return true;
+    }
+  }
+
+  // 3. Verified signed admin session cookie
+  const sessionUser = getSessionFromRequest(req);
+  if (sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'staff')) {
+    return true;
+  }
+
+  const productAdmin = await getProductAdminSession();
+  if (productAdmin.authenticated) {
     return true;
   }
 
   return false;
 }
 
-export async function GET(req: Request) {
-  if (!isAuthorized(req)) {
+export async function GET(req: NextRequest) {
+  if (!(await isAuthorized(req))) {
     return NextResponse.json(
-      { error: 'Unauthorized. Valid admin credentials or cron authorization required.' },
-      { status: 401 }
+      { error: 'Unauthorized. Valid admin session or cron secret required.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
@@ -57,7 +67,7 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   return GET(req);
 }
 

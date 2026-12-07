@@ -1,8 +1,39 @@
-import { NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { NextRequest, NextResponse } from 'next/server';
 import { exchangeAuthorizationCode, buildZohoAuthorizationUrl, ZOHO_REQUIRED_SCOPES } from '@/lib/zoho/client';
 import { getZohoTokenStoreStatus } from '@/lib/zoho/token-store';
+import { getSessionFromRequest } from '@/lib/auth/service';
+import { getProductAdminSession } from '@/lib/product-admin/auth';
 
 export const dynamic = 'force-dynamic';
+
+function timingSafeMatch(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const h1 = crypto.createHash('sha256').update(a).digest();
+  const h2 = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(h1, h2);
+}
+
+async function isZohoAdminAuthorized(req: NextRequest): Promise<boolean> {
+  const sessionUser = getSessionFromRequest(req);
+  if (sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'staff')) {
+    return true;
+  }
+  const productAdmin = await getProductAdminSession();
+  if (productAdmin.authenticated) {
+    return true;
+  }
+  const adminSecret = process.env.ADMIN_SECRET_KEY?.trim();
+  if (adminSecret) {
+    const authHeader = req.headers.get('authorization') || '';
+    const customHeader = req.headers.get('x-admin-secret') || '';
+    if (timingSafeMatch(customHeader, adminSecret)) return true;
+    if (authHeader.startsWith('Bearer ') && timingSafeMatch(authHeader.slice(7).trim(), adminSecret)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function renderHtmlResponse(
   status: 'success' | 'error',
@@ -131,8 +162,15 @@ function resolveRedirectUri(req: Request): string {
   return defaultProductionUri;
 }
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
+    if (!(await isZohoAdminAuthorized(req))) {
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized. Administrative session required.' },
+        { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const action = searchParams.get('action');
     const code = searchParams.get('code');
@@ -267,6 +305,6 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   return GET(req);
 }
