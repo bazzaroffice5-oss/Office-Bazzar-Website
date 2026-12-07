@@ -246,15 +246,30 @@ export default function ProductDetailClient({
             </div>
           </div>
 
-          {/* Product Description */}
-          {product.description && (
-            <div className="pt-2 text-sm text-[#526174] leading-relaxed space-y-2">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
-                Product Overview
-              </h2>
-              <p className="whitespace-pre-line">{product.description}</p>
-            </div>
-          )}
+          {/* Product Overview — Concise, Product-Specific Details */}
+          {(() => {
+            const rawDesc = (product.description || '').trim();
+            const brandLabel = product.brandName && product.brandName !== 'OfficeBazzar' ? `${product.brandName} ` : '';
+            const categoryLabel = product.subcategoryName
+              ? `${product.subcategoryName} (${product.categoryName})`
+              : product.categoryName || 'Office Supplies';
+            const packLabel = product.packSize || 'Standard Pack';
+            const skuLabel = product.sku || product.id;
+
+            const conciseFallbackOverview = [
+              `${brandLabel}${product.name} — ${categoryLabel}.`,
+              `Pack / Unit: ${packLabel} • SKU: ${skuLabel}.`,
+            ].join('\n');
+
+            return (
+              <div className="pt-2 text-sm text-[#526174] leading-relaxed space-y-1.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
+                  Product Overview
+                </h2>
+                <p className="whitespace-pre-line">{rawDesc || conciseFallbackOverview}</p>
+              </div>
+            );
+          })()}
 
           {/* Technical Specifications (if available) */}
           {product.specifications && Object.keys(product.specifications).length > 0 && (
@@ -288,23 +303,6 @@ export default function ProductDetailClient({
               );
             })()
           )}
-
-          {/* Concise B2B Buying & Fulfillment Details (adds useful procurement depth on every product page) */}
-          <div className="pt-2 text-xs sm:text-sm text-[#526174] leading-relaxed space-y-2 border-t border-[#E2EBE3]">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
-              Corporate Procurement &amp; Supply Details
-            </h2>
-            <p>
-              Supplied by Office Bazzar for corporate offices, institutional facilities, and bulk B2B buyers across India. {product.name} ({product.sku || product.id}) is available in {product.packSize || 'Standard Pack'} quantities under direct purchase orders and Annual Rate Contracts (ARC) with compliant GST tax invoicing and Input Tax Credit (ITC) documentation.
-            </p>
-            <p>
-              Orders are dispatched from our regional fulfillment hubs in Chennai, Bengaluru, Hyderabad, and Mumbai. Add this item to your quote cart or visit our{' '}
-              <Link href="/request-quote" className="text-[#163A5F] font-semibold hover:underline">
-                institutional quotation desk
-              </Link>{' '}
-              for volume-tier scheduling and multi-branch delivery support.
-            </p>
-          </div>
 
           {/* Action Buttons: Wishlist & Add Cart (Quote Cart) */}
           <div className="pt-4 flex flex-wrap items-center gap-3">
