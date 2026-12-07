@@ -47,7 +47,6 @@ export async function POST(req: NextRequest) {
     }
 
     const email = rawEmail.trim().toLowerCase();
-    const isAdminEmail = isAdminEmailAddress(email);
 
     // Flow 1: Password Sign-In (Admin accounts or any request supplying a password)
     if (password) {
@@ -166,7 +165,7 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json(
       {
         success: true,
-        requiresOtp: !isAdminEmail,
+        requiresOtp: true,
         message: 'If this email address is eligible, a 6-digit verification code has been sent.',
         cooldown: otpResult.cooldown,
       },

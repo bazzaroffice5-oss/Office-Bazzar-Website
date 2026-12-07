@@ -53,10 +53,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const accountLock = await checkLoginBruteForce(`analytics-admin-login:account:${normalizedEmail}`);
+    if (!accountLock.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Too many failed login attempts. Temporarily locked for security. Please try again in ${Math.ceil(accountLock.retryAfterSec / 60)} minute(s).`,
+        },
+        {
+          status: 429,
+          headers: { ...NO_CACHE_HEADERS, 'Retry-After': String(accountLock.retryAfterSec) },
+        }
+      );
+    }
+
     const authResult = verifyAnalyticsCredentials(email, password);
 
     if (!authResult.success) {
       recordLoginFailure(`analytics-admin-login:ip:${ip}`);
+      recordLoginFailure(`analytics-admin-login:account:${normalizedEmail}`);
       await new Promise((r) => setTimeout(r, 400));
       return NextResponse.json(
         { success: false, error: authResult.error || 'Invalid administrator credentials. Access denied.' },
@@ -65,8 +81,9 @@ export async function POST(req: NextRequest) {
     }
 
     clearLoginFailures(`analytics-admin-login:ip:${ip}`);
+    clearLoginFailures(`analytics-admin-login:account:${normalizedEmail}`);
 
-    const userEmail = authResult.email || String(email).trim().toLowerCase();
+    const userEmail = authResult.email || normalizedEmail;
     const sessionToken = createAnalyticsSessionToken(userEmail);
     const isProduction = process.env.NODE_ENV === 'production';
     const SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60;
@@ -83,7 +100,7 @@ export async function POST(req: NextRequest) {
     response.cookies.set(ANALYTICS_COOKIE_NAME, sessionToken, {
       httpOnly: true,
       secure: isProduction,
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
       maxAge: SEVEN_DAYS_SECONDS,
     });

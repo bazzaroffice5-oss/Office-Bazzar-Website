@@ -89,14 +89,26 @@ export async function POST(request: NextRequest) {
     // Verify username match (case-insensitive for email addresses)
     const normalizedInputUser = String(username).trim().toLowerCase();
     const normalizedConfigUser = config.username.trim().toLowerCase();
+    const accountKey = `account:${normalizedInputUser}`;
+
+    const accountRateLimit = checkRateLimit(accountKey);
+    if (!accountRateLimit.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many failed login attempts. Account temporarily locked for security. Please try again in ${accountRateLimit.retryAfterMinutes} minute(s).`,
+        },
+        { status: 429, headers: { 'Cache-Control': 'no-store' } }
+      );
+    }
 
     if (normalizedInputUser !== normalizedConfigUser) {
       recordFailedAttempt(ip);
+      recordFailedAttempt(accountKey);
       // Fixed delay to mitigate timing attacks
       await new Promise((r) => setTimeout(r, 400));
       return NextResponse.json(
         { error: 'Invalid username or password.' },
-        { status: 401 }
+        { status: 401, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
@@ -104,28 +116,33 @@ export async function POST(request: NextRequest) {
     const isValid = verifyPassword(String(password), config.passwordHash);
     if (!isValid) {
       recordFailedAttempt(ip);
+      recordFailedAttempt(accountKey);
       await new Promise((r) => setTimeout(r, 400));
       return NextResponse.json(
         { error: 'Invalid username or password.' },
-        { status: 401 }
+        { status: 401, headers: { 'Cache-Control': 'no-store' } }
       );
     }
 
-    // Login successful: reset rate-limiting counter for this IP
+    // Login successful: reset rate-limiting counters for IP and account
     clearRateLimit(ip);
+    clearRateLimit(accountKey);
 
     // Generate secure session token
     const token = createSessionToken(config.username);
 
-    const response = NextResponse.json({
-      success: true,
-      message: 'Authentication successful. Redirecting to CMS dashboard...',
-    });
+    const response = NextResponse.json(
+      {
+        success: true,
+        message: 'Authentication successful. Redirecting to CMS dashboard...',
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
 
     response.cookies.set(ADMIN_COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
       maxAge: 7 * 24 * 60 * 60, // 7 days
     });

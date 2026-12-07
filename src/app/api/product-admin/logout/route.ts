@@ -11,7 +11,7 @@ export async function POST() {
     response.cookies.set(PRODUCT_ADMIN_COOKIE_NAME, '', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
       maxAge: 0,
     });

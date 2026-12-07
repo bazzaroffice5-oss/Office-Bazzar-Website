@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { isZohoConfigured, getZohoConfigDiagnostics } from '@/lib/zoho/client';
 import { getProducts } from '@/lib/db/store';
@@ -6,8 +7,22 @@ import { getDistributedDiagnostics, testDistributedKV } from '@/lib/distributed/
 
 export const dynamic = 'force-dynamic';
 
+function timingSafeMatch(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  const h1 = crypto.createHash('sha256').update(a).digest();
+  const h2 = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(h1, h2);
+}
+
 export async function GET(req: NextRequest) {
   const startTime = Date.now();
+
+  // Check authorization BEFORE running internal diagnostics or KV write/read probes
+  const sessionUser = getSessionFromRequest(req);
+  const isAdmin = Boolean(sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'staff'));
+  const internalAuth = req.headers.get('x-health-auth-key') || '';
+  const cronSecret = process.env.CRON_SECRET?.trim() || '';
+  const isAuthorized = isAdmin || (Boolean(cronSecret) && timingSafeMatch(internalAuth, cronSecret));
 
   // 1. Zoho CRM Connectivity Check
   let zohoHealthy = false;
@@ -17,7 +32,9 @@ export async function GET(req: NextRequest) {
     const zohoStart = Date.now();
     zohoHealthy = await isZohoConfigured();
     zohoLatency = Date.now() - zohoStart;
-    zohoDiagnostics = await getZohoConfigDiagnostics();
+    if (isAuthorized) {
+      zohoDiagnostics = await getZohoConfigDiagnostics();
+    }
   } catch {
     zohoHealthy = false;
   }
@@ -38,24 +55,7 @@ export async function GET(req: NextRequest) {
 
   const overallHealthy = zohoHealthy && catalogHealthy;
 
-  // 3. Distributed Coordinator Health & Diagnostics
-  const coordDiag = getDistributedDiagnostics();
-  let redisTestResult: any = null;
-  if (coordDiag.isCloudKVConfigured) {
-    try {
-      redisTestResult = await testDistributedKV();
-    } catch (err: any) {
-      redisTestResult = { error: err?.message || 'Redis test failure' };
-    }
-  }
-
-  // Check authorization for detailed diagnostics (Admin session or internal secret)
-  const sessionUser = getSessionFromRequest(req);
-  const isAdmin = sessionUser && (sessionUser.role === 'admin' || sessionUser.role === 'staff');
-  const internalAuth = req.headers.get('x-health-auth-key');
-  const isAuthorized = isAdmin || (Boolean(process.env.CRON_SECRET) && internalAuth === process.env.CRON_SECRET);
-
-  // 1. Clean, unexposed public health response for anonymous callers / uptime monitors
+  // 1. Clean, minimal public health response for anonymous callers / uptime monitors (zero internal metadata)
   if (!isAuthorized) {
     return NextResponse.json(
       {
@@ -64,24 +64,6 @@ export async function GET(req: NextRequest) {
         services: {
           crm: zohoHealthy ? 'operational' : 'degraded',
           catalog: catalogHealthy ? 'operational' : 'degraded',
-          coordinator: coordDiag.coordinatorType,
-        },
-        coordinatorDetails: {
-          isCloudKVConfigured: coordDiag.isCloudKVConfigured,
-          coordinatorType: coordDiag.coordinatorType,
-          sourceUrlKey: coordDiag.sourceUrlKey,
-          sourceTokenKey: coordDiag.sourceTokenKey,
-          detectedEnvKeys: coordDiag.detectedEnvKeys,
-          ...(redisTestResult
-            ? {
-                redisTest: {
-                  ping: redisTestResult.ping,
-                  writeRead: redisTestResult.writeReadTest,
-                  latencyMs: redisTestResult.latencyMs,
-                  error: redisTestResult.error,
-                },
-              }
-            : {}),
         },
       },
       {
@@ -91,6 +73,17 @@ export async function GET(req: NextRequest) {
         },
       }
     );
+  }
+
+  // 2. Distributed Coordinator Health & Diagnostics (Admin-only)
+  const coordDiag = getDistributedDiagnostics();
+  let redisTestResult: any = null;
+  if (coordDiag.isCloudKVConfigured) {
+    try {
+      redisTestResult = await testDistributedKV();
+    } catch (err: any) {
+      redisTestResult = { error: err?.message || 'Redis test failure' };
+    }
   }
 
   // 2. Protected detailed diagnostics for authenticated administrators

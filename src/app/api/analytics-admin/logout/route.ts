@@ -22,7 +22,7 @@ export async function POST() {
   response.cookies.set(ANALYTICS_COOKIE_NAME, '', {
     httpOnly: true,
     secure: isProduction,
-    sameSite: 'lax',
+    sameSite: 'strict',
     path: '/',
     maxAge: 0,
     expires: new Date(0),

@@ -91,6 +91,7 @@ export function isValidEmailAddress(email?: unknown): email is string {
 
 export function getAdminAllowedEmails(): string[] {
   return (
+    process.env.ALLOWED_ADMIN_EMAILS ||
     process.env.ADMIN_ALLOWED_EMAILS ||
     'sales4@officebazzar.com,marketing@officebazzar.com'
   )
@@ -100,6 +101,11 @@ export function getAdminAllowedEmails(): string[] {
 }
 
 export function isAdminEmailAddress(email: string): boolean {
+  const clean = email.trim().toLowerCase();
+  return getAdminAllowedEmails().includes(clean);
+}
+
+export function isAllowedOtpRecipient(email: string): boolean {
   const clean = email.trim().toLowerCase();
   return getAdminAllowedEmails().includes(clean);
 }
@@ -265,7 +271,19 @@ export async function createAndSendOtp(
   const cleanIp = (clientIp || 'unknown').trim();
   const emailKeyHash = crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 24);
 
-  // 1. Strict per-recipient-email 60-second resend cooldown
+  // 0. Strict server-side recipient allowlist check BEFORE any email or Zoho call.
+  // If the requested email is NOT in the exact authorized allowlist (ALLOWED_ADMIN_EMAILS / ADMIN_ALLOWED_EMAILS),
+  // NEVER send any email and return a neutral non-enumerating response.
+  if (!isAllowedOtpRecipient(cleanEmail)) {
+    return {
+      success: true,
+      ticket: '',
+      cooldown: OTP_COOLDOWN_SECONDS,
+      suppressed: true,
+    };
+  }
+
+  // 1. Strict per-recipient-email 60-second resend cooldown (enforced even for authorized emails)
   const cooldownCheck = await enforceDualRateLimit(
     `otp:email:cooldown:${emailKeyHash}`,
     1,
@@ -349,16 +367,6 @@ export async function createAndSendOtp(
         error: 'Daily verification request limit reached for your network. Please try again tomorrow.',
       };
     }
-  }
-
-  // 5. Never allow unauthenticated OTP spam to internal/admin emails (admins use password sign-in)
-  if (isAdminEmailAddress(cleanEmail)) {
-    return {
-      success: true,
-      ticket: '',
-      cooldown: OTP_COOLDOWN_SECONDS,
-      suppressed: true,
-    };
   }
 
   const secret = getAuthSecret();
@@ -530,6 +538,7 @@ async function sendOtpEmail(email: string, otp: string, name?: string): Promise<
     subject: `Your Office Bazzar Verification Code: ${otp}`,
     html,
     text: `${plainGreeting}\n\nYour Office Bazzar verification code is: ${otp}\nValid for 10 minutes.`,
+    isInternalNotification: true,
   });
 }
 
@@ -598,13 +607,14 @@ export function verifySessionToken(tokenString: string): { valid: boolean; user?
 export function setSessionCookie(response: NextResponse, user: SessionUser): void {
   const token = createSessionToken(user);
   const isProd = process.env.NODE_ENV === 'production';
+  const isAdminRole = user.role === 'admin' || user.role === 'staff';
 
   response.cookies.set({
     name: SESSION_COOKIE_NAME,
     value: token,
     httpOnly: true,
     secure: isProd,
-    sameSite: 'lax',
+    sameSite: isAdminRole ? 'strict' : 'lax',
     maxAge: SESSION_EXPIRY_SECONDS,
     path: '/',
   });
@@ -614,7 +624,7 @@ export function setSessionCookie(response: NextResponse, user: SessionUser): voi
     value: '',
     httpOnly: true,
     secure: isProd,
-    sameSite: 'lax',
+    sameSite: 'strict',
     maxAge: 0,
     path: '/',
   });
@@ -630,7 +640,7 @@ export function setOtpTicketCookie(response: NextResponse, ticket: string): void
     value: ticket,
     httpOnly: true,
     secure: isProd,
-    sameSite: 'lax',
+    sameSite: 'strict',
     maxAge: OTP_EXPIRY_SECONDS,
     path: '/',
   });

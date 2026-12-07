@@ -3,6 +3,8 @@ import { writeFile, mkdir } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 import sharp from 'sharp';
+import { isValidSameSiteOrigin, getClientIp } from '@/lib/auth/service';
+import { checkDistributedRateLimit } from '@/lib/distributed/coordinator';
 
 // Allowed formats and limits
 const ALLOWED_MIME_TYPES = new Set([
@@ -18,6 +20,22 @@ const MAX_FILES = 10;
 
 export async function POST(req: Request) {
   try {
+    if (!isValidSameSiteOrigin(req)) {
+      return NextResponse.json(
+        { error: 'Forbidden: Invalid request origin.' },
+        { status: 403 }
+      );
+    }
+
+    const clientIp = getClientIp(req);
+    const rate = await checkDistributedRateLimit(`quote-upload:${clientIp}`, 10, 60);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: 'Too many file uploads. Please wait a moment before trying again.' },
+        { status: 429, headers: { 'Retry-After': String(rate.resetSec) } }
+      );
+    }
+
     const formData = await req.formData();
     const files: File[] = [];
 
