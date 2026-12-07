@@ -8,7 +8,7 @@ import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { getBrandLogoUrl } from '@/lib/utils/brandLogos';
-import { getVersionedImageUrl, resolveProductImages, FALLBACK_PRODUCT_IMAGE } from '@/lib/utils/image';
+import { getVersionedImageUrl, resolveProductImages, FALLBACK_PRODUCT_IMAGE, isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
 import ProductCard from './ProductCard';
 
 interface ProductDetailClientProps {
@@ -246,27 +246,26 @@ export default function ProductDetailClient({
             </div>
           </div>
 
-          {/* Product Overview — Concise, Product-Specific Details */}
+          {/* Product Overview — Clean 2-Line Product-Specific Description */}
           {(() => {
-            const rawDesc = (product.description || '').trim();
-            const brandLabel = product.brandName && product.brandName !== 'OfficeBazzar' ? `${product.brandName} ` : '';
-            const categoryLabel = product.subcategoryName
-              ? `${product.subcategoryName} (${product.categoryName})`
-              : product.categoryName || 'Office Supplies';
-            const packLabel = product.packSize || 'Standard Pack';
-            const skuLabel = product.sku || product.id;
+            const overviewText = !isBoilerplateProductDescription(product.description)
+              ? (product.description || '').trim()
+              : buildSimpleProductDescription({
+                  name: product.name,
+                  brandName: product.brandName,
+                  categoryName: product.categoryName,
+                  subcategoryName: product.subcategoryName,
+                  packSize: product.packSize,
+                });
 
-            const conciseFallbackOverview = [
-              `${brandLabel}${product.name} — ${categoryLabel}.`,
-              `Pack / Unit: ${packLabel} • SKU: ${skuLabel}.`,
-            ].join('\n');
+            if (!overviewText) return null;
 
             return (
               <div className="pt-2 text-sm text-[#526174] leading-relaxed space-y-1.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
                   Product Overview
                 </h2>
-                <p className="whitespace-pre-line">{rawDesc || conciseFallbackOverview}</p>
+                <p className="whitespace-pre-line">{overviewText}</p>
               </div>
             );
           })()}

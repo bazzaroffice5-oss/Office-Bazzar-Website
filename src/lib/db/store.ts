@@ -59,6 +59,7 @@ import {
   getDurableProductState,
   getDurableQuotationById,
 } from '@/lib/durable-store';
+import { isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
 
 // Shared store state attached to globalThis to prevent process/worker boundary divergence in Next.js
 interface GlobalStoreState {
@@ -379,14 +380,29 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
     deletedSkus = new Set<string>();
   }
 
-  const active = storeState.productsList.filter(
-    (p) =>
-      p.isActive !== false &&
-      !(p as any).isDeleted &&
-      !deletedSkus.has(p.sku.toUpperCase()) &&
-      (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-      (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
-  );
+  const active = storeState.productsList
+    .filter(
+      (p) =>
+        p.isActive !== false &&
+        !(p as any).isDeleted &&
+        !deletedSkus.has(p.sku.toUpperCase()) &&
+        (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
+        (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
+    )
+    .map((p) =>
+      isBoilerplateProductDescription(p.description)
+        ? {
+            ...p,
+            description: buildSimpleProductDescription({
+              name: p.name,
+              brandName: p.brandName,
+              categoryName: p.categoryName,
+              subcategoryName: p.subcategoryName,
+              packSize: p.packSize,
+            }),
+          }
+        : p
+    );
 
   // Pre-sort once by deterministic relevance + SKU tie-breaker
   active.sort((a, b) => {

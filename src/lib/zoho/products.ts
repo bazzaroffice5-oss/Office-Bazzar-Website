@@ -16,6 +16,7 @@ import zohoMappingData from '@/lib/data/zoho_product_mapping.json';
 import { loadDurableCustomProducts, invalidateDurableCustomProductCache } from '@/lib/products/custom-store';
 import { deleteZohoAttachment } from './attachments';
 import { getDurableProductDeletedSkus, deleteDurableProductOverride, getDurableProductState } from '@/lib/durable-store';
+import { isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
 
 export interface ZohoProductRecord {
   id: string;
@@ -954,13 +955,23 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
     console.warn('[ZohoProducts] Cloudinary product overrides sync notice:', cloudErr);
   }
 
-  // Final filter pass to guarantee no deleted SKU, ID, or slug survives
+  // Final filter pass: remove deleted SKUs and normalize any boilerplate/empty descriptions into clean 2-line product descriptions
   for (const [s, p] of productsMap.entries()) {
     const pSku = p.sku.toUpperCase();
     const pId = p.id ? p.id.toUpperCase() : '';
     const pSlug = p.slug ? p.slug.toUpperCase() : '';
     if (deletedSkus.has(pSku) || (pId && deletedSkus.has(pId)) || (pSlug && deletedSkus.has(pSlug))) {
       productsMap.delete(s);
+      continue;
+    }
+    if (isBoilerplateProductDescription(p.description)) {
+      p.description = buildSimpleProductDescription({
+        name: p.name,
+        brandName: p.brandName,
+        categoryName: p.categoryName,
+        subcategoryName: p.subcategoryName,
+        packSize: p.packSize,
+      });
     }
   }
 
