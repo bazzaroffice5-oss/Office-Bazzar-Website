@@ -17,6 +17,7 @@ import os from 'os';
 import crypto from 'crypto';
 import { callKV } from '@/lib/distributed/kv-client';
 import { uploadZohoAttachment, downloadZohoAttachment } from '@/lib/zoho/attachments';
+import { getDurableProductState } from '@/lib/durable-store';
 import type { ProcessedImageResult } from '@/lib/images/processor';
 
 export interface StoredProductImage {
@@ -545,6 +546,70 @@ export async function getProductImage(
     // continue
   }
 
+  // Layer 6: Durable Cloudinary product-overrides.json URL fallback (survives container recycles after 2-3 days)
+  try {
+    const durableUrl = await resolveDurableImageUrlForFilename(cleanFilename);
+    if (durableUrl && /^https?:\/\//i.test(durableUrl)) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      const res = await fetch(durableUrl, { signal: controller.signal }).finally(() => clearTimeout(timeoutId));
+      if (res.ok) {
+        const arr = await res.arrayBuffer();
+        const buffer = Buffer.from(arr);
+        if (buffer.length > 0) {
+          const mimeType = res.headers.get('content-type') || getMimeType(cleanFilename, buffer);
+          try {
+            const tmpFile = path.join(getTmpImageDir(), cleanFilename);
+            fs.writeFileSync(tmpFile, buffer);
+          } catch {
+            // ignore ephemeral write failure
+          }
+          return { buffer, mimeType };
+        }
+      }
+    }
+  } catch {
+    // continue
+  }
+
+  return null;
+}
+
+/**
+ * Resolve a durable external/Cloudinary image URL for a given SKU-based filename
+ * from Cloudinary product-overrides.json so recycled containers never fall back
+ * to the camera placeholder SVG when a real durable image exists.
+ */
+export async function resolveDurableImageUrlForFilename(filename: string): Promise<string | null> {
+  const cleanFilename = path.basename(filename).replace(/[^a-zA-Z0-9._-]/g, '');
+  if (!cleanFilename) return null;
+
+  const skuMatch = cleanFilename.toUpperCase().match(/^(OB-[A-Z0-9]+-\d+)/);
+  if (!skuMatch) return null;
+  const skuKey = skuMatch[1];
+
+  try {
+    const state = await getDurableProductState(false);
+    const override = state?.products?.[skuKey];
+    if (!override) return null;
+    const candidates: unknown[] = [
+      ...(Array.isArray(override.images) ? override.images : []),
+      (override as any).image,
+      (override as any).imageUrl,
+    ];
+    for (const c of candidates) {
+      if (
+        typeof c === 'string' &&
+        /^https?:\/\//i.test(c.trim()) &&
+        !c.includes('placeholder-product.svg') &&
+        !c.includes('/api/products/images/')
+      ) {
+        return c.trim();
+      }
+    }
+  } catch {
+    // ignore
+  }
   return null;
 }
 

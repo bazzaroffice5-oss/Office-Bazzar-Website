@@ -13,6 +13,7 @@ import {
 } from '@/lib/seo/config';
 
 export const revalidate = 3600; // Hybrid ISR: 1 hour stale fallback with instant on-demand revalidation
+export const dynamicParams = true; // Always allow newly published / custom product slugs on-demand
 
 const DUPLICATE_PRODUCT_REDIRECTS: Record<string, string> = {
   'tissue-paper-napkin-1': '/product/tissue-paper-napkin',

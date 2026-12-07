@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { getProductImage } from '@/lib/products/image-store';
+import { getProductImage, resolveDurableImageUrlForFilename } from '@/lib/products/image-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,8 @@ function placeholderSvgResponse() {
     status: 200,
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, s-maxage=86400, max-age=3600, stale-while-revalidate=604800',
+      // Short TTL on fallback placeholder so transient cold-start misses never stick on CDN for days
+      'Cache-Control': 'public, s-maxage=60, max-age=60',
     },
   });
 }
@@ -29,6 +30,14 @@ export async function GET(
 
     const image = await getProductImage(filename);
     if (!image) {
+      // Fallback: if a durable Cloudinary/external image URL exists for this SKU, redirect to it
+      const durableUrl = await resolveDurableImageUrlForFilename(filename);
+      if (durableUrl) {
+        return NextResponse.redirect(durableUrl, {
+          status: 302,
+          headers: { 'Cache-Control': 'public, s-maxage=3600, max-age=300' },
+        });
+      }
       return placeholderSvgResponse();
     }
 

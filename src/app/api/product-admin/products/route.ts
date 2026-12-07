@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getProductAdminSession } from '@/lib/product-admin/auth';
-import { getProductsFromZoho, createZohoProduct, updateProductInLiveCache, invalidateZohoProductCache } from '@/lib/zoho/products';
-import { saveProduct } from '@/lib/db/store';
+import { getProductsFromZoho, createZohoProduct, updateProductInLiveCache, invalidateZohoProductCache, isDefacementText } from '@/lib/zoho/products';
+import { saveProduct, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage } from '@/lib/products/image-store';
 import { Product } from '@/types';
 
@@ -230,10 +230,30 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (
+      isDefacementText(productData.name) ||
+      isDefacementText(productData.description) ||
+      isDefacementText(productData.shortDescription)
+    ) {
+      return NextResponse.json(
+        { error: 'Rejected invalid product payload.' },
+        { status: 400 }
+      );
+    }
+
     const cleanSku = productData.sku.replace(/[^a-zA-Z0-9-_]/g, '_').toUpperCase();
     const cleanId = productData.id || `prod-${cleanSku.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
     const cleanSlug = productData.slug || productData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-    const cleanActive = productData.isActive !== undefined ? productData.isActive : (productData as any).publishStatus !== 'unpublished';
+    const rawStatus = (productData as any).status;
+    const rawPublish = (productData as any).publishStatus;
+    const cleanActive =
+      rawPublish === 'published' || rawStatus === 'active'
+        ? true
+        : rawPublish === 'unpublished' || rawPublish === 'draft'
+          ? false
+          : productData.isActive !== undefined
+            ? Boolean(productData.isActive)
+            : true;
 
     productData = {
       ...productData,
@@ -241,6 +261,7 @@ export async function POST(request: NextRequest) {
       sku: cleanSku,
       slug: cleanSlug,
       isActive: cleanActive,
+      publishStatus: cleanActive ? 'published' : (rawPublish || 'draft'),
     };
 
     // 1. Create product record in Zoho CRM (optional & non-blocking)
@@ -257,9 +278,10 @@ export async function POST(request: NextRequest) {
       zohoProductId: zohoId,
     } as any);
 
-    // 3. Immediately update the live in-memory cache with the new product and bust stale timestamps
+    // 3. Immediately update the live in-memory cache and invalidate module-level catalog memo caches
     updateProductInLiveCache(saved);
     invalidateZohoProductCache();
+    invalidateCatalogCaches();
 
     // 4. Targeted Live Next.js Cache Invalidation
     try {

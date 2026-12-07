@@ -37,7 +37,7 @@ export {
   CATEGORY_MAP,
   isProductInSubcategory,
 };
-import { getProductsFromZoho, getCachedProductBySlug, getCachedProductById, isZohoCacheSynced, getZohoDeletedSkus, recordZohoDeletedSku, isSkuOrIdDeleted } from '@/lib/zoho/products';
+import { getProductsFromZoho, getCachedProductBySlug, getCachedProductById, isZohoCacheSynced, getZohoDeletedSkus, recordZohoDeletedSku, isSkuOrIdDeleted, sanitizeProductOverride } from '@/lib/zoho/products';
 import {
   getAllQuotationsFromZoho,
   getQuoteByReferenceFromZoho,
@@ -164,9 +164,23 @@ const CATALOG_MEMO_TTL_MS = 5 * 60 * 1000; // 5 minutes
 let memoizedActivePool: { products: Product[]; fetchedAt: number } | null = null;
 let memoizedFilterMetadata: { data: CatalogFilterMetadata; fetchedAt: number } | null = null;
 
+export function invalidateCatalogCaches() {
+  memoizedActivePool = null;
+  memoizedFilterMetadata = null;
+  lastSyncCustomTime = 0;
+}
+
 function invalidateCatalogMemoCaches() {
   memoizedActivePool = null;
   memoizedFilterMetadata = null;
+}
+
+function normalizeProductSlug(raw: string): string {
+  return raw
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)+/g, '');
 }
 
 async function syncCustomProducts(force = false) {
@@ -215,16 +229,30 @@ async function syncCustomProducts(force = false) {
         (Boolean(dp.id) && p.id === dp.id) ||
         (Boolean(dp.sku) && p.sku.toUpperCase() === dp.sku.toUpperCase())
     );
-    if (idx !== -1) {
-      // Preserve live Zoho CRM Note data (including images & edits) so stale disk/tmp data never overwrites it
-      const current = storeState.productsList[idx];
+    const existingEntry = idx !== -1 ? storeState.productsList[idx] : null;
+    const sanitizedDp = sanitizeProductOverride(dp, existingEntry);
+    if (!sanitizedDp) continue;
+
+    if (idx !== -1 && existingEntry) {
+      // Durable custom edits/images take precedence over static catalog defaults (while never letting placeholders wipe real images)
+      const existingImgs = existingEntry.images || [];
+      const incomingImgs = Array.isArray(sanitizedDp.images) ? sanitizedDp.images : [];
+      const incomingHasCustom = incomingImgs.some(
+        (u: unknown) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
+      );
+      const mergedImages = incomingHasCustom
+        ? incomingImgs
+        : existingImgs.length > 0
+          ? existingImgs
+          : incomingImgs;
+
       storeState.productsList[idx] = {
-        ...dp,
-        ...current,
-        images: current.images && current.images.length > 0 ? current.images : (dp.images || []),
+        ...existingEntry,
+        ...sanitizedDp,
+        images: mergedImages,
       };
     } else {
-      storeState.productsList.unshift(dp);
+      storeState.productsList.unshift(sanitizedDp as Product);
     }
   }
 
@@ -240,17 +268,28 @@ async function syncCustomProducts(force = false) {
         const sUpper = (cp.sku || skuKey).toUpperCase();
         if (deletedSet.has(sUpper)) continue;
 
-        const isUnpublished = unpubSet.has(sUpper) || cp.isActive === false || cp.publishStatus === 'unpublished';
+        const exIdx = storeState.productsList.findIndex(
+          (p) => (Boolean(cp.id) && p.id === cp.id) || p.sku.toUpperCase() === sUpper
+        );
+        const existingBaseline = exIdx !== -1 ? storeState.productsList[exIdx] : null;
+        const sanitizedCp = sanitizeProductOverride(cp as Partial<Product>, existingBaseline);
+        if (!sanitizedCp) continue;
+
+        const isUnpublished =
+          unpubSet.has(sUpper) ||
+          sanitizedCp.publishStatus === 'unpublished' ||
+          sanitizedCp.publishStatus === 'draft' ||
+          (sanitizedCp.isActive === false &&
+            sanitizedCp.publishStatus !== 'published' &&
+            (sanitizedCp as any).status !== 'active');
         const resolved: Product = {
-          ...cp,
+          ...(existingBaseline || {}),
+          ...sanitizedCp,
           sku: sUpper,
           isActive: !isUnpublished,
           publishStatus: isUnpublished ? 'unpublished' : 'published',
         } as Product;
 
-        const exIdx = storeState.productsList.findIndex(
-          (p) => (Boolean(resolved.id) && p.id === resolved.id) || p.sku.toUpperCase() === sUpper
-        );
         if (exIdx !== -1) {
           const existingImgs = storeState.productsList[exIdx].images || [];
           const incomingImgs = Array.isArray(resolved.images) ? resolved.images : [];
@@ -608,60 +647,81 @@ export async function getAdminProducts(): Promise<Product[]> {
 
 export const getProductBySlug = cache(async (slug: string): Promise<Product | null> => {
   if (!slug) return null;
-  const cleanSlug = decodeURIComponent(slug).toLowerCase().trim();
-  const deletedSkus = await getZohoDeletedSkus();
+  let decoded = slug;
+  try {
+    decoded = decodeURIComponent(slug);
+  } catch {}
+  const cleanSlug = decoded.toLowerCase().trim();
+  const normalizedTarget = normalizeProductSlug(cleanSlug);
+  const deletedSkus = await getZohoDeletedSkus().catch(() => new Set<string>());
   if (deletedSkus.has(cleanSlug.toUpperCase())) return null;
 
-  // 1. Authoritative: Ensure catalog has been synchronized with Zoho CRM Notes first
+  const isPublicActive = (p: Product): boolean =>
+    p.isActive !== false &&
+    !(p as any).isDeleted &&
+    p.publishStatus !== 'draft' &&
+    p.publishStatus !== 'unpublished' &&
+    !deletedSkus.has(p.sku.toUpperCase()) &&
+    (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
+    (!p.slug || !deletedSkus.has(p.slug.toUpperCase()));
+
+  const matchesTarget = (p: Product): boolean => {
+    const pSlug = (p.slug || '').toLowerCase().trim();
+    const pSku = (p.sku || '').toLowerCase().trim();
+    const pId = (p.id || '').toLowerCase().trim();
+    return (
+      pSlug === cleanSlug ||
+      pSku === cleanSlug ||
+      pId === cleanSlug ||
+      (normalizedTarget.length > 0 &&
+        (normalizeProductSlug(pSlug) === normalizedTarget ||
+          normalizeProductSlug(pSku) === normalizedTarget ||
+          normalizeProductSlug(pId) === normalizedTarget)) ||
+      ((p as any).zohoProductId && String((p as any).zohoProductId).toLowerCase() === cleanSlug)
+    );
+  };
+
+  // 1. Authoritative: Ensure catalog & durable overrides are synced
   await ensureCatalogSynced(false);
+  await syncCustomProducts(false);
 
   // 2. Instant O(1) in-memory index from authoritative Zoho CRM catalog
   const cached = getCachedProductBySlug(cleanSlug);
-  if (cached && cached.isActive !== false && !(cached as any).isDeleted) {
-    if (cached.sku) {
-      if (deletedSkus.has(cached.sku.toUpperCase())) return null;
-      const isDeleted = await isProductDeletedDurable(cached.sku);
-      if (isDeleted) return null;
-    }
-    if (cached.id && deletedSkus.has(cached.id.toUpperCase())) return null;
+  if (cached && isPublicActive(cached)) {
+    if (cached.sku && (await isProductDeletedDurable(cached.sku))) return null;
     return cached;
   }
 
-  // 3. Fallback: Durable custom product lookup (~15ms directly from KV)
+  // 3. Fallback: Active in-memory pool (includes synced Cloudinary & custom products)
+  const warmMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p));
+  if (warmMatch) {
+    if (warmMatch.sku && (await isProductDeletedDurable(warmMatch.sku))) return null;
+    return warmMatch;
+  }
+
+  // 4. Fallback: Durable custom product lookup (~15ms directly from KV)
   try {
     const durableMatch = await getCustomProductBySlugDurable(cleanSlug);
-    if (durableMatch) {
-      if (durableMatch.isActive === false || durableMatch.isDeleted) return null;
-      if (deletedSkus.has(durableMatch.sku.toUpperCase())) return null;
-      if (durableMatch.id && deletedSkus.has(durableMatch.id.toUpperCase())) return null;
+    if (durableMatch && isPublicActive(durableMatch)) {
       return durableMatch;
     }
   } catch {
-    // continue to active catalog pool
+    // continue to forced durable sync
   }
 
-  // 4. Fallback to active catalog pool
-  const pool = storeState.productsList;
-
-  const product = pool.find(
-    (p) =>
-      (p.slug.toLowerCase() === cleanSlug ||
-        p.sku.toLowerCase() === cleanSlug ||
-        p.id.toLowerCase() === cleanSlug ||
-        ((p as any).zohoProductId && (p as any).zohoProductId === cleanSlug)) &&
-      p.isActive !== false &&
-      !(p as any).isDeleted &&
-      !deletedSkus.has(p.sku.toUpperCase()) &&
-      (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-      (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
-  );
-
-  if (product && product.sku) {
-    const isDeleted = await isProductDeletedDurable(product.sku);
-    if (isDeleted) return null;
+  // 5. Cold-container miss: force-sync durable Cloudinary overrides so newly published products NEVER 404
+  try {
+    await syncCustomProducts(true);
+    const freshMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p));
+    if (freshMatch) {
+      if (freshMatch.sku && (await isProductDeletedDurable(freshMatch.sku))) return null;
+      return freshMatch;
+    }
+  } catch {
+    // ignore
   }
 
-  return product || null;
+  return null;
 });
 
 export const getProductById = cache(async (id: string): Promise<Product | null> => {

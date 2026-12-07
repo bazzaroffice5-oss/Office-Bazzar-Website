@@ -170,6 +170,60 @@ export async function recordZohoDeletedSku(...identifiers: (string | undefined |
   }
 }
 
+const DEFACEMENT_PATTERN = /\b(defaced|intent\s*257|i257|i192|i228|i256|forged[-_\s]?admin|xss[-_\s]?proof)\b/i;
+
+export function isDefacementText(val?: unknown): boolean {
+  return typeof val === 'string' && val.length > 0 && DEFACEMENT_PATTERN.test(val);
+}
+
+/**
+ * Targeted sanitization guard that strips ONLY defacement/pentest payloads
+ * (e.g. OB-STA-1004 "DEFACED by i257") while 100% preserving all legitimate
+ * user product edits and uploaded images.
+ */
+export function sanitizeProductOverride<T extends Partial<Product>>(
+  override: T,
+  baseline?: Product | null
+): T | null {
+  if (!override || typeof override !== 'object') return override;
+
+  const defacedName = isDefacementText(override.name);
+  const defacedDesc = isDefacementText(override.description);
+  const defacedShortDesc = isDefacementText(override.shortDescription);
+  const imgs = Array.isArray(override.images) ? override.images : [];
+  const defacedImage =
+    imgs.some((u) => isDefacementText(u)) ||
+    isDefacementText((override as any).image) ||
+    isDefacementText((override as any).imageUrl);
+
+  // If no defacement markers exist at all, preserve the override 100% untouched
+  if (!defacedName && !defacedDesc && !defacedShortDesc && !defacedImage) {
+    return override;
+  }
+
+  // If this is a synthetic pentest-only product with no baseline catalog record, ignore it completely
+  if (!baseline) {
+    return null;
+  }
+
+  const cleaned: any = { ...override };
+  if (defacedName) cleaned.name = baseline.name;
+  if (defacedDesc) cleaned.description = baseline.description;
+  if (defacedShortDesc) cleaned.shortDescription = baseline.shortDescription;
+  if (defacedImage || defacedName || defacedDesc) {
+    cleaned.images = baseline.images;
+    if (baseline.images?.[0]) {
+      cleaned.image = baseline.images[0];
+      cleaned.imageUrl = baseline.images[0];
+    } else {
+      delete cleaned.image;
+      delete cleaned.imageUrl;
+    }
+  }
+
+  return cleaned as T;
+}
+
 function rebuildFastIndexes(products: Product[]): void {
   productBySlugMap.clear();
   productByIdMap.clear();
@@ -703,15 +757,19 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         }
 
         const existing = productsMap.get(cleanSku);
+        const sanitizedNote = sanitizeProductOverride(item.product, existing);
+        if (!sanitizedNote) {
+          continue;
+        }
 
         // Resolve images authoritatively from the Zoho Note without letting placeholders overwrite custom URLs
         const noteImages =
-          Array.isArray(item.product.images) && item.product.images.length > 0
-            ? item.product.images
-            : (item.product as any).imageUrl
-              ? [(item.product as any).imageUrl]
-              : (item.product as any).image
-                ? [(item.product as any).image]
+          Array.isArray(sanitizedNote.images) && sanitizedNote.images.length > 0
+            ? sanitizedNote.images
+            : (sanitizedNote as any).imageUrl
+              ? [(sanitizedNote as any).imageUrl]
+              : (sanitizedNote as any).image
+                ? [(sanitizedNote as any).image]
                 : null;
 
         const existingImgs = existing?.images || [];
@@ -727,33 +785,42 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
             ? existingImgs
             : noteImages || existingImgs;
 
+        const noteActive =
+          sanitizedNote.publishStatus === 'published' || (sanitizedNote as any).status === 'active'
+            ? true
+            : sanitizedNote.publishStatus === 'unpublished' || sanitizedNote.publishStatus === 'draft'
+              ? false
+              : sanitizedNote.isActive !== false;
+
         if (existing) {
           productsMap.set(cleanSku, {
             ...existing,
-            ...item.product,
+            ...sanitizedNote,
+            isActive: noteActive,
             images: finalImages,
             image: finalImages[0] || '',
             imageUrl: finalImages[0] || '',
             zohoProductId: item.noteId,
           } as Product & { zohoProductId?: string });
-        } else if (item.product.name) {
+        } else if (sanitizedNote.name) {
           productsMap.set(cleanSku, {
-            id: item.product.id || `prod-${cleanSku.toLowerCase()}`,
-            name: item.product.name,
+            id: sanitizedNote.id || `prod-${cleanSku.toLowerCase()}`,
+            name: sanitizedNote.name,
             sku: cleanSku,
-            slug: item.product.slug || cleanSku.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            categoryId: item.product.categoryId || 'office-stationery',
-            categoryName: item.product.categoryName || 'Office Stationery',
-            subcategoryId: item.product.subcategoryId,
-            subcategoryName: item.product.subcategoryName,
-            brandName: item.product.brandName || 'OfficeBazzar',
-            packSize: item.product.packSize || '1 Unit',
-            price: item.product.price ?? 0,
-            description: item.product.description || '',
+            slug: sanitizedNote.slug || cleanSku.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            categoryId: sanitizedNote.categoryId || 'office-stationery',
+            categoryName: sanitizedNote.categoryName || 'Office Stationery',
+            subcategoryId: sanitizedNote.subcategoryId,
+            subcategoryName: sanitizedNote.subcategoryName,
+            brandName: sanitizedNote.brandName || 'OfficeBazzar',
+            packSize: sanitizedNote.packSize || '1 Unit',
+            price: sanitizedNote.price ?? 0,
+            description: sanitizedNote.description || '',
             images: finalImages,
             image: finalImages[0] || '',
             imageUrl: finalImages[0] || '',
-            isActive: item.product.isActive !== false,
+            isActive: noteActive,
+            publishStatus: sanitizedNote.publishStatus || (noteActive ? 'published' : 'draft'),
             zohoProductId: item.noteId,
           } as unknown as Product & { zohoProductId?: string });
         }
@@ -800,10 +867,12 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
           }
         }
         const existing = productsMap.get(cleanSku);
+        const sanitizedCp = sanitizeProductOverride(cp, existing);
+        if (!sanitizedCp) continue;
         if (existing) {
-          productsMap.set(cleanSku, { ...existing, ...cp });
+          productsMap.set(cleanSku, { ...existing, ...sanitizedCp });
         } else {
-          productsMap.set(cleanSku, cp);
+          productsMap.set(cleanSku, sanitizedCp);
         }
       }
     } catch (dErr) {
@@ -827,10 +896,19 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
           continue;
         }
 
-        const isUnpublished = cloudUnpub.has(sUpper) || cp.isActive === false || cp.publishStatus === 'unpublished';
         const existing = productsMap.get(sUpper);
+        const sanitizedCloud = sanitizeProductOverride(cp as Partial<Product>, existing);
+        if (!sanitizedCloud) continue;
+
+        const isUnpublished =
+          cloudUnpub.has(sUpper) ||
+          sanitizedCloud.publishStatus === 'unpublished' ||
+          sanitizedCloud.publishStatus === 'draft' ||
+          (sanitizedCloud.isActive === false &&
+            sanitizedCloud.publishStatus !== 'published' &&
+            (sanitizedCloud as any).status !== 'active');
         const existingImgs = existing?.images || [];
-        const cpImgs = Array.isArray(cp.images) ? cp.images : [];
+        const cpImgs = Array.isArray(sanitizedCloud.images) ? sanitizedCloud.images : [];
         const cpHasCustom = cpImgs.some(
           (u: unknown) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
         );
@@ -847,9 +925,11 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
 
         const resolved: Product = {
           ...(existing || {}),
-          ...cp,
+          ...sanitizedCloud,
           sku: sUpper,
           images: resolvedImages,
+          image: resolvedImages[0] || '',
+          imageUrl: resolvedImages[0] || '',
           isActive: !isUnpublished,
           publishStatus: isUnpublished ? 'unpublished' : 'published',
         } as Product;

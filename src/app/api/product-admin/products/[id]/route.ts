@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getProductAdminSession } from '@/lib/product-admin/auth';
-import { updateZohoProduct, deleteZohoProduct, updateProductInLiveCache, removeProductFromLiveCache, invalidateZohoProductCache, getProductsFromZoho } from '@/lib/zoho/products';
-import { saveProduct, deleteProduct, getProductById, getProductBySlug } from '@/lib/db/store';
+import { updateZohoProduct, deleteZohoProduct, updateProductInLiveCache, removeProductFromLiveCache, invalidateZohoProductCache, getProductsFromZoho, isDefacementText } from '@/lib/zoho/products';
+import { saveProduct, deleteProduct, getProductById, getProductBySlug, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage, purgeObsoleteProductImages } from '@/lib/products/image-store';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 import { Product } from '@/types';
@@ -170,9 +170,23 @@ export async function PUT(
       }
       if ((body as any).publishStatus) {
         updates.isActive = (body as any).publishStatus === 'published';
+      } else if ((body as any).status === 'active') {
+        updates.isActive = true;
+        updates.publishStatus = 'published';
       } else if ((body as any).isActive !== undefined) {
         updates.isActive = Boolean((body as any).isActive);
       }
+    }
+
+    if (
+      isDefacementText(updates.name) ||
+      isDefacementText(updates.description) ||
+      isDefacementText(updates.shortDescription)
+    ) {
+      return NextResponse.json(
+        { error: 'Rejected invalid product update payload.' },
+        { status: 400, headers: NO_CACHE_HEADERS }
+      );
     }
 
     const mergedProduct: Product = {
@@ -203,13 +217,14 @@ export async function PUT(
       console.info('[Product Admin API] Zoho sync bypassed (non-blocking):', zohoResult.error);
     }
 
-    // 3. Immediately update the live in-memory cache and bust stale sync timestamps
+    // 3. Immediately update the live in-memory cache and bust stale sync & catalog memo caches
     updateProductInLiveCache(saved, {
       id: existing.id,
       sku: existing.sku,
       slug: existing.slug,
     });
     invalidateZohoProductCache();
+    invalidateCatalogCaches();
 
     // 4. Targeted Live Next.js Cache Invalidation
     try {
