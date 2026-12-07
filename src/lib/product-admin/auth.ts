@@ -12,10 +12,32 @@ const DEFAULT_SECONDARY_EMAIL = 'bazzaroffice5@gmail.com';
 const FIXED_PASSWORD_SCRYPT_HASH =
   'f5d527b358692abbad144f8fc328e0e8:f531a4e7f1d6a249d52aa8dad3961180e6e85b28fccef2e41cb9b7e2fd2c3264209a140393bbd92b9a768ac36c8af21e3a3d2209b6ed64342dd793b45902bfba';
 
-const DEFAULT_SESSION_SECRET =
-  process.env.ADMIN_SECRET_KEY ||
-  process.env.PRODUCT_ADMIN_SESSION_SECRET ||
-  'ob_product_admin_sec_7a2e4f1c9d5e8f0a3b4c6d8e0f1a3b5c7d9e1f3a5b7c9d1e3';
+function getProductAdminSessionSecret(): string {
+  const explicit = process.env.ADMIN_SECRET_KEY || process.env.PRODUCT_ADMIN_SESSION_SECRET;
+  if (explicit && explicit.trim().length >= 16) return explicit.trim();
+
+  const privateMaterial = [
+    process.env.CLOUDINARY_API_SECRET || '',
+    process.env.ZOHO_CLIENT_SECRET || '',
+    process.env.KV_REST_API_TOKEN || '',
+    process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  ]
+    .filter(Boolean)
+    .join(':');
+
+  if (privateMaterial) {
+    return crypto
+      .createHmac('sha256', privateMaterial)
+      .update('officebazzar_product_admin_session_secret_v2')
+      .digest('hex');
+  }
+
+  if (!(globalThis as unknown as { __obProdEphemeralSecret?: string }).__obProdEphemeralSecret) {
+    (globalThis as unknown as { __obProdEphemeralSecret?: string }).__obProdEphemeralSecret =
+      crypto.randomBytes(32).toString('hex');
+  }
+  return (globalThis as unknown as { __obProdEphemeralSecret: string }).__obProdEphemeralSecret;
+}
 
 /**
  * Verify plain text password against stored scrypt hash using timing-safe comparison.
@@ -96,7 +118,7 @@ export function createProductAdminSessionToken(email: string): string {
   const payload = JSON.stringify({ u: email, exp: expiresAt });
   const payloadB64 = Buffer.from(payload).toString('base64url');
   const signature = crypto
-    .createHmac('sha256', DEFAULT_SESSION_SECRET)
+    .createHmac('sha256', getProductAdminSessionSecret())
     .update(payloadB64)
     .digest('base64url');
   return `${payloadB64}.${signature}`;
@@ -115,7 +137,7 @@ export function verifyProductAdminSessionToken(token: string): {
     const [payloadB64, signature] = parts;
 
     const expectedSig = crypto
-      .createHmac('sha256', DEFAULT_SESSION_SECRET)
+      .createHmac('sha256', getProductAdminSessionSecret())
       .update(payloadB64)
       .digest('base64url');
     const sigBuffer = Buffer.from(signature);

@@ -613,6 +613,10 @@ export function getZohoConcurrencyDiagnostics(): {
  * - Rate-limit backoff (429) with Retry-After and jitter
  * - Gateway outage retries (502/503/504) with exponential backoff
  */
+// Cooldown window for non-critical GET reads when Zoho signals 429 / daily API credit limit exceeded
+let zohoReadRateLimitUntil = 0;
+const ZOHO_RATE_LIMIT_COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
+
 export async function zohoFetch<T = unknown>(
   endpoint: string,
   options: RequestInit = {}
@@ -620,6 +624,12 @@ export async function zohoFetch<T = unknown>(
   const method = (options.method || 'GET').toUpperCase();
   const isIdempotent = method === 'GET' || method === 'HEAD' || method === 'PUT';
   const isSafeRead = method === 'GET' || method === 'HEAD';
+
+  // Fail fast on non-critical GET reads during active Zoho 429 / credit-limit cooldown
+  if (isSafeRead && zohoReadRateLimitUntil > Date.now()) {
+    const waitSec = Math.max(1, Math.ceil((zohoReadRateLimitUntil - Date.now()) / 1000));
+    throw new Error(`Zoho CRM read requests temporarily paused due to API rate/credit limit (${waitSec}s remaining).`);
+  }
 
   const apiDomain = getZohoApiDomain();
   const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
@@ -717,17 +727,23 @@ async function executeZohoRequest<T = unknown>(
           continue;
         }
 
-        // Handle Rate Limiting (429)
-        if (response.status === 429 && attempt < MAX_ATTEMPTS) {
-          const retryAfterHeader = response.headers.get('Retry-After');
-          const retryAfterSec = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 0;
-          const jitter = Math.floor(Math.random() * 250);
-          const backoffMs = retryAfterSec > 0
-            ? retryAfterSec * 1000 + jitter
-            : Math.min(3000, Math.pow(2, attempt) * 500 + jitter);
-          console.warn(`[ZohoClient] Rate limit (429) hit for ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
-          await new Promise((r) => setTimeout(r, backoffMs));
-          continue;
+        // Handle Rate Limiting (429) — trip read cooldown on daily/API credit exhaustion instead of retry-storming
+        if (response.status === 429) {
+          const codeStr = String(parsed?.code || parsed?.message || '').toUpperCase();
+          if (codeStr.includes('LIMIT') || codeStr.includes('CREDIT') || attempt >= MAX_ATTEMPTS) {
+            zohoReadRateLimitUntil = Date.now() + ZOHO_RATE_LIMIT_COOLDOWN_MS;
+          }
+          if (attempt < MAX_ATTEMPTS && !codeStr.includes('DAILY')) {
+            const retryAfterHeader = response.headers.get('Retry-After');
+            const retryAfterSec = retryAfterHeader ? parseInt(retryAfterHeader, 10) : 0;
+            const jitter = Math.floor(Math.random() * 250);
+            const backoffMs = retryAfterSec > 0
+              ? Math.min(5000, retryAfterSec * 1000 + jitter)
+              : Math.min(3000, Math.pow(2, attempt) * 500 + jitter);
+            console.warn(`[ZohoClient] Rate limit (429) hit for ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
+            await new Promise((r) => setTimeout(r, backoffMs));
+            continue;
+          }
         }
 
         // Handle Transient Gateway Outage (502, 503, 504)

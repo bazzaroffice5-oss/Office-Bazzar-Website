@@ -2687,7 +2687,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-spiral-binding-machine",
-    "name": "spiral binding machine",
+    "name": "Spiral Binding Machine",
     "slug": "spiral-binding-machine",
     "sku": "OB-COM-1039",
     "categoryId": "printers-technology",
@@ -79391,7 +79391,8 @@ export const SKU_SUBCATEGORY_OVERRIDES: Record<
   'OB-HOU-3637': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
   'OB-HOU-3638': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
   'OB-HOU-3639': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
-  'OB-PAC-2008': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Maintenance' }
+  'OB-PAC-2008': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Maintenance' },
+  'OB-PAC-2010': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Accessories & Tools' }
 };
 
 export const INITIAL_PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => {

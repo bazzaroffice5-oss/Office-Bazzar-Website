@@ -45,7 +45,7 @@ let cachedProducts: Product[] | null = null;
 let lastCacheSync = 0;
 let hasSyncedInitialCatalog = false;
 let inflightSyncPromise: Promise<Product[]> | null = null;
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute server-side cache for instant public storefront responses
+const CACHE_TTL_MS = 15 * 60 * 1000; // 15-minute server-side cache (protects Zoho 24h API credit quota; mutations invalidate immediately)
 
 export function isZohoCacheSynced(): boolean {
   return hasSyncedInitialCatalog && Date.now() - lastCacheSync < CACHE_TTL_MS;
@@ -395,7 +395,11 @@ export function getAllZohoProductMappings(): Record<string, string> {
 
 let cachedNotesMap: Map<string, { noteId: string; product: Partial<Product> & { isDeleted?: boolean } }> | null = null;
 let lastNotesFetchTime = 0;
-const NOTES_CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute TTL for fast in-memory product queries
+let inflightProductNotesPromise: Promise<
+  Map<string, { noteId: string; product: Partial<Product> & { isDeleted?: boolean } }>
+> | null = null;
+const NOTES_CACHE_TTL_MS = 15 * 60 * 1000; // 15-minute TTL + inflight dedup to protect Zoho 24h API credit quota
+const MAX_NOTE_PAGES = 10; // Hard safety cap against runaway pagination loops
 
 /**
  * Retrieve all product sync notes attached to the Office Bazzar Account in Zoho CRM
@@ -407,65 +411,75 @@ async function fetchZohoProductNotes(force = false): Promise<
   if (!force && cachedNotesMap && now - lastNotesFetchTime < NOTES_CACHE_TTL_MS) {
     return cachedNotesMap;
   }
+  if (!force && inflightProductNotesPromise) {
+    return inflightProductNotesPromise;
+  }
 
-  const notesMap = new Map<string, { noteId: string; product: Partial<Product> & { isDeleted?: boolean } }>();
-  if (!(await isZohoConfigured())) return notesMap;
+  const run = (async () => {
+    const notesMap = new Map<string, { noteId: string; product: Partial<Product> & { isDeleted?: boolean } }>();
+    if (!(await isZohoConfigured())) return notesMap;
 
-  try {
-    let hasMore = true;
-    let pageToken: string | undefined = undefined;
-    let page = 1;
+    try {
+      let hasMore = true;
+      let pageToken: string | undefined = undefined;
+      let page = 1;
 
-    while (hasMore) {
-      let endpoint = `/Accounts/${ZOHO_ACCOUNT_PARENT_ID}/Notes?fields=id,Note_Title,Note_Content&per_page=200`;
-      if (pageToken) {
-        endpoint += `&page_token=${pageToken}`;
-      } else if (page > 1) {
-        endpoint += `&page=${page}`;
-      }
+      while (hasMore && page <= MAX_NOTE_PAGES) {
+        let endpoint = `/Accounts/${ZOHO_ACCOUNT_PARENT_ID}/Notes?fields=id,Note_Title,Note_Content&per_page=200`;
+        if (pageToken) {
+          endpoint += `&page_token=${pageToken}`;
+        } else if (page > 1) {
+          endpoint += `&page=${page}`;
+        }
 
-      const res = await zohoFetch<any>(endpoint, { method: 'GET', cache: 'no-store' });
-      if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
-        for (const note of res.data) {
-          if (note.Note_Title && typeof note.Note_Title === 'string') {
-            if (note.Note_Title.startsWith('OB_PROD_')) {
-              const sku = note.Note_Title.replace(/^OB_PROD_/, '').trim().toUpperCase();
-              try {
-                const parsed = JSON.parse(note.Note_Content);
-                notesMap.set(sku, { noteId: note.id, product: parsed });
-              } catch {
-                // ignore malformed note
-              }
-            } else if (note.Note_Title === 'OB_DELETED_SKUS') {
-              deletedSkusNoteId = String(note.id);
-              try {
-                const parsed = JSON.parse(note.Note_Content);
-                if (Array.isArray(parsed)) {
-                  for (const item of parsed) {
-                    if (typeof item === 'string' && item.trim()) {
-                      inMemoryDeletedSkus.add(item.trim().toUpperCase());
+        const res = await zohoFetch<any>(endpoint, { method: 'GET', cache: 'no-store' });
+        if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
+          for (const note of res.data) {
+            if (note.Note_Title && typeof note.Note_Title === 'string') {
+              if (note.Note_Title.startsWith('OB_PROD_')) {
+                const sku = note.Note_Title.replace(/^OB_PROD_/, '').trim().toUpperCase();
+                try {
+                  const parsed = JSON.parse(note.Note_Content);
+                  notesMap.set(sku, { noteId: note.id, product: parsed });
+                } catch {
+                  // ignore malformed note
+                }
+              } else if (note.Note_Title === 'OB_DELETED_SKUS') {
+                deletedSkusNoteId = String(note.id);
+                try {
+                  const parsed = JSON.parse(note.Note_Content);
+                  if (Array.isArray(parsed)) {
+                    for (const item of parsed) {
+                      if (typeof item === 'string' && item.trim()) {
+                        inMemoryDeletedSkus.add(item.trim().toUpperCase());
+                      }
                     }
                   }
+                } catch {
+                  // ignore malformed note
                 }
-              } catch {
-                // ignore malformed note
               }
             }
           }
+          hasMore = res?.info?.more_records === true;
+          pageToken = res?.info?.next_page_token;
+          page++;
+        } else {
+          hasMore = false;
         }
-        hasMore = res?.info?.more_records === true;
-        pageToken = res?.info?.next_page_token;
-        page++;
-      } else {
-        hasMore = false;
       }
+      cachedNotesMap = notesMap;
+      lastNotesFetchTime = Date.now();
+    } catch (err) {
+      console.warn('[ZohoProducts] fetchZohoProductNotes notice:', err);
     }
-    cachedNotesMap = notesMap;
-    lastNotesFetchTime = now;
-  } catch (err) {
-    console.warn('[ZohoProducts] fetchZohoProductNotes notice:', err);
-  }
-  return notesMap;
+    return notesMap;
+  })().finally(() => {
+    inflightProductNotesPromise = null;
+  });
+
+  inflightProductNotesPromise = run;
+  return run;
 }
 
 /**

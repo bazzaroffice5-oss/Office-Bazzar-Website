@@ -8,8 +8,34 @@ export const ADMIN_COOKIE_NAME = 'ob_blog_admin_session';
 const DEFAULT_USERNAME = 'bazzaroffice5@gmail.com';
 const DEFAULT_PASSWORD_HASH =
   'dad416ab2189368389e950507c5cee00:ad62a72c241d063b16480975455f1b6c5cfaecb8e5da4c6d9edbe486768f548fe31346a8ed003804d29fb665a04919f72bf20459bc7e572d88ae13e13fe2a080';
-const DEFAULT_SESSION_SECRET =
-  'ob_admin_sec_9b2e4f7a1c3d5e8f0a2b4c6d8e0f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f';
+function deriveRuntimeSessionSecret(): string {
+  const explicit = process.env.BLOG_ADMIN_SESSION_SECRET || process.env.ADMIN_SECRET_KEY;
+  if (explicit && explicit.trim().length >= 16) return explicit.trim();
+
+  // Derive from private server-only env secrets so no repo-visible fallback secret can ever be forged
+  const privateMaterial = [
+    process.env.CLOUDINARY_API_SECRET || '',
+    process.env.ZOHO_CLIENT_SECRET || '',
+    process.env.KV_REST_API_TOKEN || '',
+    process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  ]
+    .filter(Boolean)
+    .join(':');
+
+  if (privateMaterial) {
+    return crypto
+      .createHmac('sha256', privateMaterial)
+      .update('officebazzar_blog_admin_session_secret_v2')
+      .digest('hex');
+  }
+
+  // Last-resort ephemeral per-process secret (never a hardcoded guessable string)
+  if (!(globalThis as unknown as { __obBlogEphemeralSecret?: string }).__obBlogEphemeralSecret) {
+    (globalThis as unknown as { __obBlogEphemeralSecret?: string }).__obBlogEphemeralSecret =
+      crypto.randomBytes(32).toString('hex');
+  }
+  return (globalThis as unknown as { __obBlogEphemeralSecret: string }).__obBlogEphemeralSecret;
+}
 
 export interface AdminAuthConfig {
   configured: boolean;
@@ -20,12 +46,12 @@ export interface AdminAuthConfig {
 }
 
 /**
- * Retrieve admin authentication configuration with production fallbacks.
+ * Retrieve admin authentication configuration with runtime-derived server secrets.
  */
 export function getAuthConfig(): AdminAuthConfig {
   const username = process.env.BLOG_ADMIN_USERNAME || DEFAULT_USERNAME;
   const passwordHash = process.env.BLOG_ADMIN_PASSWORD_HASH || DEFAULT_PASSWORD_HASH;
-  const sessionSecret = process.env.BLOG_ADMIN_SESSION_SECRET || DEFAULT_SESSION_SECRET;
+  const sessionSecret = deriveRuntimeSessionSecret();
 
   return {
     configured: true,
@@ -96,6 +122,10 @@ export function verifySessionToken(token: string): { valid: boolean; username?: 
     const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
     if (!payload.u || !payload.exp) return { valid: false };
     if (Date.now() > payload.exp) return { valid: false };
+    const { username: configuredUsername } = getAuthConfig();
+    if (String(payload.u).trim().toLowerCase() !== configuredUsername.trim().toLowerCase()) {
+      return { valid: false };
+    }
 
     return { valid: true, username: payload.u };
   } catch {

@@ -130,61 +130,72 @@ function writeLocalBlogState(state: LocalBlogState): void {
   }
 }
 
-// In-memory cache for Zoho Blog Notes
+// In-memory cache + inflight deduplication for Zoho Blog Notes (15-min TTL; Cloudinary is primary)
 let deletedBlogsNoteId: string | null = null;
 let trashedBlogsNoteId: string | null = null;
 let cachedZohoDeletedBlogs: Set<string> | null = null;
 let cachedZohoTrashedBlogs: Set<string> | null = null;
 let lastZohoBlogNotesFetch = 0;
-const ZOHO_BLOG_NOTES_CACHE_TTL = 30 * 1000;
+let inflightZohoBlogNotesPromise: Promise<{ deleted: Set<string>; trashed: Set<string> }> | null = null;
+const ZOHO_BLOG_NOTES_CACHE_TTL = 15 * 60 * 1000;
 
 async function fetchZohoBlogStatusNotes(force = false): Promise<{ deleted: Set<string>; trashed: Set<string> }> {
   const now = Date.now();
   if (!force && cachedZohoDeletedBlogs && cachedZohoTrashedBlogs && now - lastZohoBlogNotesFetch < ZOHO_BLOG_NOTES_CACHE_TTL) {
     return { deleted: cachedZohoDeletedBlogs, trashed: cachedZohoTrashedBlogs };
   }
+  if (!force && inflightZohoBlogNotesPromise) {
+    return inflightZohoBlogNotesPromise;
+  }
 
-  const deleted = new Set<string>();
-  const trashed = new Set<string>();
-  if (!(await isZohoConfigured())) return { deleted, trashed };
+  const run = (async () => {
+    const deleted = new Set<string>();
+    const trashed = new Set<string>();
+    if (!(await isZohoConfigured())) return { deleted, trashed };
 
-  try {
-    const res = await zohoFetch<any>(
-      `/Accounts/${ZOHO_ACCOUNT_PARENT_ID}/Notes?fields=id,Note_Title,Note_Content&per_page=200`,
-      { method: 'GET', cache: 'no-store' }
-    );
-    if (res?.data && Array.isArray(res.data)) {
-      for (const item of res.data) {
-        if (item.Note_Title === 'OB_DELETED_BLOGS') {
-          deletedBlogsNoteId = item.id;
-          if (item.Note_Content) {
-            try {
-              const parsed = JSON.parse(item.Note_Content);
-              if (Array.isArray(parsed)) {
-                parsed.forEach((s) => typeof s === 'string' && deleted.add(s.toLowerCase().trim()));
-              }
-            } catch {}
-          }
-        } else if (item.Note_Title === 'OB_TRASHED_BLOGS') {
-          trashedBlogsNoteId = item.id;
-          if (item.Note_Content) {
-            try {
-              const parsed = JSON.parse(item.Note_Content);
-              if (Array.isArray(parsed)) {
-                parsed.forEach((s) => typeof s === 'string' && trashed.add(s.toLowerCase().trim()));
-              }
-            } catch {}
+    try {
+      const res = await zohoFetch<any>(
+        `/Accounts/${ZOHO_ACCOUNT_PARENT_ID}/Notes?fields=id,Note_Title,Note_Content&per_page=200`,
+        { method: 'GET', cache: 'no-store' }
+      );
+      if (res?.data && Array.isArray(res.data)) {
+        for (const item of res.data) {
+          if (item.Note_Title === 'OB_DELETED_BLOGS') {
+            deletedBlogsNoteId = item.id;
+            if (item.Note_Content) {
+              try {
+                const parsed = JSON.parse(item.Note_Content);
+                if (Array.isArray(parsed)) {
+                  parsed.forEach((s) => typeof s === 'string' && deleted.add(s.toLowerCase().trim()));
+                }
+              } catch {}
+            }
+          } else if (item.Note_Title === 'OB_TRASHED_BLOGS') {
+            trashedBlogsNoteId = item.id;
+            if (item.Note_Content) {
+              try {
+                const parsed = JSON.parse(item.Note_Content);
+                if (Array.isArray(parsed)) {
+                  parsed.forEach((s) => typeof s === 'string' && trashed.add(s.toLowerCase().trim()));
+                }
+              } catch {}
+            }
           }
         }
       }
+      cachedZohoDeletedBlogs = deleted;
+      cachedZohoTrashedBlogs = trashed;
+      lastZohoBlogNotesFetch = Date.now();
+    } catch (err) {
+      console.warn('[BlogStore] Error fetching Zoho blog status notes:', err);
     }
-    cachedZohoDeletedBlogs = deleted;
-    cachedZohoTrashedBlogs = trashed;
-    lastZohoBlogNotesFetch = now;
-  } catch (err) {
-    console.warn('[BlogStore] Error fetching Zoho blog status notes:', err);
-  }
-  return { deleted, trashed };
+    return { deleted, trashed };
+  })().finally(() => {
+    inflightZohoBlogNotesPromise = null;
+  });
+
+  inflightZohoBlogNotesPromise = run;
+  return run;
 }
 
 export async function recordZohoBlogStatus(slug: string, status: 'published' | 'draft' | 'scheduled' | 'trash'): Promise<void> {
@@ -288,36 +299,45 @@ export async function getDurableDeletedSlugs(): Promise<Set<string>> {
     }
   }
 
-  // 3. Read Zoho CRM Account Notes fallback (survives cold starts even if KV unconfigured)
-  try {
-    const { deleted } = await fetchZohoBlogStatusNotes();
-    deleted.forEach((s) => deletedSet.add(s));
-  } catch {}
-
-  // 4. Read Cloudinary raw JSON state store (guaranteed durable store)
+  // 3. Read Cloudinary raw JSON state store first (primary durable store — avoids burning Zoho API credits on reads)
+  let cloudinaryLoaded = false;
   try {
     const cloudDeleted = await getDurableBlogDeletedSlugs();
     cloudDeleted.forEach((s) => deletedSet.add(s));
+    cloudinaryLoaded = true;
   } catch {}
+
+  // 4. Only fall back to Zoho CRM Account Notes if Cloudinary store was unavailable
+  if (!cloudinaryLoaded) {
+    try {
+      const { deleted } = await fetchZohoBlogStatusNotes();
+      deleted.forEach((s) => deletedSet.add(s));
+    } catch {}
+  }
 
   return deletedSet;
 }
 
 /**
- * Returns set of trashed post slugs from Zoho Notes, Cloudinary DB, and Cloud KV.
+ * Returns set of trashed post slugs from Cloudinary DB (primary) with Zoho Notes fallback.
  */
 export async function getDurableTrashedSlugs(): Promise<Set<string>> {
   const trashedSet = new Set<string>();
-  try {
-    const { trashed } = await fetchZohoBlogStatusNotes();
-    trashed.forEach((s) => trashedSet.add(s));
-  } catch {}
+  let cloudinaryLoaded = false;
 
-  // Read Cloudinary raw JSON state store trashed slugs
+  // Read Cloudinary raw JSON state store trashed slugs first (avoids burning Zoho API credits)
   try {
     const cloudTrashed = await getDurableBlogTrashedSlugs();
     cloudTrashed.forEach((s) => trashedSet.add(s));
+    cloudinaryLoaded = true;
   } catch {}
+
+  if (!cloudinaryLoaded) {
+    try {
+      const { trashed } = await fetchZohoBlogStatusNotes();
+      trashed.forEach((s) => trashedSet.add(s));
+    } catch {}
+  }
 
   return trashedSet;
 }
@@ -688,7 +708,7 @@ export async function listAllAdminPosts(): Promise<AdminBlogPost[]> {
  */
 export async function getAdminPostBySlug(slug: string): Promise<AdminBlogPost | null> {
   const cleanSlug = slug.toLowerCase().trim();
-  const blogState = await getDurableBlogState();
+  const blogState = await getDurableBlogState(true);
   const deletedSlugs = new Set([
     ...(await getDurableDeletedSlugs()),
     ...blogState.deletedSlugs.map((s) => s.toLowerCase()),
