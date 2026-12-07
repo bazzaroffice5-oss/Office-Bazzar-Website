@@ -248,15 +248,16 @@ export default function ProductDetailClient({
 
           {/* Product Overview — Clean 2-Line Product-Specific Description */}
           {(() => {
-            const overviewText = !isBoilerplateProductDescription(product.description)
+            const descContext = {
+              name: product.name,
+              brandName: product.brandName,
+              categoryName: product.categoryName,
+              subcategoryName: product.subcategoryName,
+              packSize: product.packSize,
+            };
+            const overviewText = !isBoilerplateProductDescription(product.description, descContext)
               ? (product.description || '').trim()
-              : buildSimpleProductDescription({
-                  name: product.name,
-                  brandName: product.brandName,
-                  categoryName: product.categoryName,
-                  subcategoryName: product.subcategoryName,
-                  packSize: product.packSize,
-                });
+              : buildSimpleProductDescription(descContext);
 
             if (!overviewText) return null;
 

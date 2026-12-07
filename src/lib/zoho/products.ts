@@ -964,14 +964,15 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
       productsMap.delete(s);
       continue;
     }
-    if (isBoilerplateProductDescription(p.description)) {
-      p.description = buildSimpleProductDescription({
-        name: p.name,
-        brandName: p.brandName,
-        categoryName: p.categoryName,
-        subcategoryName: p.subcategoryName,
-        packSize: p.packSize,
-      });
+    const descContext = {
+      name: p.name,
+      brandName: p.brandName,
+      categoryName: p.categoryName,
+      subcategoryName: p.subcategoryName,
+      packSize: p.packSize,
+    };
+    if (isBoilerplateProductDescription(p.description, descContext)) {
+      p.description = buildSimpleProductDescription(descContext);
     }
   }
 

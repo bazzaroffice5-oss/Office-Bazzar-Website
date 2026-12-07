@@ -389,20 +389,21 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
         (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
         (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
     )
-    .map((p) =>
-      isBoilerplateProductDescription(p.description)
+    .map((p) => {
+      const descContext = {
+        name: p.name,
+        brandName: p.brandName,
+        categoryName: p.categoryName,
+        subcategoryName: p.subcategoryName,
+        packSize: p.packSize,
+      };
+      return isBoilerplateProductDescription(p.description, descContext)
         ? {
             ...p,
-            description: buildSimpleProductDescription({
-              name: p.name,
-              brandName: p.brandName,
-              categoryName: p.categoryName,
-              subcategoryName: p.subcategoryName,
-              packSize: p.packSize,
-            }),
+            description: buildSimpleProductDescription(descContext),
           }
-        : p
-    );
+        : p;
+    });
 
   // Pre-sort once by deterministic relevance + SKU tie-breaker
   active.sort((a, b) => {
@@ -701,25 +702,38 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
   await ensureCatalogSynced(false);
   await syncCustomProducts(false);
 
+  const normalizeDesc = (p: Product): Product => {
+    const descContext = {
+      name: p.name,
+      brandName: p.brandName,
+      categoryName: p.categoryName,
+      subcategoryName: p.subcategoryName,
+      packSize: p.packSize,
+    };
+    return isBoilerplateProductDescription(p.description, descContext)
+      ? { ...p, description: buildSimpleProductDescription(descContext) }
+      : p;
+  };
+
   // 2. Instant O(1) in-memory index from authoritative Zoho CRM catalog
   const cached = getCachedProductBySlug(cleanSlug);
   if (cached && isPublicActive(cached)) {
     if (cached.sku && (await isProductDeletedDurable(cached.sku))) return null;
-    return cached;
+    return normalizeDesc(cached);
   }
 
   // 3. Fallback: Active in-memory pool (includes synced Cloudinary & custom products)
   const warmMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p));
   if (warmMatch) {
     if (warmMatch.sku && (await isProductDeletedDurable(warmMatch.sku))) return null;
-    return warmMatch;
+    return normalizeDesc(warmMatch);
   }
 
   // 4. Fallback: Durable custom product lookup (~15ms directly from KV)
   try {
     const durableMatch = await getCustomProductBySlugDurable(cleanSlug);
     if (durableMatch && isPublicActive(durableMatch)) {
-      return durableMatch;
+      return normalizeDesc(durableMatch);
     }
   } catch {
     // continue to forced durable sync
@@ -731,7 +745,7 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
     const freshMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p));
     if (freshMatch) {
       if (freshMatch.sku && (await isProductDeletedDurable(freshMatch.sku))) return null;
-      return freshMatch;
+      return normalizeDesc(freshMatch);
     }
   } catch {
     // ignore
