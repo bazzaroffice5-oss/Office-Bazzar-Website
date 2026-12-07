@@ -156,14 +156,30 @@ const notificationLogsList: NotificationLog[] = storeState.notificationLogsList;
 
 let lastSyncCustomTime = 0;
 let lastKnownCustomVersion = '';
-const SYNC_CUSTOM_THROTTLE_MS = 60 * 1000; // 60-second throttle to prevent blocking Cloudinary roundtrips on public browsing
+let inflightSyncCustomPromise: Promise<void> | null = null;
+const SYNC_CUSTOM_THROTTLE_MS = 10 * 60 * 1000; // 10-minute throttle to minimize Fluid CPU & origin transfers
+
+// Module-level TTL memoization for read-only active catalog pool & filter aggregations
+const CATALOG_MEMO_TTL_MS = 5 * 60 * 1000; // 5 minutes
+let memoizedActivePool: { products: Product[]; fetchedAt: number } | null = null;
+let memoizedFilterMetadata: { data: CatalogFilterMetadata; fetchedAt: number } | null = null;
+
+function invalidateCatalogMemoCaches() {
+  memoizedActivePool = null;
+  memoizedFilterMetadata = null;
+}
 
 async function syncCustomProducts(force = false) {
   const now = Date.now();
   if (!force && now - lastSyncCustomTime < SYNC_CUSTOM_THROTTLE_MS && storeState.productsList.length > 0) {
     return;
   }
-  lastSyncCustomTime = now;
+  if (!force && inflightSyncCustomPromise) {
+    return inflightSyncCustomPromise;
+  }
+
+  const runSync = async () => {
+    lastSyncCustomTime = Date.now();
 
   let remoteVersion = '';
   try {
@@ -284,21 +300,47 @@ async function syncCustomProducts(force = false) {
   }
 
   productsList = storeState.productsList;
+  };
+
+  inflightSyncCustomPromise = runSync().finally(() => {
+    inflightSyncCustomPromise = null;
+  });
+  return inflightSyncCustomPromise;
 }
 
-// ----------------------------------------------------------------------
-// PRODUCT CATALOG METHODS (Primary Database: Zoho CRM Products Module)
-// ----------------------------------------------------------------------
-
-export async function getProducts(filters?: FilterParams): Promise<{ products: Product[]; total: number }> {
-  // Primary: Authoritative catalog sourced directly from Zoho CRM (with server-side edge caching)
-  const zohoProducts = await getProductsFromZoho();
-  if (zohoProducts && zohoProducts.length > 0) {
-    storeState.productsList = zohoProducts;
+/**
+ * Returns the memoized, deterministically relevance-sorted active product pool.
+ * Uses safe try/catch fallbacks so Zoho/Cloudinary/KV degradation never throws 500s.
+ */
+async function getMemoizedActiveProductPool(): Promise<Product[]> {
+  const now = Date.now();
+  if (memoizedActivePool && now - memoizedActivePool.fetchedAt < CATALOG_MEMO_TTL_MS) {
+    return memoizedActivePool.products;
   }
-  await syncCustomProducts();
-  const deletedSkus = await getZohoDeletedSkus();
-  let result = storeState.productsList.filter(
+
+  try {
+    const zohoProducts = await getProductsFromZoho();
+    if (zohoProducts && zohoProducts.length > 0) {
+      storeState.productsList = zohoProducts;
+    }
+  } catch (err) {
+    console.warn('[Store] Non-blocking Zoho catalog fallback:', err instanceof Error ? err.message : err);
+  }
+
+  try {
+    await syncCustomProducts();
+  } catch (err) {
+    console.warn('[Store] Non-blocking custom product sync fallback:', err instanceof Error ? err.message : err);
+  }
+
+  let deletedSkus = new Set<string>();
+  try {
+    deletedSkus = await getZohoDeletedSkus();
+  } catch {
+    deletedSkus = new Set<string>();
+  }
+
+  const active = storeState.productsList.filter(
     (p) =>
       p.isActive !== false &&
       !(p as any).isDeleted &&
@@ -306,6 +348,49 @@ export async function getProducts(filters?: FilterParams): Promise<{ products: P
       (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
       (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
   );
+
+  // Pre-sort once by deterministic relevance + SKU tie-breaker
+  active.sort((a, b) => {
+    if (a.bestseller && !b.bestseller) return -1;
+    if (!a.bestseller && b.bestseller) return 1;
+    if (a.featured && !b.featured) return -1;
+    if (!a.featured && b.featured) return 1;
+    const ratingDiff = (b.rating ?? 0) - (a.rating ?? 0);
+    if (ratingDiff !== 0) return ratingDiff;
+    return a.sku.localeCompare(b.sku);
+  });
+
+  memoizedActivePool = { products: active, fetchedAt: Date.now() };
+  return active;
+}
+
+// ----------------------------------------------------------------------
+// PRODUCT CATALOG METHODS (Primary Database: Zoho CRM Products Module)
+// ----------------------------------------------------------------------
+
+export async function getProducts(filters?: FilterParams): Promise<{ products: Product[]; total: number }> {
+  const activePool = await getMemoizedActiveProductPool();
+  const hasFilters = Boolean(
+    filters?.query ||
+      filters?.category ||
+      filters?.subcategory ||
+      filters?.brand ||
+      filters?.minPrice !== undefined ||
+      filters?.maxPrice !== undefined ||
+      filters?.inStockOnly
+  );
+  const activeSort = filters?.sortBy || 'relevance';
+
+  // Fast path: default relevance sort with no filters -> zero cloning, zero re-sorting across 1,948 products
+  if (!hasFilters && activeSort === 'relevance') {
+    const total = activePool.length;
+    const page = Math.max(1, filters?.page || 1);
+    const limit = Math.max(1, Math.min(filters?.limit ?? 50, 5000));
+    const startIndex = (page - 1) * limit;
+    return { products: activePool.slice(startIndex, startIndex + limit), total };
+  }
+
+  let result = hasFilters ? activePool : [...activePool];
 
   if (filters?.query) {
     const q = filters.query.toLowerCase().trim();
@@ -379,12 +464,11 @@ export async function getProducts(filters?: FilterParams): Promise<{ products: P
     result = result.filter((p) => (p.stockQuantity ?? 0) > 0);
   }
 
-  // Always apply deterministic sorting with SKU tie-breaker so displayed products stay steady across requests
-  const activeSort = filters?.sortBy || 'relevance';
+  // Always apply deterministic sorting with SKU tie-breaker (skip re-sort for 'relevance' since activePool is pre-sorted)
   switch (activeSort) {
     case 'price_asc':
     case 'price-low':
-      result.sort((a, b) => {
+      result = [...result].sort((a, b) => {
         const diff = (a.price ?? 0) - (b.price ?? 0);
         if (diff !== 0) return diff;
         return a.sku.localeCompare(b.sku);
@@ -392,28 +476,28 @@ export async function getProducts(filters?: FilterParams): Promise<{ products: P
       break;
     case 'price_desc':
     case 'price-high':
-      result.sort((a, b) => {
+      result = [...result].sort((a, b) => {
         const diff = (b.price ?? 0) - (a.price ?? 0);
         if (diff !== 0) return diff;
         return a.sku.localeCompare(b.sku);
       });
       break;
     case 'rating':
-      result.sort((a, b) => {
+      result = [...result].sort((a, b) => {
         const diff = (b.rating ?? 0) - (a.rating ?? 0);
         if (diff !== 0) return diff;
         return a.sku.localeCompare(b.sku);
       });
       break;
     case 'name':
-      result.sort((a, b) => {
+      result = [...result].sort((a, b) => {
         const diff = a.name.localeCompare(b.name);
         if (diff !== 0) return diff;
         return a.sku.localeCompare(b.sku);
       });
       break;
     case 'newest':
-      result.sort((a, b) => {
+      result = [...result].sort((a, b) => {
         const diff = b.id.localeCompare(a.id);
         if (diff !== 0) return diff;
         return a.sku.localeCompare(b.sku);
@@ -421,15 +505,7 @@ export async function getProducts(filters?: FilterParams): Promise<{ products: P
       break;
     case 'relevance':
     default:
-      result.sort((a, b) => {
-        if (a.bestseller && !b.bestseller) return -1;
-        if (!a.bestseller && b.bestseller) return 1;
-        if (a.featured && !b.featured) return -1;
-        if (!a.featured && b.featured) return 1;
-        const ratingDiff = (b.rating ?? 0) - (a.rating ?? 0);
-        if (ratingDiff !== 0) return ratingDiff;
-        return a.sku.localeCompare(b.sku);
-      });
+      // Already deterministically sorted in getMemoizedActiveProductPool()
       break;
   }
 
@@ -451,20 +527,12 @@ export interface CatalogFilterMetadata {
 }
 
 export const getCatalogFilterMetadata = cache(async (): Promise<CatalogFilterMetadata> => {
-  const zohoProducts = await getProductsFromZoho();
-  if (zohoProducts && zohoProducts.length > 0) {
-    storeState.productsList = zohoProducts;
+  const now = Date.now();
+  if (memoizedFilterMetadata && now - memoizedFilterMetadata.fetchedAt < CATALOG_MEMO_TTL_MS) {
+    return memoizedFilterMetadata.data;
   }
-  await syncCustomProducts();
-  const deletedSkus = await getZohoDeletedSkus();
-  const pool = storeState.productsList.filter(
-    (p) =>
-      p.isActive !== false &&
-      !(p as any).isDeleted &&
-      !deletedSkus.has(p.sku.toUpperCase()) &&
-      (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-      (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
-  );
+
+  const pool = await getMemoizedActiveProductPool();
 
   const brandMap = new Map<string, { id: string; name: string }>();
   BRANDS.forEach((b) => {
@@ -503,13 +571,16 @@ export const getCatalogFilterMetadata = cache(async (): Promise<CatalogFilterMet
 
   const availableBrands = Array.from(brandMap.values()).sort((a, b) => a.name.localeCompare(b.name));
 
-  return {
+  const metadata: CatalogFilterMetadata = {
     categoryCounts,
     subcategoryCounts,
     brandCounts,
     availableBrands,
     totalActiveProducts: pool.length,
   };
+
+  memoizedFilterMetadata = { data: metadata, fetchedAt: Date.now() };
+  return metadata;
 });
 
 async function ensureCatalogSynced(force = false): Promise<Product[]> {
@@ -893,6 +964,7 @@ export async function updateOrderStatus(
 // ----------------------------------------------------------------------
 
 export async function saveProduct(productData: Partial<Product>): Promise<Product> {
+  invalidateCatalogMemoCaches();
   // Find existing product in store to preserve fields not included in partial update
   const existingInStore = storeState.productsList.find(
     (p) =>
@@ -985,6 +1057,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
 }
 
 export async function deleteProduct(productId: string): Promise<boolean> {
+  invalidateCatalogMemoCaches();
   const cleanId = productId.trim();
   const cleanUpper = cleanId.toUpperCase();
   const cleanLower = cleanId.toLowerCase();

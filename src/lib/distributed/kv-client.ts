@@ -28,8 +28,18 @@ function normalizeRestUrl(rawUrl: string): string | null {
   }
 }
 
+let cachedKVConfig: KVConfig | null | undefined = undefined;
+
 export function getKVConfig(): KVConfig | null {
+  if (cachedKVConfig !== undefined) return cachedKVConfig;
   if (typeof process === 'undefined' || !process.env) return null;
+
+  const resolved = resolveKVConfig();
+  cachedKVConfig = resolved;
+  return resolved;
+}
+
+function resolveKVConfig(): KVConfig | null {
 
   // 1. Direct candidate pairs in order of preference:
   const candidatePairs: [string, string][] = [
@@ -110,6 +120,8 @@ export async function callKV<T = any>(command: (string | number)[]): Promise<T |
   const config = getKVConfig();
   if (!config) return null;
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 2500);
   try {
     const response = await fetch(`${config.url}`, {
       method: 'POST',
@@ -118,7 +130,9 @@ export async function callKV<T = any>(command: (string | number)[]): Promise<T |
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(command),
-    });
+      cache: 'no-store',
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeoutId));
 
     if (!response.ok) {
       return null;

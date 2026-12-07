@@ -136,14 +136,20 @@ export default async function CategoryPage({
 
   // Fetch filter metadata (subcategory counts) and paginated products if listing view is open
   const [filterMetadata, productsData] = await Promise.all([
-    getCatalogFilterMetadata(),
+    getCatalogFilterMetadata().catch(() => ({
+      categoryCounts: {} as Record<string, number>,
+      subcategoryCounts: {} as Record<string, number>,
+      brandCounts: {} as Record<string, number>,
+      availableBrands: [] as { id: string; name: string }[],
+      totalActiveProducts: 0,
+    })),
     isProductListingOpen
       ? getProducts({
           category: category.slug,
           subcategory: effectiveSub,
           page: currentPage,
           limit,
-        })
+        }).catch(() => ({ products: [], total: 0 }))
       : Promise.resolve({ products: [], total: 0 }),
   ]);
 

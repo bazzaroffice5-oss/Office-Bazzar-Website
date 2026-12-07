@@ -25,8 +25,8 @@ import {
   KeystaticBlogPost,
 } from '@/lib/keystatic/reader';
 
-export const dynamic = 'force-dynamic'; // Always resolve live Cloudinary/durable + Keystatic posts without build-time static 404s
-export const revalidate = 0;
+export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation from Blog Admin
+export const dynamicParams = true;
 
 export async function generateMetadata({
   params,

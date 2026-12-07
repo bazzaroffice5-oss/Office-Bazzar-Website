@@ -24,7 +24,16 @@ interface DurableAnalyticsPayload {
 let memoryQuotes: QuoteLogRecord[] = [];
 let memoryPageViews: PageViewRecord[] = [];
 let lastCloudFetchTime = 0;
-const CACHE_TTL_MS = 5 * 1000;
+const CACHE_TTL_MS = 60 * 1000; // 60s TTL to reduce repeated Cloudinary analytics fetches
+
+function safeJsonParse<T>(raw: unknown): T | null {
+  if (typeof raw !== 'string') return (raw as T) ?? null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
 
 export function formatToIST(date: Date): string {
   try {
@@ -74,11 +83,14 @@ async function querySupabase<T>(endpoint: string, options: RequestInit = {}): Pr
       headers['Prefer'] = 'return=representation';
     }
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
     const res = await fetch(`${cfg.url}/rest/v1/${endpoint}`, {
       ...options,
       headers,
       cache: 'no-store',
-    });
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeoutId));
 
     if (res.ok) {
       return (await res.json()) as T;
@@ -120,6 +132,8 @@ async function callKV(command: any[]): Promise<any> {
   if (!cfg) return null;
 
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
     const res = await fetch(cfg.url, {
       method: 'POST',
       headers: {
@@ -128,7 +142,8 @@ async function callKV(command: any[]): Promise<any> {
       },
       body: JSON.stringify(command),
       cache: 'no-store',
-    });
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeoutId));
     if (res.ok) {
       const data = await res.json();
       return data?.result;
@@ -254,9 +269,11 @@ export async function recordPageView(view: PageViewRecord): Promise<void> {
       }).catch(() => {});
     }
 
-    // 2. Dual-persist to Upstash KV list (capped at 2000 recent items)
+    // 2. Dual-persist to Upstash KV list (probabilistic LTRIM to cut KV round-trips in half)
     await callKV(['LPUSH', KV_KEY_ANALYTICS_VIEWS, JSON.stringify(view)]).catch(() => {});
-    await callKV(['LTRIM', KV_KEY_ANALYTICS_VIEWS, 0, 1999]).catch(() => {});
+    if (Math.random() < 0.05) {
+      await callKV(['LTRIM', KV_KEY_ANALYTICS_VIEWS, 0, 1999]).catch(() => {});
+    }
 
     // 3. Update memory list
     memoryPageViews = [view, ...memoryPageViews].slice(0, 2000);
@@ -323,11 +340,11 @@ export async function getAnalyticsData(range: DateRangePreset = 'all'): Promise<
     ]);
 
     if (Array.isArray(kvQuoteStrings) && kvQuoteStrings.length > 0) {
-      quotes = kvQuoteStrings.map((str: any) => (typeof str === 'string' ? JSON.parse(str) : str)).filter(Boolean);
+      quotes = kvQuoteStrings.map((str: any) => safeJsonParse<QuoteLogRecord>(str)).filter(Boolean) as QuoteLogRecord[];
     }
 
     if (Array.isArray(kvViewStrings) && kvViewStrings.length > 0) {
-      views = kvViewStrings.map((str: any) => (typeof str === 'string' ? JSON.parse(str) : str)).filter(Boolean);
+      views = kvViewStrings.map((str: any) => safeJsonParse<PageViewRecord>(str)).filter(Boolean) as PageViewRecord[];
     }
 
     // 3. Fallback to Cloudinary if KV also empty

@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
   let catalogLatency = 0;
   try {
     const catStart = Date.now();
-    const { total } = await getProducts();
+    const { total } = await getProducts({ limit: 1 });
     catalogCount = total;
     catalogLatency = Date.now() - catStart;
     catalogHealthy = total >= 1900;

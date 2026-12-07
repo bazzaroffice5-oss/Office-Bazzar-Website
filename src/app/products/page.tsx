@@ -5,7 +5,7 @@ import { FilterParams, Product } from '@/types';
 import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 
-export const revalidate = 120;
+export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation on admin updates
 
 function formatSlugLabel(raw: string): string {
   return raw
@@ -124,7 +124,13 @@ export default async function ProductsPage({
 
   const [filterMetadata, { products: paginatedProducts, total: totalProducts }, allCategories] =
     await Promise.all([
-      getCatalogFilterMetadata(),
+      getCatalogFilterMetadata().catch(() => ({
+        categoryCounts: {},
+        subcategoryCounts: {},
+        brandCounts: {},
+        availableBrands: [],
+        totalActiveProducts: 0,
+      })),
       getProducts({
         query: resolvedSearchParams?.query,
         category: resolvedSearchParams?.category,
@@ -133,8 +139,8 @@ export default async function ProductsPage({
         sortBy: resolvedSearchParams?.sort as FilterParams['sortBy'],
         page: currentPage,
         limit,
-      }),
-      getCategories(),
+      }).catch(() => ({ products: [] as Product[], total: 0 })),
+      getCategories().catch(() => []),
     ]);
 
   // Trim heavy detail-only fields from listing cards to keep serialized HTML compact

@@ -11,6 +11,11 @@ import { getDurableBlogState } from '@/lib/durable-store';
 // Initialize server-side Keystatic reader reading directly from repo content
 const reader = createReader(process.cwd(), keystaticConfig);
 
+// Module-level TTL memoization for compiled published blog posts (avoids per-request disk + Cloudinary + regex CPU)
+const BLOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+let publishedPostsCache: { posts: KeystaticBlogPost[]; fetchedAt: number } | null = null;
+let inflightPublishedPostsPromise: Promise<KeystaticBlogPost[]> | null = null;
+
 export interface KeystaticBlogPost {
   id: string;
   slug: string;
@@ -275,11 +280,72 @@ export async function getBlogPosts(options: {
 }> {
   const { page = 1, perPage = 12, categorySlug, search, includeDrafts = false } = options;
 
+  // Fast path: reuse module-level memoized published posts array (5-min TTL + in-flight deduplication)
+  if (!includeDrafts) {
+    const now = Date.now();
+    let basePosts: KeystaticBlogPost[] | null = null;
+    if (publishedPostsCache && now - publishedPostsCache.fetchedAt < BLOG_CACHE_TTL_MS) {
+      basePosts = publishedPostsCache.posts;
+    } else if (inflightPublishedPostsPromise) {
+      basePosts = await inflightPublishedPostsPromise;
+    }
+
+    if (basePosts) {
+      let filtered = basePosts;
+      if (categorySlug) {
+        const targetSlug = categorySlug.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        filtered = filtered.filter(
+          (p) =>
+            p.category.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug ||
+            p.categories.some((c) => c.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug)
+        );
+      }
+      if (search && search.trim().length > 0) {
+        const q = search.toLowerCase().trim();
+        filtered = filtered.filter(
+          (p) =>
+            p.title.toLowerCase().includes(q) ||
+            p.excerpt.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q)
+        );
+      }
+      const startIdx = (page - 1) * perPage;
+      return {
+        posts: filtered.slice(startIdx, startIdx + perPage),
+        totalPages: Math.max(1, Math.ceil(filtered.length / perPage)),
+        totalPosts: filtered.length,
+      };
+    }
+  }
+
+  let resolveInflight: ((posts: KeystaticBlogPost[]) => void) | undefined;
+  const finishInflight = (result: KeystaticBlogPost[]) => {
+    if (resolveInflight) {
+      const fn = resolveInflight;
+      resolveInflight = undefined;
+      fn(result);
+    }
+    inflightPublishedPostsPromise = null;
+  };
+  if (!includeDrafts && !inflightPublishedPostsPromise) {
+    inflightPublishedPostsPromise = new Promise<KeystaticBlogPost[]>((resolve) => {
+      resolveInflight = resolve;
+    });
+  }
+
+  try {
   const [deletedSlugs, trashedSlugs, durablePosts, blogState] = await Promise.all([
-    getDurableDeletedSlugs(),
-    getDurableTrashedSlugs(),
-    getDurablePosts(),
-    getDurableBlogState(),
+    getDurableDeletedSlugs().catch(() => new Set<string>()),
+    getDurableTrashedSlugs().catch(() => new Set<string>()),
+    getDurablePosts().catch(() => new Map<string, any>()),
+    getDurableBlogState().catch(() => ({
+      version: 0,
+      updatedAt: '',
+      posts: {} as Record<string, any>,
+      deletedSlugs: [] as string[],
+      trashedSlugs: [] as string[],
+      unpublishedSlugs: [] as string[],
+    })),
   ]);
 
   const allDeleted = new Set([
@@ -493,6 +559,16 @@ export async function getBlogPosts(options: {
 
   let posts: KeystaticBlogPost[] = Array.from(postMap.values());
 
+  // Sort newest first BEFORE caching the canonical published list
+  posts.sort(
+    (a, b) => new Date(b.publishedIsoDate).getTime() - new Date(a.publishedIsoDate).getTime()
+  );
+
+  if (!includeDrafts) {
+    publishedPostsCache = { posts, fetchedAt: Date.now() };
+    finishInflight(posts);
+  }
+
   // Filter by category
   if (categorySlug) {
     const targetSlug = categorySlug.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -514,11 +590,6 @@ export async function getBlogPosts(options: {
     );
   }
 
-  // Sort newest first
-  posts.sort(
-    (a, b) => new Date(b.publishedIsoDate).getTime() - new Date(a.publishedIsoDate).getTime()
-  );
-
   const startIdx = (page - 1) * perPage;
   const paginated = posts.slice(startIdx, startIdx + perPage);
 
@@ -527,6 +598,17 @@ export async function getBlogPosts(options: {
     totalPages: Math.max(1, Math.ceil(posts.length / perPage)),
     totalPosts: posts.length,
   };
+  } catch (err) {
+    console.warn('[Keystatic Reader] Non-blocking getBlogPosts fallback:', err instanceof Error ? err.message : err);
+    finishInflight(publishedPostsCache?.posts || []);
+    const fallback = publishedPostsCache?.posts || [];
+    const startIdx = (page - 1) * perPage;
+    return {
+      posts: fallback.slice(startIdx, startIdx + perPage),
+      totalPages: Math.max(1, Math.ceil(fallback.length / perPage)),
+      totalPosts: fallback.length,
+    };
+  }
 }
 
 /**
@@ -541,6 +623,20 @@ export async function getBlogPostBySlug(
 
   const cleanSlug = normalizeBlogSlugCandidate(slug);
   if (!cleanSlug) return null;
+
+  // Fast path: check warm memoized published posts cache first (0 disk/network I/O)
+  if (
+    !includeDrafts &&
+    publishedPostsCache &&
+    Date.now() - publishedPostsCache.fetchedAt < BLOG_CACHE_TTL_MS
+  ) {
+    const warmMatch = publishedPostsCache.posts.find(
+      (p) =>
+        p.slug === cleanSlug ||
+        normalizeBlogSlugCandidate(p.slug) === cleanSlug
+    );
+    if (warmMatch) return warmMatch;
+  }
 
   // 1. If slug is permanently deleted or trashed, NEVER return it for public view!
   const [deletedSlugs, trashedSlugs, blogState] = await Promise.all([

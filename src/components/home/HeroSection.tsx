@@ -150,7 +150,7 @@ export default function HeroSection() {
                       priority
                       fetchPriority="high"
                       className="object-contain"
-                      sizes="(max-width: 768px) 100vw, 50vw"
+                      sizes="(max-width: 768px) 46vw, 310px"
                     />
                   </div>
                 </div>

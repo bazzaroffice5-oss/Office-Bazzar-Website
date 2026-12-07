@@ -106,8 +106,8 @@ export default async function ProductPage({
   }
 
   const [rawRelatedProducts, brands] = await Promise.all([
-    getRelatedProducts(product.id, 8),
-    getBrands(),
+    getRelatedProducts(product.id, 8).catch(() => []),
+    getBrands().catch(() => []),
   ]);
 
   // Trim heavy detail-only fields from related product cards to keep HTML size compact

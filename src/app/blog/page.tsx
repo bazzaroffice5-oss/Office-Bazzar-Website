@@ -20,8 +20,7 @@ import {
   normalizeBlogSlugCandidate,
 } from '@/lib/keystatic/reader';
 
-export const dynamic = 'force-dynamic'; // Always serve live Cloudinary/durable + Keystatic posts
-export const revalidate = 0;
+export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation from Blog Admin
 
 export const metadata: Metadata = constructMetadata({
   title: 'Corporate Procurement & Facility Guides',
@@ -52,8 +51,8 @@ export default async function BlogListingPage({ searchParams }: BlogPageProps) {
         perPage: 9,
         categorySlug: activeCategory || undefined,
         search: searchQuery || undefined,
-      }),
-      getAllBlogCategories(),
+      }).catch(() => ({ posts: [], totalPages: 1, totalPosts: 0 })),
+      getAllBlogCategories().catch(() => []),
     ]);
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd([

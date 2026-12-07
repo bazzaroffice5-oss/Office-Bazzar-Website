@@ -84,9 +84,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           <WishlistProvider>
             <RFQProvider>
               {children}
-              <CartDrawer />
-              <PincodeModal />
-              {mountDeferredWidgets ? <BazzarAIChatbot /> : null}
+              {mountDeferredWidgets ? (
+                <>
+                  <CartDrawer />
+                  <PincodeModal />
+                  <BazzarAIChatbot />
+                </>
+              ) : null}
             </RFQProvider>
           </WishlistProvider>
         </CartProvider>

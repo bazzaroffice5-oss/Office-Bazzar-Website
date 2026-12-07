@@ -3,21 +3,21 @@ import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import HeroSection from '@/components/home/HeroSection';
 import CategoriesSection from '@/components/home/CategoriesSection';
-import OurBrandsSection from '@/components/home/OurBrandsSection';
-import ProcurementBenefitsSection from '@/components/home/ProcurementBenefitsSection';
-import AboutSummarySection from '@/components/home/AboutSummarySection';
-import HomeBlogSection from '@/components/home/HomeBlogSection';
 import { SITE_CONFIG, getLocalBusinessJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
-import { getCategories } from '@/lib/db/store';
+import { getCategories, CATEGORIES } from '@/lib/db/store';
 import { getBlogPosts, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
+const OurBrandsSection = dynamic(() => import('@/components/home/OurBrandsSection'));
 const ProcessTimelineSection = dynamic(() => import('@/components/home/ProcessTimelineSection'));
+const ProcurementBenefitsSection = dynamic(() => import('@/components/home/ProcurementBenefitsSection'));
+const AboutSummarySection = dynamic(() => import('@/components/home/AboutSummarySection'));
+const HomeBlogSection = dynamic(() => import('@/components/home/HomeBlogSection'));
 const HomeFaqSection = dynamic(() => import('@/components/home/HomeFaqSection'));
 
 const HOMEPAGE_TITLE = 'Office Bazzar | Corporate Office Supplies India';
 
-export const revalidate = 60;
+export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation on admin updates
 const HOMEPAGE_DESCRIPTION =
   'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.';
 const HOMEPAGE_CANONICAL = `${SITE_CONFIG.url}/`;
@@ -55,10 +55,15 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [rawCategories, { posts: rawLatestBlogPosts }] = await Promise.all([
-    getCategories(),
-    getBlogPosts({ perPage: 3, includeDrafts: false }),
+  const [rawCategories, blogResult] = await Promise.all([
+    getCategories().catch(() => CATEGORIES),
+    getBlogPosts({ perPage: 3, includeDrafts: false }).catch(() => ({
+      posts: [],
+      totalPages: 1,
+      totalPosts: 0,
+    })),
   ]);
+  const rawLatestBlogPosts = blogResult.posts;
 
   // Strip nested subcategories from homepage category cards to keep inline HTML compact
   const categories = rawCategories.map((c) => ({
