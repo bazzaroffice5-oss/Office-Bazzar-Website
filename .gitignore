@@ -101,8 +101,11 @@ opencode.jsonc
 *.orig
 *~
 
-# Local deployment script and build archive
+# Local deployment script and temporary archives
 deploy.ps1
 next-build.tar.gz
+*.tar.gz
+*.tgz
+*.tar
 
 

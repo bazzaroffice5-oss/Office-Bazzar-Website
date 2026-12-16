@@ -569,10 +569,11 @@ export async function POST(req: Request) {
       // Continue if runtime environment does not require after
     }
 
-    // Do not return silent success if BOTH CRM sync and marketing email dispatch failed
-    if (!isCrmSynced && mktStatus === 'failed') {
+    // Do not return silent HTTP 201 if marketing@officebazzar.com email dispatch failed
+    if (mktStatus === 'failed') {
       console.error(
-        `[Quotation API] Both Zoho CRM sync and marketing email failed for ${savedQuotation.quotationNumber}.`
+        `[Quotation API] Marketing email delivery failed for ${savedQuotation.quotationNumber} (zohoStatus=${isCrmSynced ? 'synced' : 'pending'}):`,
+        mktError || 'Unknown mail transport error'
       );
       return NextResponse.json(
         {
@@ -580,13 +581,14 @@ export async function POST(req: Request) {
           quotationNumber: savedQuotation.quotationNumber,
           error:
             mktError ||
-            'Failed to deliver quotation notification email and sync with CRM. Please check server mail/CRM configuration.',
+            'Quotation email delivery to marketing@officebazzar.com failed. Please check server mail configuration.',
           marketingEmail: {
             recipient: marketingEmail,
             status: mktStatus,
+            provider: adminNotify?.provider,
             error: mktError,
           },
-          zohoStatus: 'failed',
+          zohoStatus: isCrmSynced ? 'synced' : 'failed',
         },
         { status: 502 }
       );

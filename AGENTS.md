@@ -8,7 +8,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
-## MilesWeb Production Deployment (GitHub Actions on `main`)
+## MilesWeb Production Deployment (mPanel Native GitHub Deploy on `main`)
 
 Whenever the user asks to **"push to live"** or **"deploy"**, stage, commit, and push directly to `origin main`:
 
@@ -18,9 +18,4 @@ git commit -m "<concise summary>"
 git push origin main
 ```
 
-Pushing to `main` automatically triggers [.github/workflows/deploy.yml](.github/workflows/deploy.yml), which:
-1. Sets up Node.js `20.20.2`, runs `npm ci` and `npm run build`, and verifies `.next/BUILD_ID`, `.next/server`, and `.next/static`.
-2. Archives `.next` into `next-build.tar.gz` and uploads it via SCP to `officeba1@officebazzar.com:~/Office-Bazzar-Website/` (never touching server `.env`, `.env.local`, or `node_modules`).
-3. Extracts `.next` via SSH, prints `du -sh .next` and `cat .next/BUILD_ID`, triggers a graceful restart on port 3000, and checks `https://www.officebazzar.com`.
-
-*(For manual local fallback if needed, `powershell -ExecutionPolicy Bypass -File .\deploy.ps1` also remains available locally and is gitignored.)*
+Pushing to `main` deploys via **MilesWeb mPanel native GitHub deploy**, which pulls `main` directly on `officeba1` (`~/Office-Bazzar-Website`) and runs `npm install --no-audit --no-fund && npm run build` without touching server `.env`, `.env.local`, or SSH/SCP.
