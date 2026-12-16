@@ -39,6 +39,8 @@ if [ -d "$APP_DIR" ] && [ "$SRC_DIR" != "$APP_DIR" ]; then
       fi
     done
   fi
+  # Prevent duplicate node_modules / .next bloat inside staging deploys/ directory
+  rm -rf "$SRC_DIR/node_modules" "$SRC_DIR/.next" "$SRC_DIR"/*.tar.gz "$SRC_DIR"/*.zip 2>/dev/null || true
   cd "$APP_DIR"
 else
   echo "[mpanel-deploy] Deploying directly inside $SRC_DIR"
