@@ -66,8 +66,20 @@ jobs:
           HOST="${MILESWEB_HOST:-officebazzar.com}"
           PORT="${MILESWEB_PORT:-22}"
           USER="${MILESWEB_USER:-officeba1}"
-          scp -P "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
-            next-build.tar.gz "${USER}@${HOST}:~/Office-Bazzar-Website/"
+          for ATTEMPT in 1 2 3; do
+            echo "SCP upload attempt ${ATTEMPT}/3..."
+            if scp -P "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=15 \
+              next-build.tar.gz "${USER}@${HOST}:~/Office-Bazzar-Website/"; then
+              echo "SCP upload succeeded."
+              exit 0
+            fi
+            if [ "$ATTEMPT" -lt 3 ]; then
+              echo "SCP attempt ${ATTEMPT} failed; retrying in 10s..."
+              sleep 10
+            fi
+          done
+          echo "SCP upload failed after 3 attempts."
+          exit 1
 
       - name: Extract .next and restart port 3000 on MilesWeb via SSH
         env:
@@ -78,37 +90,52 @@ jobs:
           HOST="${MILESWEB_HOST:-officebazzar.com}"
           PORT="${MILESWEB_PORT:-22}"
           USER="${MILESWEB_USER:-officeba1}"
-          ssh -p "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "${USER}@${HOST}" <<'EOF'
-            set -e
-            cd ~/Office-Bazzar-Website
-            rm -rf .next
-            tar -xzf next-build.tar.gz
-            rm -f next-build.tar.gz
-            echo "=== SERVER .NEXT SIZE ==="
-            du -sh .next
-            echo "=== SERVER BUILD_ID ==="
-            cat .next/BUILD_ID
-            echo "=== GRACEFUL RESTART ON PORT 3000 ==="
-            RESTARTED=0
-            if command -v pm2 >/dev/null 2>&1 && pm2 list 2>/dev/null | grep -q online; then
-              pm2 restart all && RESTARTED=1
-            fi
-            if [ "$RESTARTED" -eq 0 ] && command -v fuser >/dev/null 2>&1; then
-              if fuser -k -TERM 3000/tcp 2>/dev/null || fuser -k 3000/tcp 2>/dev/null; then
-                RESTARTED=1
-              fi
-            fi
-            if [ "$RESTARTED" -eq 0 ]; then
-              if pkill -TERM -f "next" 2>/dev/null || pkill -f "next" 2>/dev/null; then
-                RESTARTED=1
-              fi
-            fi
-            if [ "$RESTARTED" -eq 1 ]; then
-              echo "Graceful restart signal sent on port 3000."
+
+          REMOTE_CMD='cd ~/Office-Bazzar-Website || exit 1
+          rm -rf .next || exit 1
+          tar -xzf next-build.tar.gz || exit 1
+          rm -f next-build.tar.gz
+          echo "=== SERVER .NEXT SIZE ==="
+          du -sh .next || true
+          echo "=== SERVER BUILD_ID ==="
+          cat .next/BUILD_ID || true
+          echo "=== GRACEFUL RESTART ON PORT 3000 ==="
+          if fuser -k -TERM 3000/tcp 2>/dev/null; then
+            echo "Sent SIGTERM to port 3000 process via fuser."
+          elif pkill -TERM -f "next-server" 2>/dev/null; then
+            echo "Sent SIGTERM to next-server process via pkill."
+          elif pkill -TERM -f "next start" 2>/dev/null; then
+            echo "Sent SIGTERM to next start process via pkill."
+          else
+            echo "NOTICE: No port-3000/next process restarted via SSH. Trigger Node.js restart in MilesWeb panel/support if needed."
+          fi'
+
+          SUCCESS=0
+          for ATTEMPT in 1 2 3 4; do
+            echo "SSH extract/restart attempt ${ATTEMPT}/4..."
+            if ssh -T -p "$PORT" \
+              -o StrictHostKeyChecking=accept-new \
+              -o BatchMode=yes \
+              -o ConnectTimeout=15 \
+              -o ServerAliveInterval=15 \
+              -o ServerAliveCountMax=3 \
+              "${USER}@${HOST}" "$REMOTE_CMD"; then
+              SUCCESS=1
+              break
             else
-              echo "NOTICE: No running PM2/port-3000/next process restarted via SSH. Trigger Node.js restart in MilesWeb panel if needed."
+              EXIT_CODE=$?
+              echo "SSH attempt ${ATTEMPT}/4 exited with code ${EXIT_CODE}."
+              if [ "$ATTEMPT" -lt 4 ]; then
+                echo "Waiting 10s before retrying..."
+                sleep 10
+              fi
             fi
-          EOF
+          done
+
+          if [ "$SUCCESS" -ne 1 ]; then
+            echo "SSH extract/restart failed after 4 attempts."
+            exit 1
+          fi
 
       - name: Verify live site HTTP 200
         run: |
