@@ -4,6 +4,7 @@ import { getProductAdminSession } from '@/lib/product-admin/auth';
 import { updateZohoProduct, deleteZohoProduct, updateProductInLiveCache, removeProductFromLiveCache, invalidateZohoProductCache, getProductsFromZoho, isDefacementText } from '@/lib/zoho/products';
 import { saveProduct, deleteProduct, getProductById, getProductBySlug, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage, purgeObsoleteProductImages } from '@/lib/products/image-store';
+import { buildSimpleProductDescription } from '@/lib/utils/image';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 import { Product } from '@/types';
 
@@ -189,9 +190,21 @@ export async function PUT(
       );
     }
 
+    const resolvedDescription =
+      ((updates.description !== undefined ? updates.description : existing.description) || '').trim() ||
+      buildSimpleProductDescription({
+        name: updates.name || existing.name,
+        brandName: updates.brandName || existing.brandName,
+        categoryName: updates.categoryName || existing.categoryName,
+        subcategoryName: updates.subcategoryName || existing.subcategoryName,
+        packSize: updates.packSize || existing.packSize,
+        sku: updates.sku || existing.sku,
+      });
+
     const mergedProduct: Product = {
       ...existing,
       ...updates,
+      description: resolvedDescription,
       id: existing.id,
     };
 

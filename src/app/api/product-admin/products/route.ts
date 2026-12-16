@@ -4,6 +4,7 @@ import { getProductAdminSession } from '@/lib/product-admin/auth';
 import { getProductsFromZoho, createZohoProduct, updateProductInLiveCache, invalidateZohoProductCache, isDefacementText } from '@/lib/zoho/products';
 import { saveProduct, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage } from '@/lib/products/image-store';
+import { buildSimpleProductDescription } from '@/lib/utils/image';
 import { Product } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -255,11 +256,23 @@ export async function POST(request: NextRequest) {
             ? Boolean(productData.isActive)
             : true;
 
+    const finalDescription =
+      (productData.description || '').trim() ||
+      buildSimpleProductDescription({
+        name: productData.name,
+        brandName: productData.brandName,
+        categoryName: productData.categoryName,
+        subcategoryName: productData.subcategoryName,
+        packSize: productData.packSize,
+        sku: cleanSku,
+      });
+
     productData = {
       ...productData,
       id: cleanId,
       sku: cleanSku,
       slug: cleanSlug,
+      description: finalDescription,
       isActive: cleanActive,
       publishStatus: cleanActive ? 'published' : (rawPublish || 'draft'),
     };
