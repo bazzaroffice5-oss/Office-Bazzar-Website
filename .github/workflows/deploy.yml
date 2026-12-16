@@ -66,20 +66,22 @@ jobs:
           HOST="${MILESWEB_HOST:-officebazzar.com}"
           PORT="${MILESWEB_PORT:-22}"
           USER="${MILESWEB_USER:-officeba1}"
-          for ATTEMPT in 1 2 3; do
-            echo "SCP upload attempt ${ATTEMPT}/3..."
-            if scp -P "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=15 \
-              next-build.tar.gz "${USER}@${HOST}:~/Office-Bazzar-Website/"; then
-              echo "SCP upload succeeded."
-              exit 0
-            fi
-            if [ "$ATTEMPT" -lt 3 ]; then
-              echo "SCP attempt ${ATTEMPT} failed; retrying in 10s..."
-              sleep 10
-            fi
-          done
-          echo "SCP upload failed after 3 attempts."
-          exit 1
+          echo "Uploading next-build.tar.gz to ${USER}@${HOST}:~/Office-Bazzar-Website/..."
+          if ! scp -P "$PORT" \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=2 \
+            -o BatchMode=yes \
+            next-build.tar.gz "${USER}@${HOST}:~/Office-Bazzar-Website/"; then
+            echo "::error::MilesWeb shared hosting reset or throttled the SSH/SCP connection on ${USER} (Connection reset by peer / Broken pipe)."
+            echo "Next steps:"
+            echo "  1. Re-run this workflow once MilesWeb clears SSH throttling, or upload next-build.tar.gz manually to ~/Office-Bazzar-Website/."
+            echo "  2. Check my.milesweb.com -> Apps -> Node.js (Automatic mode, port 3000)."
+            echo "  3. Verify active build in cPanel Terminal: cat ~/Office-Bazzar-Website/.next/BUILD_ID"
+            exit 1
+          fi
+          echo "SCP upload succeeded."
 
       - name: Extract .next and restart port 3000 on MilesWeb via SSH
         env:
@@ -90,11 +92,19 @@ jobs:
           HOST="${MILESWEB_HOST:-officebazzar.com}"
           PORT="${MILESWEB_PORT:-22}"
           USER="${MILESWEB_USER:-officeba1}"
-
-          REMOTE_CMD='cd ~/Office-Bazzar-Website || exit 1
-          rm -rf .next || exit 1
-          tar -xzf next-build.tar.gz || exit 1
-          rm -f next-build.tar.gz
+          ssh -T -p "$PORT" \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=20 \
+            -o BatchMode=yes \
+            "${USER}@${HOST}" "sh -s" <<'EOF'
+          cd ~/Office-Bazzar-Website || exit 1
+          if [ -f next-build.tar.gz ]; then
+            rm -rf .next || exit 1
+            tar -xzf next-build.tar.gz || exit 1
+            rm -f next-build.tar.gz
+          else
+            echo "NOTICE: next-build.tar.gz not found in ~/Office-Bazzar-Website."
+          fi
           echo "=== SERVER .NEXT SIZE ==="
           du -sh .next || true
           echo "=== SERVER BUILD_ID ==="
@@ -107,35 +117,9 @@ jobs:
           elif pkill -TERM -f "next start" 2>/dev/null; then
             echo "Sent SIGTERM to next start process via pkill."
           else
-            echo "NOTICE: No port-3000/next process restarted via SSH. Trigger Node.js restart in MilesWeb panel/support if needed."
-          fi'
-
-          SUCCESS=0
-          for ATTEMPT in 1 2 3 4; do
-            echo "SSH extract/restart attempt ${ATTEMPT}/4..."
-            if ssh -T -p "$PORT" \
-              -o StrictHostKeyChecking=accept-new \
-              -o BatchMode=yes \
-              -o ConnectTimeout=15 \
-              -o ServerAliveInterval=15 \
-              -o ServerAliveCountMax=3 \
-              "${USER}@${HOST}" "$REMOTE_CMD"; then
-              SUCCESS=1
-              break
-            else
-              EXIT_CODE=$?
-              echo "SSH attempt ${ATTEMPT}/4 exited with code ${EXIT_CODE}."
-              if [ "$ATTEMPT" -lt 4 ]; then
-                echo "Waiting 10s before retrying..."
-                sleep 10
-              fi
-            fi
-          done
-
-          if [ "$SUCCESS" -ne 1 ]; then
-            echo "SSH extract/restart failed after 4 attempts."
-            exit 1
+            echo "NOTICE: No port-3000/next process restarted via SSH. Check my.milesweb.com -> Apps -> Node.js (Automatic mode, port 3000)."
           fi
+          EOF
 
       - name: Verify live site HTTP 200
         run: |
