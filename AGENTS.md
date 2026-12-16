@@ -18,4 +18,4 @@ git commit -m "<concise summary>"
 git push origin main
 ```
 
-Pushing to `main` deploys via **MilesWeb mPanel native GitHub deploy**, which pulls `main` directly on `officeba1` (`~/Office-Bazzar-Website`) and runs `npm install --no-audit --no-fund && npm run build` without touching server `.env`, `.env.local`, or SSH/SCP.
+Pushing to `main` deploys via **MilesWeb mPanel native GitHub deploy**, which runs `npm run deploy:mpanel` (`scripts/mpanel-deploy.sh`) to safely sync `deploys/` into `~/Office-Bazzar-Website` (when separate), run `npm install --no-audit --no-fund --prefer-offline && NODE_OPTIONS="--max-old-space-size=896" npm run build`, verify `.next/BUILD_ID`, and trigger a graceful Port 3000 reload without touching server `.env`, `.env.local`, or deleting `node_modules`.

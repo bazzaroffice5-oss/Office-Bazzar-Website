@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "NODE_OPTIONS=\"--max-old-space-size=896\" next build",
     "start": "next start",
+    "deploy:mpanel": "sh scripts/mpanel-deploy.sh",
     "lint": "eslint src",
     "validate:images": "node scripts/validate_catalog_images.js",
     "monitor:images": "node scripts/monitor_image_health.js"
