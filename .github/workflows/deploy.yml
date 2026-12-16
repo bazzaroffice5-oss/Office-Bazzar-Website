@@ -1,0 +1,120 @@
+name: Deploy Office Bazzar to MilesWeb
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-milesweb-production
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20.20.2
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.20.2'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Next.js production bundle
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
+
+      - name: Verify .next build output
+        run: |
+          test -f .next/BUILD_ID
+          test -d .next/server
+          test -d .next/static
+          echo "Verified BUILD_ID: $(cat .next/BUILD_ID)"
+
+      - name: Archive .next build directory
+        run: |
+          tar -czf next-build.tar.gz .next
+          ls -lh next-build.tar.gz
+
+      - name: Configure SSH key
+        env:
+          MILESWEB_SSH_KEY: ${{ secrets.MILESWEB_SSH_KEY }}
+          MILESWEB_HOST: ${{ secrets.MILESWEB_HOST }}
+          MILESWEB_PORT: ${{ secrets.MILESWEB_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$MILESWEB_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          HOST="${MILESWEB_HOST:-officebazzar.com}"
+          PORT="${MILESWEB_PORT:-22}"
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Upload next-build.tar.gz to MilesWeb via SCP
+        env:
+          MILESWEB_HOST: ${{ secrets.MILESWEB_HOST }}
+          MILESWEB_PORT: ${{ secrets.MILESWEB_PORT }}
+          MILESWEB_USER: ${{ secrets.MILESWEB_USER }}
+        run: |
+          HOST="${MILESWEB_HOST:-officebazzar.com}"
+          PORT="${MILESWEB_PORT:-22}"
+          USER="${MILESWEB_USER:-officeba1}"
+          scp -P "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            next-build.tar.gz "${USER}@${HOST}:~/Office-Bazzar-Website/"
+
+      - name: Extract .next and restart port 3000 on MilesWeb via SSH
+        env:
+          MILESWEB_HOST: ${{ secrets.MILESWEB_HOST }}
+          MILESWEB_PORT: ${{ secrets.MILESWEB_PORT }}
+          MILESWEB_USER: ${{ secrets.MILESWEB_USER }}
+        run: |
+          HOST="${MILESWEB_HOST:-officebazzar.com}"
+          PORT="${MILESWEB_PORT:-22}"
+          USER="${MILESWEB_USER:-officeba1}"
+          ssh -p "$PORT" -o StrictHostKeyChecking=accept-new -o BatchMode=yes "${USER}@${HOST}" <<'EOF'
+            set -e
+            cd ~/Office-Bazzar-Website
+            rm -rf .next
+            tar -xzf next-build.tar.gz
+            rm -f next-build.tar.gz
+            echo "=== SERVER .NEXT SIZE ==="
+            du -sh .next
+            echo "=== SERVER BUILD_ID ==="
+            cat .next/BUILD_ID
+            echo "=== GRACEFUL RESTART ON PORT 3000 ==="
+            RESTARTED=0
+            if command -v pm2 >/dev/null 2>&1 && pm2 list 2>/dev/null | grep -q online; then
+              pm2 restart all && RESTARTED=1
+            fi
+            if [ "$RESTARTED" -eq 0 ] && command -v fuser >/dev/null 2>&1; then
+              if fuser -k -TERM 3000/tcp 2>/dev/null || fuser -k 3000/tcp 2>/dev/null; then
+                RESTARTED=1
+              fi
+            fi
+            if [ "$RESTARTED" -eq 0 ]; then
+              if pkill -TERM -f "next" 2>/dev/null || pkill -f "next" 2>/dev/null; then
+                RESTARTED=1
+              fi
+            fi
+            if [ "$RESTARTED" -eq 1 ]; then
+              echo "Graceful restart signal sent on port 3000."
+            else
+              echo "NOTICE: No running PM2/port-3000/next process restarted via SSH. Trigger Node.js restart in MilesWeb panel if needed."
+            fi
+          EOF
+
+      - name: Verify live site HTTP 200
+        run: |
+          sleep 5
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" https://www.officebazzar.com || true)
+          echo "Live HTTP status: $STATUS"
+          if [ "$STATUS" != "200" ]; then
+            echo "::warning::https://www.officebazzar.com returned HTTP $STATUS (server may still be respawning port 3000)"
+          fi

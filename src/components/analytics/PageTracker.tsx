@@ -11,6 +11,14 @@ export default function PageTracker() {
   useEffect(() => {
     if (!pathname) return;
 
+    // Fire analytics ONLY on live production domain (never on localhost, staging, or preview builds)
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      if (host !== 'www.officebazzar.com' && host !== 'officebazzar.com') {
+        return;
+      }
+    }
+
     // Do not track admin panels, api, or static assets
     if (
       pathname.startsWith('/product-admin-panel') ||

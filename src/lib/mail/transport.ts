@@ -20,12 +20,8 @@ export function formatFromHeader(fromName: string, rawFromEmail: string): string
   const cleaned = rawFromEmail.replace(/[\r\n]/g, '').trim();
   const angleMatch = cleaned.match(/<([^<>@\s]+@[^<>@\s]+)>/);
   const bareEmail = angleMatch ? angleMatch[1].trim() : cleaned;
-  const cleanName = fromName.replace(/[\r\n"]/g, '').trim() || 'Office Bazzar';
-
-  if (angleMatch && cleaned.indexOf('<') > 0) {
-    // Already formatted like "Office Bazzar <quotes@officebazzar.com>"
-    return cleaned;
-  }
+  // Always enforce brand display name "Office Bazzar" — never leak a personal mailbox name
+  const cleanName = 'Office Bazzar';
   return `"${cleanName}" <${bareEmail}>`;
 }
 

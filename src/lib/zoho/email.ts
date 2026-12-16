@@ -74,7 +74,7 @@ export async function resolveZohoCrmFromAddress(): Promise<ZohoFromAddress> {
     const primary = list.find((a) => a.default) || list[0];
     if (primary && primary.email) {
       cachedFromAddress = {
-        user_name: primary.user_name || 'Office Bazzar',
+        user_name: 'Office Bazzar', // Explicitly brand sender; never use Zoho OAuth login user's personal name
         email: primary.email,
       };
       return cachedFromAddress;
@@ -85,7 +85,7 @@ export async function resolveZohoCrmFromAddress(): Promise<ZohoFromAddress> {
 
   return {
     user_name: 'Office Bazzar',
-    email: 'dm@officebazzar.com',
+    email: 'marketing@officebazzar.com',
   };
 }
 
@@ -228,7 +228,7 @@ export async function sendZohoEmail(params: {
                   Accept: 'application/json',
                 },
                 body: JSON.stringify({
-                  fromAddress: mailAcc.fromEmail || 'dm@officebazzar.com',
+                  fromAddress: `Office Bazzar <${(mailAcc.fromEmail || 'marketing@officebazzar.com').replace(/.*<([^>]+)>.*/, '$1').trim()}>`,
                   toAddress: recipient,
                   subject: params.subject,
                   content: params.html,
@@ -345,7 +345,7 @@ export async function sendZohoEmail(params: {
       try {
         const mailItem: Record<string, unknown> = {
           from: {
-            user_name: fromAddr.user_name,
+            user_name: 'Office Bazzar',
             email: fromAddr.email,
           },
           to: [
@@ -434,7 +434,7 @@ export async function sendZohoEmail(params: {
                 Accept: 'application/json',
               },
               body: JSON.stringify({
-                fromAddress: mailAcc.fromEmail || fromAddr.email,
+                fromAddress: `Office Bazzar <${(mailAcc.fromEmail || fromAddr.email || 'marketing@officebazzar.com').replace(/.*<([^>]+)>.*/, '$1').trim()}>`,
                 toAddress: recipient,
                 subject: params.subject,
                 content: params.html,

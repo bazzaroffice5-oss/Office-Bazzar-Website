@@ -42,6 +42,16 @@ function detectDevice(ua: string): 'desktop' | 'mobile' | 'tablet' | 'unknown' {
 
 export async function POST(req: NextRequest) {
   try {
+    // 0. Fire analytics ONLY on live production domain (never localhost, staging, or preview builds)
+    const rawHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
+      .split(',')[0]
+      .split(':')[0]
+      .trim()
+      .toLowerCase();
+    if (rawHost !== 'www.officebazzar.com' && rawHost !== 'officebazzar.com') {
+      return NextResponse.json({ ok: true, ignored: 'non_production_host' }, { status: 200 });
+    }
+
     // 1. Ignore prefetch requests immediately
     const purpose = req.headers.get('purpose') || req.headers.get('sec-purpose') || req.headers.get('x-purpose');
     if (purpose && purpose.includes('prefetch')) {

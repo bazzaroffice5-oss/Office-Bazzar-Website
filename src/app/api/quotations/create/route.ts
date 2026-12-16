@@ -415,11 +415,11 @@ export async function POST(req: Request) {
       const timeoutPromise = new Promise<NotificationResult[]>((resolve) =>
         setTimeout(() => {
           resolve([]);
-        }, 7500)
+        }, 12000)
       );
       notificationResults = await Promise.race([notifyPromise, timeoutPromise]);
     } catch (notifyErr) {
-      console.warn('[Quotation API] Notification dispatch notice:', notifyErr);
+      console.error('[Quotation API] Notification dispatch failed:', notifyErr);
     }
 
     const { marketingEmail } = getNotificationRecipients();
@@ -435,7 +435,23 @@ export async function POST(req: Request) {
     const custStatus = customerNotify ? customerNotify.status : (notificationResults.length > 0 ? 'failed' : 'pending');
     const custError = customerNotify?.errorMessage;
 
-    // 8. Record Quote Log & Email Delivery status in Persistent Cloud Analytics Store
+    if (mktStatus !== 'sent') {
+      console.error(
+        `[Quotation API] Marketing email delivery to ${marketingEmail} not confirmed (status=${mktStatus}, ref=${savedQuotation.quotationNumber}):`,
+        mktError || 'No provider acceptance received within timeout'
+      );
+    }
+
+    // Production domain guard for real live analytics only (never localhost, staging, or preview)
+    const requestHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
+      .split(',')[0]
+      .split(':')[0]
+      .trim()
+      .toLowerCase();
+    const isProductionHost =
+      requestHost === 'www.officebazzar.com' || requestHost === 'officebazzar.com';
+
+    // 8. Build Quote Log payload — record conversion analytics ONLY on production AFTER BOTH Zoho CRM sync AND marketing email succeed
     const now = new Date();
     const quoteLog: QuoteLogRecord = {
       id: savedQuotation.quotationNumber || savedQuotation.id,
@@ -472,19 +488,25 @@ export async function POST(req: Request) {
       sync_status: savedQuotation.syncStatus || 'SYNCED',
     };
 
-    recordQuoteSubmission(quoteLog).catch((logErr) => {
-      console.warn('[Quotation API] Analytics quote log error:', logErr);
-    });
+    let analyticsRecorded = false;
+    if (isProductionHost && isCrmSynced && mktStatus === 'sent') {
+      analyticsRecorded = true;
+      recordQuoteSubmission(quoteLog).catch((logErr) => {
+        console.warn('[Quotation API] Analytics quote log error:', logErr);
+      });
+    }
 
-    // Background Execution Guarantee: ensure full notification delivery and final analytics updates complete cleanly
+    // Background Execution Guarantee: drain pending CRM/email tasks and record conversion analytics ONLY when both succeed on production
     try {
       after(async () => {
         try {
+          let finalCrmSynced = isCrmSynced;
           // 1. Drain zohoPromise in background if needed
-          if (!isCrmSynced) {
+          if (!finalCrmSynced) {
             try {
               const bgCrm = await zohoPromise;
               if (bgCrm && bgCrm.success) {
+                finalCrmSynced = true;
                 await updateDurableQuotationSyncStatus(
                   savedQuotation.quotationNumber,
                   'SYNCED',
@@ -500,11 +522,11 @@ export async function POST(req: Request) {
                 );
               }
             } catch (bgCrmErr) {
-              console.warn('[Quotation API] Background CRM sync notice:', bgCrmErr);
+              console.error('[Quotation API] Background CRM sync failed:', bgCrmErr);
             }
           }
 
-          // 2. Drain notification results and persist final Sent/Failed delivery status
+          // 2. Drain notification results and log explicit failure or record confirmed conversion
           const bgResults = await notifyPromise;
           if (bgResults && bgResults.length > 0) {
             const bgAdmin = bgResults.find(
@@ -513,11 +535,21 @@ export async function POST(req: Request) {
             const bgCustomer = bgResults.find(
               (r) => r.channel === 'email_quote' || r.recipient.toLowerCase() === savedQuotation.email.toLowerCase()
             );
-            if (bgAdmin || bgCustomer) {
-              const finalMktStatus = bgAdmin?.status || mktStatus;
-              const finalCustStatus = bgCustomer?.status || custStatus;
+            const finalMktStatus = bgAdmin?.status || mktStatus;
+            const finalCustStatus = bgCustomer?.status || custStatus;
+
+            if (finalMktStatus !== 'sent') {
+              console.error(
+                `[Quotation API] Final marketing email delivery failed for ${savedQuotation.quotationNumber} -> ${marketingEmail}:`,
+                bgAdmin?.errorMessage || mktError || 'Unknown mail transport error'
+              );
+            }
+
+            if (isProductionHost && finalCrmSynced && finalMktStatus === 'sent' && !analyticsRecorded) {
+              analyticsRecorded = true;
               await recordQuoteSubmission({
                 ...quoteLog,
+                sync_status: 'SYNCED',
                 marketing_status: finalMktStatus,
                 marketing_error: bgAdmin?.errorMessage || mktError,
                 recipient_1_status: finalMktStatus,
@@ -530,11 +562,34 @@ export async function POST(req: Request) {
             }
           }
         } catch (bgErr) {
-          console.warn('[Quotation API] Background notification drain notice:', bgErr);
+          console.error('[Quotation API] Background notification drain error:', bgErr);
         }
       });
     } catch {
       // Continue if runtime environment does not require after
+    }
+
+    // Do not return silent success if BOTH CRM sync and marketing email dispatch failed
+    if (!isCrmSynced && mktStatus === 'failed') {
+      console.error(
+        `[Quotation API] Both Zoho CRM sync and marketing email failed for ${savedQuotation.quotationNumber}.`
+      );
+      return NextResponse.json(
+        {
+          success: false,
+          quotationNumber: savedQuotation.quotationNumber,
+          error:
+            mktError ||
+            'Failed to deliver quotation notification email and sync with CRM. Please check server mail/CRM configuration.',
+          marketingEmail: {
+            recipient: marketingEmail,
+            status: mktStatus,
+            error: mktError,
+          },
+          zohoStatus: 'failed',
+        },
+        { status: 502 }
+      );
     }
 
     const safeQuotation = {
