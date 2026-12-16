@@ -280,6 +280,21 @@ export function updateProductInLiveCache(
     }
   }
 
+  const normalizedImages =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : (product as any).imageUrl
+        ? [String((product as any).imageUrl)]
+        : (product as any).image
+          ? [String((product as any).image)]
+          : [];
+  const normalizedProduct: Product = {
+    ...product,
+    images: normalizedImages,
+    image: normalizedImages[0] || '',
+    imageUrl: normalizedImages[0] || '',
+  } as Product;
+
   if (cachedProducts) {
     const prevId = previousIdentifiers?.id?.toLowerCase().trim();
     const prevSku = previousIdentifiers?.sku?.toUpperCase().trim();
@@ -295,17 +310,17 @@ export function updateProductInLiveCache(
         (prevSlug && p.slug && p.slug.toLowerCase() === prevSlug)
     );
     if (idx !== -1) {
-      cachedProducts[idx] = { ...cachedProducts[idx], ...product };
+      cachedProducts[idx] = { ...cachedProducts[idx], ...normalizedProduct };
     } else {
-      cachedProducts.unshift(product);
+      cachedProducts.unshift(normalizedProduct);
     }
   }
 
-  if (cleanSlug) productBySlugMap.set(cleanSlug, product);
-  if (cleanId) productByIdMap.set(cleanId, product);
-  if (cleanSku) productBySkuMap.set(cleanSku, product);
-  if ((product as any).zohoProductId) {
-    productByIdMap.set(String((product as any).zohoProductId).toLowerCase(), product);
+  if (cleanSlug) productBySlugMap.set(cleanSlug, normalizedProduct);
+  if (cleanId) productByIdMap.set(cleanId, normalizedProduct);
+  if (cleanSku) productBySkuMap.set(cleanSku, normalizedProduct);
+  if ((normalizedProduct as any).zohoProductId) {
+    productByIdMap.set(String((normalizedProduct as any).zohoProductId).toLowerCase(), normalizedProduct);
   }
 }
 

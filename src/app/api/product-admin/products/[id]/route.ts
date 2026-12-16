@@ -154,6 +154,12 @@ export async function PUT(
           };
         } catch (uploadErr) {
           console.error('[Product Admin] Image replacement persistence error:', uploadErr);
+          return NextResponse.json(
+            {
+              error: `Failed to save the replacement image "${file.name}". Please retry uploading the image.`,
+            },
+            { status: 500, headers: NO_CACHE_HEADERS }
+          );
         }
       } else if (imageUrlInput && imageUrlInput.trim()) {
         updates.images = [imageUrlInput.trim()];
@@ -218,12 +224,17 @@ export async function PUT(
     const [zohoResult, saved] = await Promise.all([zohoPromise, storePromise]);
     const zohoSynced = zohoResult.success;
 
-    // Clean up any replaced/obsolete images ONLY when explicitly replaced by a different custom image URL
+    // Clean up any replaced/obsolete images (including legacy image/imageUrl fields) ONLY when replaced by a different custom image URL
     const savedHasCustomImg =
       Array.isArray(saved.images) &&
       saved.images.some((u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg'));
-    if (Array.isArray(existing.images) && existing.images.length > 0 && savedHasCustomImg) {
-      purgeObsoleteProductImages(existing.images, saved.images).catch(() => {});
+    const previousImageCandidates = [
+      ...(Array.isArray(existing.images) ? existing.images : []),
+      ...((existing as any).image ? [String((existing as any).image)] : []),
+      ...((existing as any).imageUrl ? [String((existing as any).imageUrl)] : []),
+    ];
+    if (previousImageCandidates.length > 0 && savedHasCustomImg) {
+      purgeObsoleteProductImages(previousImageCandidates, saved.images).catch(() => {});
     }
 
     if (!zohoSynced) {

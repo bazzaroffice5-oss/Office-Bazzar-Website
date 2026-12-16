@@ -251,7 +251,9 @@ async function syncCustomProducts(force = false) {
         ...existingEntry,
         ...sanitizedDp,
         images: mergedImages,
-      };
+        image: mergedImages[0] || '',
+        imageUrl: mergedImages[0] || '',
+      } as Product;
     } else {
       storeState.productsList.unshift(sanitizedDp as Product);
     }
@@ -312,7 +314,9 @@ async function syncCustomProducts(force = false) {
             ...storeState.productsList[exIdx],
             ...resolved,
             images: mergedImages,
-          };
+            image: mergedImages[0] || '',
+            imageUrl: mergedImages[0] || '',
+          } as Product;
         } else {
           storeState.productsList.unshift(resolved);
         }
@@ -358,17 +362,20 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
     return memoizedActivePool.products;
   }
 
+  let refreshedFromZoho = false;
   try {
     const zohoProducts = await getProductsFromZoho();
     if (zohoProducts && zohoProducts.length > 0) {
       storeState.productsList = zohoProducts;
+      refreshedFromZoho = true;
     }
   } catch (err) {
     console.warn('[Store] Non-blocking Zoho catalog fallback:', err instanceof Error ? err.message : err);
   }
 
   try {
-    await syncCustomProducts();
+    // Always re-apply authoritative custom/KV/Cloudinary overrides whenever Zoho refreshed productsList
+    await syncCustomProducts(refreshedFromZoho);
   } catch (err) {
     console.warn('[Store] Non-blocking custom product sync fallback:', err instanceof Error ? err.message : err);
   }
@@ -1074,6 +1081,13 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     existingInStore?.sku ||
     `OB-${Math.floor(100000 + Math.random() * 900000)}`;
 
+  // Preserve existing images when no new image is provided; otherwise replace canonically across images/image/imageUrl
+  const resolvedImages =
+    productData.images !== undefined && productData.images !== null && productData.images.length > 0
+      ? productData.images
+      : (existingInStore?.images || []);
+  const primaryImage = resolvedImages[0] || '';
+
   // Build product by spreading existing values first so partial updates never erase untouched fields
   const newProduct: Product = {
     id: productData.id || existingInStore?.id || `prod-${Date.now()}`,
@@ -1096,10 +1110,9 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     stockQuantity: productData.stockQuantity !== undefined ? productData.stockQuantity : (existingInStore?.stockQuantity || 0),
     minOrderQuantity: productData.minOrderQuantity || existingInStore?.minOrderQuantity || 1,
     packSize: productData.packSize || existingInStore?.packSize || '1 Unit',
-    // Preserve existing images when no new image is provided
-    images: (productData.images !== undefined && productData.images !== null && productData.images.length > 0)
-      ? productData.images
-      : (existingInStore?.images || []),
+    images: resolvedImages,
+    image: primaryImage,
+    imageUrl: primaryImage,
     featured: productData.featured !== undefined ? Boolean(productData.featured) : Boolean(existingInStore?.featured),
     bestseller: productData.bestseller !== undefined ? Boolean(productData.bestseller) : Boolean(existingInStore?.bestseller),
     rating: productData.rating !== undefined ? productData.rating : (existingInStore?.rating || null),
@@ -1142,6 +1155,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   // Persist to Cloudinary raw JSON state store (authoritative durable store)
   await saveDurableProductOverride(newProduct);
   lastSyncCustomTime = 0;
+  lastKnownCustomVersion = '';
 
   return newProduct;
 }

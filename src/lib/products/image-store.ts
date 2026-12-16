@@ -471,32 +471,7 @@ export async function getProductImage(
     // continue
   }
 
-  // Layer 2: Local static assets directory (exact filename first, then exact-SKU extension fallback for legacy .png/.jpg URLs)
-  try {
-    const staticDir = path.join(process.cwd(), 'public', 'assets', 'products', 'catalog_2026');
-    const staticFile = path.join(staticDir, cleanFilename);
-    if (fs.existsSync(staticFile)) {
-      const buffer = fs.readFileSync(staticFile);
-      const mimeType = getMimeType(cleanFilename, buffer);
-      return { buffer, mimeType };
-    }
-    const exactSkuMatch = cleanFilename.toUpperCase().match(/^(OB-[A-Z0-9]+-\d+)(?:_[A-Z0-9-]+)?\.[A-Z0-9]+$/);
-    if (exactSkuMatch) {
-      const exactSku = exactSkuMatch[1];
-      for (const ext of ['.webp', '.jpg', '.jpeg', '.png']) {
-        const candidate = path.join(staticDir, `${exactSku}${ext}`);
-        if (fs.existsSync(candidate)) {
-          const buffer = fs.readFileSync(candidate);
-          const mimeType = getMimeType(`${exactSku}${ext}`, buffer);
-          return { buffer, mimeType };
-        }
-      }
-    }
-  } catch {
-    // continue
-  }
-
-  // Layer 3: Durable Cloud KV (Upstash Redis)
+  // Layer 2: Durable Cloud KV (Upstash Redis) — checked BEFORE static catalog fallback so updated images never revert
   try {
     const base64Data = await callKV<string>(['GET', `prod_img_data:${cleanFilename}`]);
     if (base64Data && typeof base64Data === 'string' && base64Data.length > 0) {
@@ -517,7 +492,7 @@ export async function getProductImage(
     console.warn('[ImageStore] Cloud KV read notice:', kvErr);
   }
 
-  // Layer 4: Local journal backup
+  // Layer 3: Local journal backup
   try {
     const journal = readLocalJournal();
     const entry = journal.images[cleanFilename];
@@ -530,7 +505,7 @@ export async function getProductImage(
     // continue
   }
 
-  // Layer 5: Backward compatibility alias lookup (resolves unhashed or legacy SKU requests)
+  // Layer 4: Backward compatibility alias lookup (resolves unhashed or legacy SKU requests to latest upload)
   try {
     const baseWithoutExt = cleanFilename.replace(/\.[^/.]+$/, '').toUpperCase();
     const aliasInKv = await callKV<string>(['GET', `prod_img_sku:${baseWithoutExt}`]);
@@ -546,7 +521,7 @@ export async function getProductImage(
     // continue
   }
 
-  // Layer 6: Durable Cloudinary product-overrides.json URL fallback (survives container recycles after 2-3 days)
+  // Layer 5: Authoritative Cloudinary product-overrides.json URL (ensures replaced images win over legacy static files)
   try {
     const durableUrl = await resolveDurableImageUrlForFilename(cleanFilename);
     if (durableUrl && /^https?:\/\//i.test(durableUrl)) {
@@ -564,6 +539,31 @@ export async function getProductImage(
           } catch {
             // ignore ephemeral write failure
           }
+          return { buffer, mimeType };
+        }
+      }
+    }
+  } catch {
+    // continue
+  }
+
+  // Layer 6 (Last Resort): Local static assets directory (exact filename first, then legacy SKU extension fallback)
+  try {
+    const staticDir = path.join(process.cwd(), 'public', 'assets', 'products', 'catalog_2026');
+    const staticFile = path.join(staticDir, cleanFilename);
+    if (fs.existsSync(staticFile)) {
+      const buffer = fs.readFileSync(staticFile);
+      const mimeType = getMimeType(cleanFilename, buffer);
+      return { buffer, mimeType };
+    }
+    const exactSkuMatch = cleanFilename.toUpperCase().match(/^(OB-[A-Z0-9]+-\d+)\.[A-Z0-9]+$/);
+    if (exactSkuMatch) {
+      const exactSku = exactSkuMatch[1];
+      for (const ext of ['.webp', '.jpg', '.jpeg', '.png']) {
+        const candidate = path.join(staticDir, `${exactSku}${ext}`);
+        if (fs.existsSync(candidate)) {
+          const buffer = fs.readFileSync(candidate);
+          const mimeType = getMimeType(`${exactSku}${ext}`, buffer);
           return { buffer, mimeType };
         }
       }
@@ -688,23 +688,42 @@ export async function purgeProductImage(filenameOrUrl: string): Promise<void> {
     // ignore
   }
 
-  // 3. Remove from local uploaded_product_images.json journal if present
+  // 3. Remove from local uploaded_product_images.json journal (and any alias pointing to it)
   try {
     const journal = readLocalJournal();
+    let changed = false;
     if (journal.images[filename]) {
       delete journal.images[filename];
+      changed = true;
+    }
+    for (const [aliasKey, aliasTarget] of Object.entries(journal.aliases)) {
+      if (aliasTarget === filename) {
+        delete journal.aliases[aliasKey];
+        changed = true;
+      }
+    }
+    if (changed) {
       writeLocalJournal(journal);
     }
   } catch {
     // ignore
   }
 
-  // 4. Remove from Cloud KV
+  // 4. Remove from Cloud KV (including any stale SKU alias pointing to this purged file)
   try {
-    await Promise.all([
+    const skuMatch = filename.toUpperCase().match(/^(OB-[A-Z0-9]+-\d+)/);
+    const kvDeletes: Promise<unknown>[] = [
       callKV(['DEL', `prod_img_data:${filename}`]),
       callKV(['DEL', `prod_img_meta:${filename}`]),
-    ]);
+    ];
+    if (skuMatch) {
+      const skuKey = skuMatch[1];
+      const existingAlias = await callKV<string>(['GET', `prod_img_sku:${skuKey}`]);
+      if (existingAlias === filename) {
+        kvDeletes.push(callKV(['DEL', `prod_img_sku:${skuKey}`]));
+      }
+    }
+    await Promise.all(kvDeletes);
   } catch {
     // ignore
   }
