@@ -19,12 +19,6 @@ interface ProductDetailClientProps {
 
 const FALLBACK_IMAGE = FALLBACK_PRODUCT_IMAGE;
 
-function getGalleryViewLabel(index: number): string {
-  if (index === 0) return 'Front View';
-  if (index === 1) return 'Back View';
-  return `View ${index + 1}`;
-}
-
 function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | 'video'; src: string } | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
   let trimmed = rawUrl.trim();
@@ -167,7 +161,8 @@ export default function ProductDetailClient({
                         setActiveMediaIndex(idx);
                         setActiveImage(img);
                       }}
-                      className="group flex flex-col items-center gap-0.5 shrink-0 cursor-pointer focus:outline-none"
+                      aria-label={`View image ${idx + 1} of ${cleanProductName(product.name) || product.name}`}
+                      className="group flex flex-col items-center shrink-0 cursor-pointer focus:outline-none"
                     >
                       <div
                         className={`relative w-14 h-14 rounded-xl border p-1 bg-white overflow-hidden transition-all ${
@@ -178,20 +173,13 @@ export default function ProductDetailClient({
                       >
                         <Image
                           src={img}
-                          alt={`${product.name} ${getGalleryViewLabel(idx)}`}
+                          alt={`${cleanProductName(product.name) || product.name} image ${idx + 1}`}
                           fill
                           loading="lazy"
                           sizes="56px"
                           className="object-contain p-0.5"
                         />
                       </div>
-                      <span
-                        className={`text-[10px] font-semibold leading-tight ${
-                          isSelected ? 'text-[#F97316]' : 'text-[#526174]'
-                        }`}
-                      >
-                        {idx === 0 ? 'Front' : idx === 1 ? 'Back' : `View ${idx + 1}`}
-                      </span>
                     </button>
                   );
                 })}
@@ -246,23 +234,16 @@ export default function ProductDetailClient({
                   />
                 )
               ) : (
-                <>
-                  <Image
-                    src={activeImage}
-                    alt={`${product.name} — ${getGalleryViewLabel(activeMediaIndex)}`}
-                    fill
-                    priority
-                    fetchPriority="high"
-                    sizes="(max-width: 768px) 85vw, 380px"
-                    className="object-contain p-5 sm:p-7 transition-transform duration-300 hover:scale-[1.03]"
-                    onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
-                  />
-                  {(productImages.length > 1 || Boolean(videoSource)) && (
-                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs">
-                      {getGalleryViewLabel(activeMediaIndex)}
-                    </span>
-                  )}
-                </>
+                <Image
+                  src={activeImage}
+                  alt={cleanProductName(product.name) || product.name}
+                  fill
+                  priority
+                  fetchPriority="high"
+                  sizes="(max-width: 768px) 85vw, 380px"
+                  className="object-contain p-5 sm:p-7 transition-transform duration-300 hover:scale-[1.03]"
+                  onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
+                />
               )}
             </div>
           </div>
