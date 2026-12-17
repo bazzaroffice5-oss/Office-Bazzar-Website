@@ -388,11 +388,29 @@ export default function ProductAdminDashboardClient({
   };
 
   const handleTogglePublish = async (p: AdminProduct, targetStatus: 'published' | 'unpublished') => {
+    const prevIsActive = p.isActive;
+    const prevPublishStatus = p.publishStatus;
+    const nextIsActive = targetStatus === 'published';
+
+    // Instant optimistic status update
+    setProducts((prev) =>
+      prev.map((item) =>
+        item.id === p.id || item.sku === p.sku
+          ? {
+              ...item,
+              isActive: nextIsActive,
+              publishStatus: targetStatus,
+            }
+          : item
+      )
+    );
+
     try {
       const formData = new FormData();
       formData.append('name', p.name);
       formData.append('sku', p.sku);
       formData.append('publishStatus', targetStatus);
+      formData.append('isActive', String(nextIsActive));
 
       const res = await fetch(`/api/product-admin/products/${p.id}`, {
         method: 'PUT',
@@ -400,26 +418,39 @@ export default function ProductAdminDashboardClient({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast('error', data.error || `Failed to update status in Zoho CRM.`);
+        // Roll back only if server rejects
+        setProducts((prev) =>
+          prev.map((item) =>
+            item.id === p.id || item.sku === p.sku
+              ? { ...item, isActive: prevIsActive, publishStatus: prevPublishStatus }
+              : item
+          )
+        );
+        showToast('error', data.error || 'Failed to update product status.');
         return;
       }
 
-      setProducts((prev) =>
-        prev.map((item) =>
-          item.id === p.id || item.sku === p.sku
-            ? { ...item, isActive: targetStatus === 'published', publishStatus: targetStatus }
-            : item
-        )
-      );
+      if (data.product) {
+        setProducts((prev) =>
+          prev.map((item) => (item.id === p.id || item.sku === p.sku ? data.product : item))
+        );
+      }
 
       showToast(
         'success',
         targetStatus === 'published'
-          ? `Product "${p.name}" published live to storefront and Zoho CRM!`
+          ? `Product "${p.name}" published live to storefront!`
           : `Product "${p.name}" unpublished and hidden from live storefront.`
       );
     } catch {
-      showToast('error', 'Network error updating product status in Zoho CRM.');
+      setProducts((prev) =>
+        prev.map((item) =>
+          item.id === p.id || item.sku === p.sku
+            ? { ...item, isActive: prevIsActive, publishStatus: prevPublishStatus }
+            : item
+        )
+      );
+      showToast('error', 'Network error updating product status.');
     }
   };
 

@@ -223,13 +223,19 @@ async function syncCustomProducts(force = false) {
   }
 
   const disk = loadCustomProductsFromDisk();
+  // Index authoritative disk overrides by SKU/ID with timestamps so stale Cloudinary unpublishedSkus never revert newer publishes
+  const diskBySku = new Map<string, Product & { isDeleted?: boolean }>();
+  for (const d of disk) {
+    if (d.sku) diskBySku.set(d.sku.toUpperCase(), d);
+  }
   let durable: any[] = [];
   try {
     durable = await loadDurableCustomProducts(force);
   } catch {
     durable = [];
   }
-  const combined = [...disk, ...durable];
+  // Apply durable (KV) first, then local disk (custom_products.json) — keeping whichever has the newer updatedAt per SKU
+  const combined = [...durable, ...disk];
   for (const dp of combined) {
     if (dp.isDeleted) {
       storeState.productsList = storeState.productsList.filter(
@@ -246,7 +252,23 @@ async function syncCustomProducts(force = false) {
     const sanitizedDp = sanitizeProductOverride(dp, existingEntry);
     if (!sanitizedDp) continue;
 
+    // Normalize canonical publish state from dp
+    const dpPublishStatus: 'published' | 'draft' | 'unpublished' =
+      sanitizedDp.publishStatus === 'published' || sanitizedDp.publishStatus === 'unpublished' || sanitizedDp.publishStatus === 'draft'
+        ? sanitizedDp.publishStatus
+        : sanitizedDp.isActive === false
+          ? 'unpublished'
+          : 'published';
+    const dpIsActive = dpPublishStatus === 'published';
+
     if (idx !== -1 && existingEntry) {
+      // If existingEntry has a strictly newer updatedAt, preserve its newer publish state
+      const existingTs = existingEntry.updatedAt ? Date.parse(existingEntry.updatedAt) : 0;
+      const incomingTs = sanitizedDp.updatedAt ? Date.parse(sanitizedDp.updatedAt) : 0;
+      if (existingTs > 0 && incomingTs > 0 && existingTs > incomingTs) {
+        continue;
+      }
+
       // Durable custom edits/images take precedence over static catalog defaults (while never letting placeholders wipe real images)
       const existingImgs = existingEntry.images || [];
       const incomingImgs = Array.isArray(sanitizedDp.images) ? sanitizedDp.images : [];
@@ -262,26 +284,43 @@ async function syncCustomProducts(force = false) {
       storeState.productsList[idx] = {
         ...existingEntry,
         ...sanitizedDp,
+        isActive: dpIsActive,
+        publishStatus: dpPublishStatus,
+        status: dpIsActive ? 'active' : dpPublishStatus,
         images: mergedImages,
         image: mergedImages[0] || '',
         imageUrl: mergedImages[0] || '',
       } as Product;
     } else {
-      storeState.productsList.unshift(sanitizedDp as Product);
+      storeState.productsList.unshift({
+        ...sanitizedDp,
+        isActive: dpIsActive,
+        publishStatus: dpPublishStatus,
+        status: dpIsActive ? 'active' : dpPublishStatus,
+      } as Product);
     }
   }
 
-  // Guaranteed Cloudinary raw JSON state store overlay (authoritative overrides)
+  // Guaranteed Cloudinary raw JSON state store overlay (authoritative overrides, never clobbering newer local disk saves)
   try {
     const cloudState = await getDurableProductState(force);
     if (cloudState && cloudState.products) {
       const deletedSet = new Set(cloudState.deletedSkus.map((s) => s.toUpperCase()));
       const unpubSet = new Set(cloudState.unpublishedSkus.map((s) => s.toUpperCase()));
+      const cloudStateTs = cloudState.updatedAt ? Date.parse(cloudState.updatedAt) : 0;
 
       for (const [skuKey, cp] of Object.entries(cloudState.products)) {
         if (!cp || typeof cp !== 'object') continue;
         const sUpper = (cp.sku || skuKey).toUpperCase();
-        if (deletedSet.has(sUpper)) continue;
+        if (deletedSet.has(sUpper) || localDeletedKeys.has(sUpper)) continue;
+
+        // If local disk (custom_products.json) has a newer save for this SKU, do not let stale Cloudinary overwrite it
+        const diskEntry = diskBySku.get(sUpper);
+        const diskTs = diskEntry?.updatedAt ? Date.parse(diskEntry.updatedAt) : 0;
+        const cpTs = cp.updatedAt ? Date.parse(cp.updatedAt) : cloudStateTs;
+        if (diskEntry && diskTs > 0 && diskTs >= cpTs) {
+          continue;
+        }
 
         const exIdx = storeState.productsList.findIndex(
           (p) => (Boolean(cp.id) && p.id === cp.id) || p.sku.toUpperCase() === sUpper
@@ -297,12 +336,19 @@ async function syncCustomProducts(force = false) {
           (sanitizedCp.isActive === false &&
             sanitizedCp.publishStatus !== 'published' &&
             (sanitizedCp as any).status !== 'active');
+        const resolvedPublishStatus: 'published' | 'draft' | 'unpublished' =
+          !isUnpublished
+            ? 'published'
+            : sanitizedCp.publishStatus === 'draft'
+              ? 'draft'
+              : 'unpublished';
         const resolved: Product = {
           ...(existingBaseline || {}),
           ...sanitizedCp,
           sku: sUpper,
           isActive: !isUnpublished,
-          publishStatus: isUnpublished ? 'unpublished' : 'published',
+          publishStatus: resolvedPublishStatus,
+          status: !isUnpublished ? 'active' : resolvedPublishStatus,
         } as Product;
 
         if (exIdx !== -1) {
@@ -341,12 +387,24 @@ async function syncCustomProducts(force = false) {
         );
       }
 
-      // Apply unpublished flag to storeState
+      // Apply unpublished flag to storeState ONLY when no newer local disk publish overrides it
       if (unpubSet.size > 0) {
         for (const p of storeState.productsList) {
-          if (unpubSet.has(p.sku.toUpperCase()) || (p.id && unpubSet.has(p.id.toUpperCase()))) {
+          const sUpper = p.sku.toUpperCase();
+          if (unpubSet.has(sUpper) || (p.id && unpubSet.has(p.id.toUpperCase()))) {
+            const diskEntry = diskBySku.get(sUpper);
+            const diskTs = diskEntry?.updatedAt ? Date.parse(diskEntry.updatedAt) : 0;
+            const diskExplicitlyPublished =
+              diskEntry &&
+              !diskEntry.isDeleted &&
+              (diskEntry.publishStatus === 'published' || diskEntry.isActive === true) &&
+              (diskTs === 0 || diskTs >= cloudStateTs);
+            if (diskExplicitlyPublished) {
+              continue;
+            }
             p.isActive = false;
             (p as any).publishStatus = 'unpublished';
+            (p as any).status = 'unpublished';
           }
         }
       }
@@ -1113,6 +1171,49 @@ export async function updateOrderStatus(
 // ADMIN PRODUCT CATALOG MANAGEMENT
 // ----------------------------------------------------------------------
 
+export async function getAllAdminProducts(forceRefresh = false): Promise<Product[]> {
+  const now = Date.now();
+  const useFastLocal = !forceRefresh && storeState.productsList.length > 0 && now < localMutationAuthoritativeUntil;
+
+  if (!useFastLocal) {
+    let refreshedFromZoho = false;
+    try {
+      const zohoProducts = await getProductsFromZoho(forceRefresh);
+      if (zohoProducts && zohoProducts.length > 0) {
+        storeState.productsList = zohoProducts;
+        refreshedFromZoho = true;
+      }
+    } catch (err) {
+      console.warn('[Store] Non-blocking Zoho admin list fallback:', err instanceof Error ? err.message : err);
+    }
+
+    try {
+      await syncCustomProducts(forceRefresh || refreshedFromZoho);
+    } catch (err) {
+      console.warn('[Store] Non-blocking custom sync admin fallback:', err instanceof Error ? err.message : err);
+    }
+  }
+
+  return storeState.productsList
+    .filter((p) => !(p as any).isDeleted && !isLocallyDeleted(p))
+    .map((p) => {
+      const explicitStatus = (p as any).publishStatus;
+      const canonicalPublishStatus: 'published' | 'draft' | 'unpublished' =
+        explicitStatus === 'published' || explicitStatus === 'draft' || explicitStatus === 'unpublished'
+          ? explicitStatus
+          : p.isActive === false
+            ? 'unpublished'
+            : 'published';
+      const canonicalActive = canonicalPublishStatus === 'published';
+      return {
+        ...p,
+        isActive: canonicalActive,
+        publishStatus: canonicalPublishStatus,
+        status: canonicalActive ? 'active' : canonicalPublishStatus,
+      } as Product;
+    });
+}
+
 export async function saveProduct(productData: Partial<Product>): Promise<Product> {
   invalidateCatalogMemoCaches();
   // Find existing product in store to preserve fields not included in partial update
@@ -1140,6 +1241,22 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
       ? productData.images
       : (existingInStore?.images || []);
   const primaryImage = resolvedImages[0] || '';
+
+  // Canonically synchronize publishStatus, isActive, and status so Published never reverts to Unpublished
+  const incomingPublishStatus = (productData as any).publishStatus as 'published' | 'draft' | 'unpublished' | undefined;
+  const existingPublishStatus = (existingInStore as any)?.publishStatus as 'published' | 'draft' | 'unpublished' | undefined;
+  const resolvedPublishStatus: 'published' | 'draft' | 'unpublished' =
+    incomingPublishStatus === 'published' || incomingPublishStatus === 'draft' || incomingPublishStatus === 'unpublished'
+      ? incomingPublishStatus
+      : productData.isActive !== undefined
+        ? (productData.isActive !== false ? 'published' : 'unpublished')
+        : existingPublishStatus === 'published' || existingPublishStatus === 'draft' || existingPublishStatus === 'unpublished'
+          ? existingPublishStatus
+          : existingInStore?.isActive === false
+            ? 'unpublished'
+            : 'published';
+  const resolvedIsActive = resolvedPublishStatus === 'published';
+  const nowIso = new Date().toISOString();
 
   // Build product by spreading existing values first so partial updates never erase untouched fields
   const newProduct: Product = {
@@ -1172,7 +1289,11 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     reviewCount: productData.reviewCount !== undefined ? productData.reviewCount : (existingInStore?.reviewCount || 0),
     isPriceVerified: productData.isPriceVerified !== undefined ? Boolean(productData.isPriceVerified) : Boolean(existingInStore?.isPriceVerified),
     requiresManualReview: productData.requiresManualReview !== undefined ? Boolean(productData.requiresManualReview) : Boolean(existingInStore?.requiresManualReview ?? true),
-    isActive: productData.isActive !== undefined ? productData.isActive !== false : (existingInStore?.isActive !== false),
+    isActive: resolvedIsActive,
+    publishStatus: resolvedPublishStatus,
+    status: resolvedIsActive ? 'active' : resolvedPublishStatus,
+    createdAt: productData.createdAt || existingInStore?.createdAt || nowIso,
+    updatedAt: nowIso,
     zohoProductId: (productData as any).zohoProductId || (existingInStore as any)?.zohoProductId || undefined,
   } as Product;
 
@@ -1191,6 +1312,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   localDeletedKeys.delete(newProduct.id.toUpperCase());
   localDeletedKeys.delete(newProduct.slug.toUpperCase());
   localMutationAuthoritativeUntil = Date.now() + LOCAL_MUTATION_WINDOW_MS;
+  lastKnownCustomVersion = '';
   invalidateCatalogMemoCaches();
 
   // Persist synchronously to fast local custom_products.json (< 5ms)
@@ -1251,6 +1373,7 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   );
   productsList = storeState.productsList;
   localMutationAuthoritativeUntil = Date.now() + LOCAL_MUTATION_WINDOW_MS;
+  lastKnownCustomVersion = '';
   invalidateCatalogMemoCaches();
 
   // 2. Mark tombstone in custom products on disk immediately (< 5ms)

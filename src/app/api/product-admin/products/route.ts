@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getProductAdminSession } from '@/lib/product-admin/auth';
-import { getProductsFromZoho, createZohoProduct, updateProductInLiveCache, invalidateZohoProductCache, isDefacementText } from '@/lib/zoho/products';
-import { saveProduct, invalidateCatalogCaches } from '@/lib/db/store';
+import { createZohoProduct, updateProductInLiveCache, isDefacementText } from '@/lib/zoho/products';
+import { saveProduct, getAllAdminProducts, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage } from '@/lib/products/image-store';
 import { buildSimpleProductDescription } from '@/lib/utils/image';
 import { Product } from '@/types';
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.max(1, Math.min(250, parseInt(searchParams.get('limit') || '50', 10)));
 
     const isForceRefresh = searchParams.get('refresh') === 'true';
-    const allProducts = await getProductsFromZoho(isForceRefresh);
+    const allProducts = await getAllAdminProducts(isForceRefresh);
 
     let filtered = allProducts;
     if (query) {

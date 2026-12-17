@@ -1,7 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import { getProductAdminSession } from '@/lib/product-admin/auth';
-import { getProductsFromZoho } from '@/lib/zoho/products';
+import { getAllAdminProducts } from '@/lib/db/store';
 import ProductAdminDashboardClient from './ProductAdminDashboardClient';
 import AdminLoginForm from './AdminLoginForm';
 
@@ -21,8 +21,8 @@ export default async function ProductAdminPanelPage() {
     return <AdminLoginForm />;
   }
 
-  // Load products directly from Zoho CRM / store
-  const products = await getProductsFromZoho(true);
+  // Load authoritative products from canonical store (preserves instant local publishes & prevents stale Zoho reversion)
+  const products = await getAllAdminProducts(false);
 
   return (
     <ProductAdminDashboardClient
