@@ -295,6 +295,28 @@ function normalizeProductSlug(raw: string): string {
     .replace(/(^-|-$)+/g, '');
 }
 
+function mergeProductSpecifications(
+  baseSpecs?: Record<string, string | number>,
+  overrideSpecs?: Record<string, string | number>
+): Record<string, string> {
+  const merged: Record<string, string> = {};
+  if (baseSpecs && typeof baseSpecs === 'object') {
+    for (const [k, v] of Object.entries(baseSpecs)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        merged[k] = String(v).trim();
+      }
+    }
+  }
+  if (overrideSpecs && typeof overrideSpecs === 'object') {
+    for (const [k, v] of Object.entries(overrideSpecs)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        merged[k] = String(v).trim();
+      }
+    }
+  }
+  return merged;
+}
+
 async function syncCustomProducts(force = false) {
   const now = Date.now();
   if (!force && now - lastSyncCustomTime < SYNC_CUSTOM_THROTTLE_MS && storeState.productsList.length > 0) {
@@ -406,9 +428,15 @@ async function syncCustomProducts(force = false) {
                 ? incomingImgs
                 : existingImgs;
 
-          storeState.productsList[exIdx] = {
+        const mergedSpecs = mergeProductSpecifications(
+          storeState.productsList[exIdx].specifications,
+          resolved.specifications
+        );
+
+        storeState.productsList[exIdx] = {
             ...storeState.productsList[exIdx],
             ...resolved,
+            specifications: mergedSpecs,
             images: mergedImages,
             image: mergedImages[0] || '',
             imageUrl: mergedImages[0] || '',
@@ -510,10 +538,16 @@ async function syncCustomProducts(force = false) {
           ? existingImgs
           : incomingImgs;
 
+      const mergedSpecs = mergeProductSpecifications(
+        existingEntry.specifications,
+        sanitizedDp.specifications
+      );
+
       storeState.productsList[idx] = {
         ...existingEntry,
         ...sanitizedDp,
         name: cleanProductName(sanitizedDp.name || existingEntry.name),
+        specifications: mergedSpecs,
         isActive: dpIsActive,
         publishStatus: dpPublishStatus,
         status: dpIsActive ? 'active' : dpPublishStatus,

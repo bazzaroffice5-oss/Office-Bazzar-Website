@@ -1443,7 +1443,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-17",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cardboard Tag File",
+      "Material / Build": "Rigid Pressboard / Cardboard",
+      "Size / Capacity": "A4 / Foolscap Standard",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1476,7 +1481,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-21",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "3025",
+      "Material / Build": "Laminated Hardboard with Metal Lever Clip",
+      "Size / Capacity": "A4 / Foolscap Standard",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1509,7 +1519,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-23",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "A/4 Punch Folder",
+      "Material / Build": "Durable Polypropylene (PP) Plastic",
+      "Size / Capacity": "A4 / Foolscap Standard",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1542,7 +1557,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-22",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "A/4 Report File",
+      "Material / Build": "Durable Polypropylene (PP) Plastic",
+      "Size / Capacity": "A4 / Foolscap Standard",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1575,7 +1595,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-25",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "A/4 Stick File",
+      "Material / Build": "Durable Polypropylene (PP) Plastic",
+      "Size / Capacity": "A4 / Foolscap Standard",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1609,7 +1634,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-27",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Visiting Card Folder",
+      "Material / Build": "Durable Polypropylene (PP) Plastic",
+      "Size / Capacity": "A4 / Foolscap Standard",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1642,7 +1672,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-FIL-18",
       "cataloguePage": "23",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "F/S Expanding File",
+      "Material / Build": "Durable Polypropylene (PP) Plastic",
+      "Size / Capacity": "Foolscap (F/S)",
+      "Pack Size / UOM": "1 Piece / Bulk Pack"
     },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
@@ -1676,7 +1711,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-61",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Kangaro",
+      "Model / Variant": "DP 600",
+      "Material / Build": "All-Metal Mechanism with ABS Body",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "desk-accessories-tools",
     "subcategoryName": "Desk Organization & Tools",
@@ -1709,7 +1749,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-59",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Kangaro",
+      "Model / Variant": "HD 10D",
+      "Material / Build": "All-Metal Mechanism with ABS Body",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "desk-accessories-tools",
     "subcategoryName": "Desk Organization & Tools",
@@ -1742,7 +1787,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-040",
       "cataloguePage": "7",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "White Banian Cloth",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
@@ -1776,7 +1826,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-046",
       "cataloguePage": "8",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Scrubbing Pad",
+      "Material / Build": "Abrasive Nylon Scouring Fiber / Foam",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
@@ -1808,7 +1863,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Housekeeping Cleaning Chemicals",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
     "requiresManualReview": false
@@ -1844,7 +1905,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-028",
       "cataloguePage": "6",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Tissue Paper Napkin",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
@@ -1879,7 +1945,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-093",
       "cataloguePage": "13",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Table Wiper",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "mops-floor-wipers",
     "subcategoryName": "Mops & Floor Wipers",
@@ -1916,7 +1987,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-056",
       "cataloguePage": "9",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Toilet Cleaning Brush",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
@@ -1949,7 +2025,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-037",
       "cataloguePage": "7",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Checked Cloth",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
@@ -1986,7 +2067,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-COV-07",
       "cataloguePage": "28",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Rubber Gloves",
+      "Material / Build": "Heavy-Duty Industrial Rubber",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
@@ -2016,7 +2102,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": false,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Kangaro",
+      "Model / Variant": "HD 10D",
+      "Material / Build": "All-Metal Mechanism with ABS Body",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "desk-accessories-tools",
     "subcategoryName": "Desk Organization & Tools",
     "requiresManualReview": false
@@ -2049,7 +2141,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-091",
       "cataloguePage": "13",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Glass Wiper",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "mops-floor-wipers",
     "subcategoryName": "Mops & Floor Wipers",
@@ -2086,7 +2183,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-118",
       "cataloguePage": "16",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Caddy Basket",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "cleaning-equipment-trolleys",
     "subcategoryName": "Cleaning Equipment & Trolleys",
@@ -2123,7 +2225,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-136",
       "cataloguePage": "18",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Wringer Trolley",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "cleaning-equipment-trolleys",
     "subcategoryName": "Cleaning Equipment & Trolleys",
@@ -2157,7 +2264,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-010",
       "cataloguePage": "4",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Stainess Steel Hand Soap Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "500 ml – 1000 ml Tank Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "washroom-dispensers",
     "subcategoryName": "Washroom Hygiene & Dispensers",
@@ -2191,7 +2303,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-002",
       "cataloguePage": "3",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Hand Dryer Machine",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "washroom-dispensers",
     "subcategoryName": "Washroom Hygiene & Dispensers",
@@ -2224,7 +2341,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-001",
       "cataloguePage": "3",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Stainless Steel Hand Dryer Machine",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "washroom-dispensers",
     "subcategoryName": "Washroom Hygiene & Dispensers",
@@ -2261,7 +2383,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-127",
       "cataloguePage": "17",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Air Freshener Dispenser LED",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "air-fresheners-care",
     "subcategoryName": "Air Fresheners & Washroom Care",
@@ -2293,7 +2420,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Copper Water Bottle",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "office-pantry-essentials",
     "subcategoryName": "Office Pantry Essentials",
     "requiresManualReview": false
@@ -2331,7 +2464,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-022",
       "cataloguePage": "5",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Toilet Roll Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "washroom-dispensers",
     "subcategoryName": "Washroom Hygiene & Dispensers",
@@ -2369,7 +2507,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-064",
       "cataloguePage": "10",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Stainless Steel Dustbin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "dustbins-waste-handling",
     "subcategoryName": "Dustbins & Waste Handling",
@@ -2402,7 +2545,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-079",
       "cataloguePage": "11",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Nilkamal / Aristo",
+      "Model / Variant": "Aristo Wheeled Dust Bin 120 Litre With Pedal",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "120 Litre",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "dustbins-waste-handling",
     "subcategoryName": "Dustbins & Waste Handling",
@@ -2439,7 +2587,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-088",
       "cataloguePage": "12",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Green Biodegradable Garbage Bag",
+      "Material / Build": "Tear-Resistant LDPE / HDPE Polymer",
+      "Size / Capacity": "Standard Commercial Bin Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "dustbins-waste-handling",
     "subcategoryName": "Dustbins & Waste Handling",
@@ -2472,7 +2625,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-082",
       "cataloguePage": "12",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Garbage Bag",
+      "Material / Build": "Tear-Resistant LDPE / HDPE Polymer",
+      "Size / Capacity": "Standard Commercial Bin Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "dustbins-waste-handling",
     "subcategoryName": "Dustbins & Waste Handling",
@@ -2505,7 +2663,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-068",
       "cataloguePage": "10",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Silver Stainless Steel SS Lobby Ashtray Bin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "dustbins-waste-handling",
     "subcategoryName": "Dustbins & Waste Handling",
@@ -2535,7 +2698,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cartoon Character Dustbin",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "dustbins-waste-handling",
     "subcategoryName": "Dustbins & Waste Handling",
     "requiresManualReview": true
@@ -2564,7 +2733,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "External Hard Disk",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2593,7 +2768,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Epson",
+      "Model / Variant": "EcoTank L6160 Ink Tank Printer",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2622,7 +2803,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Kent",
+      "Model / Variant": "KS 12",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2651,7 +2838,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Keyboard Tray Metal",
+      "Material / Build": "Powder-Coated Steel Frame",
+      "Size / Capacity": "Standard Under-Desk Fit",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2680,7 +2873,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "SanDisk",
+      "Model / Variant": "Pen Drive",
+      "Material / Build": "ABS Housing with Solid-State Electronics",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2712,7 +2911,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Spiral Binding Machine",
+      "Material / Build": "Metal Chassis with Heavy-Duty ABS Housing",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2741,7 +2946,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Barcode Printer",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2770,7 +2981,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Adaptor Cable",
+      "Material / Build": "Insulated Copper Conductor with PVC Jacket",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "it-peripherals-machines",
     "subcategoryName": "IT Peripherals & Office Machines",
     "requiresManualReview": false
@@ -2799,7 +3016,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "White Board For School",
+      "Material / Build": "Aluminum Frame with Commercial Writing/Pin Surface",
+      "Size / Capacity": "Standard Commercial Display Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -2828,7 +3051,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Golden Letter for Welcome Board",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -2857,7 +3086,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Alkosign",
+      "Model / Variant": "Motorized Dependent Up Down Boards",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "writing-instruments",
     "subcategoryName": "Writing Instruments",
     "requiresManualReview": false
@@ -2886,7 +3121,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Alkosign",
+      "Model / Variant": "Horizontal Sliding Board",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -2915,7 +3156,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Pin Up / Notice Board",
+      "Material / Build": "Aluminum Frame with Commercial Writing/Pin Surface",
+      "Size / Capacity": "Standard Commercial Display Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -2944,7 +3191,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Alkosign",
+      "Model / Variant": "Pegboard",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -2973,7 +3226,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Ms Black Magazine Rack",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -3005,7 +3264,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "White Board Duster",
+      "Material / Build": "High-Density Felt Pad with Ergonomic Plastic Grip",
+      "Size / Capacity": "Standard Commercial Display Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -3034,7 +3299,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "A4 Display Folders",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "A4",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "files-office-organization",
     "subcategoryName": "Files & Office Organization",
     "requiresManualReview": false
@@ -3067,7 +3338,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-50",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Cello",
+      "Model / Variant": "Tape",
+      "Material / Build": "BOPP Film with High-Tack Acrylic Adhesive",
+      "Size / Capacity": "48 mm x 50 m Standard Roll",
+      "Pack Size / UOM": "1 Roll"
     },
     "subcategoryId": "bopp-packaging-tapes",
     "subcategoryName": "BOPP Packaging Tapes",
@@ -3100,7 +3376,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-54",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Cello",
+      "Model / Variant": "Brown Tape",
+      "Material / Build": "BOPP Film with High-Tack Acrylic Adhesive",
+      "Size / Capacity": "48 mm x 50 m Standard Roll",
+      "Pack Size / UOM": "1 Roll"
     },
     "subcategoryId": "bopp-packaging-tapes",
     "subcategoryName": "BOPP Packaging Tapes",
@@ -3133,7 +3414,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-COV-29",
       "cataloguePage": "29",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Floor Marking Tapes",
+      "Material / Build": "Industrial Packaging-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "floor-marking-safety-tapes",
     "subcategoryName": "Floor Marking & Safety Tapes",
@@ -3166,7 +3452,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-58",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Bubble Sheet",
+      "Material / Build": "High-Clarity LLDPE / LDPE Packaging Film",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Roll"
     },
     "subcategoryId": "protective-packaging-cushioning",
     "subcategoryName": "Protective Packaging & Cushioning",
@@ -3196,7 +3487,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Foam Thermocol",
+      "Material / Build": "Industrial Packaging-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "protective-packaging-cushioning",
     "subcategoryName": "Protective Packaging & Cushioning",
     "requiresManualReview": false
@@ -3225,7 +3522,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Packing Patti Roll",
+      "Material / Build": "Industrial Packaging-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "box-strapping-banding",
     "subcategoryName": "Box Strapping & Banding Rolls",
     "requiresManualReview": false
@@ -3258,7 +3561,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Magic Tape With Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "adhesives-packaging-tools",
     "subcategoryName": "Adhesives & Packaging Tools",
     "requiresManualReview": false
@@ -3290,7 +3599,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-64",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Paper Cutter",
+      "Material / Build": "Industrial Packaging-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "adhesives-packaging-tools",
     "subcategoryName": "Adhesives & Packaging Tools",
@@ -3323,7 +3637,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-DES-49",
       "cataloguePage": "25",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Gum Paste",
+      "Material / Build": "Industrial Packaging-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "adhesives-packaging-tools",
     "subcategoryName": "Adhesives & Packaging Tools",
@@ -3353,7 +3672,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Double Sided Newspaper Stand",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Double",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -3382,7 +3707,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Wooden Stand for Boards",
+      "Material / Build": "Seasoned Hardwood",
+      "Size / Capacity": "Standard Commercial Display Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -3411,7 +3742,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Tripod Stand",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "Standard Commercial Display Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -3440,7 +3777,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Innofitt",
+      "Model / Variant": "Name Plate Plain -",
+      "Material / Build": "Food-Grade Disposable Paper / Wood",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "boards-visual-display",
     "subcategoryName": "Boards & Visual Display",
     "requiresManualReview": false
@@ -3472,7 +3815,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-EQP-86",
       "cataloguePage": "27",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Gobbler",
+      "Model / Variant": "GS8CD Paper Shredding Machine",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     },
     "subcategoryId": "paper-shredders",
     "subcategoryName": "Paper Shredding Machines",
@@ -3502,7 +3850,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Gobbler",
+      "Model / Variant": "GS15CD",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "paper-shredders",
     "subcategoryName": "Paper Shredding Machines",
     "requiresManualReview": false
@@ -3531,7 +3885,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Gobbler",
+      "Model / Variant": "A2326 Paper Shredding Machine",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "paper-shredders",
     "subcategoryName": "Paper Shredding Machines",
     "requiresManualReview": false
@@ -3560,7 +3920,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Gobbler",
+      "Model / Variant": "S3135 Heavy Duty Paper Shredding Machine",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "paper-shredders",
     "subcategoryName": "Paper Shredding Machines",
     "requiresManualReview": false
@@ -3589,7 +3955,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Gobbler",
+      "Model / Variant": "GS 10",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "paper-shredders",
     "subcategoryName": "Paper Shredding Machines",
     "requiresManualReview": false
@@ -3621,7 +3993,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-EQP-88",
       "cataloguePage": "27",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Gobbler",
+      "Model / Variant": "PX9900",
+      "Material / Build": "Metal Chassis with Heavy-Duty ABS Housing",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "currency-counting-machines",
     "subcategoryName": "Currency Counting Machines",
@@ -3655,7 +4032,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Royal Napkins",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
     "requiresManualReview": false
@@ -3687,7 +4070,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-151",
       "cataloguePage": "19",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Colin",
+      "Model / Variant": "Glass Cleaner 500 Ml",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml",
+      "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -3720,7 +4108,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Plastic Storage Box",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
     "requiresManualReview": false
@@ -3749,7 +4143,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Butter Paper",
+      "Material / Build": "Food-Grade Translucent Greaseproof Paper",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Roll"
+    },
     "subcategoryId": "office-pantry-essentials",
     "subcategoryName": "Office Pantry Essentials",
     "requiresManualReview": false
@@ -3779,7 +4179,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Dettol",
+      "Model / Variant": "Disinfectant Spray",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
+    },
     "subcategoryId": "cloths-scrubbers-brushes",
     "subcategoryName": "Cleaning Cloths, Scrubbers & Brushes",
     "requiresManualReview": false
@@ -3808,7 +4214,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Best Print 12A Compatible Toner Cartridge",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -3837,7 +4249,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Canon",
+      "Model / Variant": "EP 303",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -3866,7 +4284,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Canon",
+      "Model / Variant": "308",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -3895,7 +4319,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Label Cartridges",
+      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "ink-cartridges-supplies",
     "subcategoryName": "Ink Cartridges & Print Supplies",
     "requiresManualReview": false
@@ -3924,7 +4354,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Canon",
+      "Model / Variant": "Refilling Cartridge",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "ink-cartridges-supplies",
     "subcategoryName": "Ink Cartridges & Print Supplies",
     "requiresManualReview": false
@@ -3953,7 +4389,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Compatible Toner Cartridge",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -3982,7 +4424,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Samsung",
+      "Model / Variant": "MLT-D116S Black Toner Cartridge",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -4011,7 +4459,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "HP",
+      "Model / Variant": "HP 126A",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -4040,7 +4494,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Canon",
+      "Model / Variant": "Npg 51 Toner Cartridge",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -4069,7 +4529,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Best Print 88A Compatible Toner Cartridge",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "laser-toner-cartridges",
     "subcategoryName": "Laser Toner Cartridges",
     "requiresManualReview": false
@@ -4098,7 +4564,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "HP",
+      "Model / Variant": "HP 802",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Small",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "ink-cartridges-supplies",
     "subcategoryName": "Ink Cartridges & Print Supplies",
     "requiresManualReview": false
@@ -4127,7 +4599,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "HP",
+      "Model / Variant": "HP 678",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard OEM Page Yield",
+      "Pack Size / UOM": "1 Unit (Piece)"
+    },
     "subcategoryId": "ink-cartridges-supplies",
     "subcategoryName": "Ink Cartridges & Print Supplies",
     "requiresManualReview": false
@@ -4160,7 +4638,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-148",
       "cataloguePage": "19",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R4",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -4197,7 +4680,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-150",
       "cataloguePage": "19",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R6",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -4227,7 +4715,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Liquid White Phenyl",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
+    },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
     "requiresManualReview": false
@@ -4256,7 +4750,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Humic Acid Liquid",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Bottle / Can"
+    },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
     "requiresManualReview": false
@@ -4289,7 +4789,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-155",
       "cataloguePage": "20",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Vim",
+      "Model / Variant": "Liquid Dish Wash",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -4326,7 +4831,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-154",
       "cataloguePage": "20",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "Lizol",
+      "Model / Variant": "Liquid Cleaner",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -4361,7 +4871,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Harpic",
+      "Model / Variant": "Toilet Cleaner",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
+    },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
     "requiresManualReview": false
@@ -4392,7 +4908,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Hi Clean Floor Cleaner 5 ltr",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "5 ltr",
+      "Pack Size / UOM": "1 Bottle / Can"
+    },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
     "requiresManualReview": false
@@ -4422,7 +4944,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Hi Clean Liquid Soap Oil",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Bottle / Can"
+    },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
     "requiresManualReview": false
@@ -4458,7 +4986,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-029",
       "cataloguePage": "6",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Tissue Paper Napkin",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
@@ -4491,7 +5024,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Royal Napkins Tissue Paper",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
+    },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
     "requiresManualReview": false
@@ -4524,7 +5063,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-031",
       "cataloguePage": "6",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "C Fold Tissue",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
@@ -4557,7 +5101,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-032",
       "cataloguePage": "6",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "M Fold Tissue",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
@@ -4588,7 +5137,13 @@ const RAW_PRODUCTS: any[] = [
     "rating": 4.8,
     "reviewCount": 15,
     "isActive": true,
-    "specifications": {},
+    "specifications": {
+      "Brand": "Kimberly-Clark",
+      "Model / Variant": "180",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
+    },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
     "requiresManualReview": false
@@ -4623,7 +5178,12 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "catalogueCode": "OB-034",
       "cataloguePage": "6",
-      "source": "OfficeBazzar Master Catalogue"
+      "source": "OfficeBazzar Master Catalogue",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Toilet Roll",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "2-Ply Standard Commercial Roll",
+      "Pack Size / UOM": "1 Roll"
     },
     "subcategoryId": "tissue-papers-rolls",
     "subcategoryName": "Tissue Papers & Rolls",
@@ -4670,7 +5230,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Verified authentic manufacturer packaging photo"
+      "stockVerification": "Verified authentic manufacturer packaging photo",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Shoe Cover Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -4712,7 +5277,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Paper Cup Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -4755,7 +5325,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Jet Hand Dryer",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -4798,7 +5373,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Commercial Vacuum Cleaner",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -4840,7 +5420,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Shoe Polish Machine",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -4880,7 +5465,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Feather Duster",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -4921,7 +5511,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Queue Manager",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -4966,7 +5561,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Soap Dispenser 500ml",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "500 ml",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5010,7 +5610,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Soap Dispenser Curved",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "500 ml – 1000 ml Tank Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5050,7 +5655,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Soap Dispenser Single Clear",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Single",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5094,7 +5704,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Soap Dispenser 250ml",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "250 ml",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5134,7 +5749,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Double Soap Dispenser Clear",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Double",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5180,7 +5800,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Double Soap Dispenser White",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Double",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5224,7 +5849,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Automatic Soap Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "500 ml – 1000 ml Tank Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5268,7 +5898,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Touch Free Soap Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "500 ml – 1000 ml Tank Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5312,7 +5947,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "SS C/M Fold Tissue Dispenser",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5352,7 +5992,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Tissue Dispenser M-Fold",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5396,7 +6041,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "SS Jumbo Roll Tissue Dispenser",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Jumbo",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5440,7 +6090,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "SS Toilet Roll Dispenser",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5484,7 +6139,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Mini Toilet Roll Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Mini",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5530,7 +6190,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "HRT Roll Dispenser Automatic",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5574,7 +6239,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "HRT Roll Dispenser Autocut",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5618,7 +6288,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Kitchen Roll Dispenser",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5662,7 +6337,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Premier",
+      "Model / Variant": "Face Tissue",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5706,7 +6386,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "HRT Tissue Roll",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5750,7 +6435,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Kitchen Tissue Roll",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5790,7 +6480,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Greenlime",
+      "Model / Variant": "Tissue",
+      "Material / Build": "Soft Virgin Cellulose Tissue",
+      "Size / Capacity": "Standard Commercial Sheet Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5830,7 +6525,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Glass Cloth",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5870,7 +6570,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Gada Cloth",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5913,7 +6618,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Micro Fiber Cloth",
+      "Material / Build": "High-Absorbency Microfiber",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5953,7 +6663,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Banian Cloth",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -5993,7 +6708,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Banian Cloth White",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -6033,7 +6753,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Blue Duster Cloth",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6074,7 +6799,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cotton Towel",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -6118,7 +6848,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Scrub Pad with Sponge",
+      "Material / Build": "Abrasive Nylon Scouring Fiber / Foam",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack"
     }
   },
   {
@@ -6161,7 +6896,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Nylon Scrubber",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -6204,7 +6944,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Steel Scrubber",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -6244,7 +6989,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Exo",
+      "Model / Variant": "Round Bar",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -6288,7 +7038,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Pril",
+      "Model / Variant": "Dishwash Liquid",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -6328,7 +7083,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Vim",
+      "Model / Variant": "Dishwash Gel",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -6372,7 +7132,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Dishwash Liquid",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -6413,7 +7178,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Vim",
+      "Model / Variant": "& Pril Dishwash Soap",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -6458,7 +7228,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Toilet Brush Double Hockey",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Double",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6502,7 +7277,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Toilet Brush Round",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6542,7 +7322,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Carpet Brush",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6586,7 +7371,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Road Cleaning Brush",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6630,7 +7420,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cloth Washing Brush",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6670,7 +7465,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Washbasin Brush",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6711,7 +7511,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cobweb Stick Sunflower",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -6752,7 +7557,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Dust Pan with Brush Set",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Set"
     }
   },
   {
@@ -6796,7 +7606,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Pedal Plastic Dustbin",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6840,7 +7655,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Swing Plastic Dustbin",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6880,7 +7700,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Single Mop Wringer Bucket",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Single",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6924,7 +7749,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Stainless Steel Pedal Dustbin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -6968,7 +7798,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "SS Perforated Dustbin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7009,7 +7844,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "SS Push Can Dustbin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7053,7 +7893,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "SS Swing Dustbin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7093,7 +7938,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Commercial Glass Wiper",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7133,7 +7983,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Glass Combi Wiper with Sponge",
+      "Material / Build": "Abrasive Nylon Scouring Fiber / Foam",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7175,7 +8030,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Kitchen Counter Wiper",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7216,7 +8076,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Versa Wiper",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7257,7 +8122,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Floor Wiper with Long Stick",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7297,7 +8167,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Table Top Wiper",
+      "Material / Build": "Flexible Rubber Blade with Reinforced Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7340,7 +8215,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Clip Mop Head Colour Coded",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7381,7 +8261,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cob Web Brush Curved",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7422,7 +8307,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Heavy Duty Mop Stick Handle",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7465,7 +8355,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Twist Floor Mop",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7505,7 +8400,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Clip & Fit Wet Mop Refill",
+      "Material / Build": "High-Absorbency Cotton / Microfiber Mop Yarn",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7549,7 +8449,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Rubber Welcome Mat",
+      "Material / Build": "Heavy-Duty Industrial Rubber",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7593,7 +8498,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cotton Door Mat",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7634,7 +8544,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Plastic Handheld Dustpan",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -7674,7 +8589,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Round Cotton Floor Mop",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7714,7 +8634,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Godrej aer",
+      "Model / Variant": "Room Freshener Spray",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -7754,7 +8679,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Odonil",
+      "Model / Variant": "Room Air Freshener Spray",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -7795,7 +8725,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Airwick",
+      "Model / Variant": "Room Freshener Spray",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -7835,7 +8770,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Ambi Pur",
+      "Model / Variant": "Air Freshener Spray",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -7878,7 +8818,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Automatic Air Freshener Dispenser Refill",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Wall-Mount Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -7918,7 +8863,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Air Freshener Liquid",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -7958,7 +8908,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Godrej aer",
+      "Model / Variant": "Pocket Bathroom Freshener",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -7998,7 +8953,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Telescopic Aluminum Extension Pole",
+      "Material / Build": "Anodized Aluminum Alloy",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8039,7 +8999,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Caution Wet Floor Sign Board",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8079,7 +9044,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cleaning Caddy Basket Organizer",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8119,7 +9089,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Professional Glass Cleaning Kit Box",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8159,7 +9134,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Commercial Insect Killer Fly Catcher Machine",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8199,7 +9179,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "ABS Wall Mounted Broom Mop Holder",
+      "Material / Build": "Heavy-Duty Virgin ABS Plastic",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8240,7 +9225,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Upright Lobby Dustpan with Broom",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8280,7 +9270,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Floor and Glass Scraper Tool",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8323,7 +9318,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Chemical Trigger Spray Bottle",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -8363,7 +9363,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Goodknight",
+      "Model / Variant": "Mosquito Repellent Machine Set",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Set"
     }
   },
   {
@@ -8403,7 +9408,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "HIT",
+      "Model / Variant": "Cockroach Insect Spray",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "250 ml – 400 ml Can",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -8443,7 +9453,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Caustic Soda Flakes",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8484,7 +9499,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "PVC Hard Broom",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8525,7 +9545,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Hard Broom Stick",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8565,7 +9590,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "All Out",
+      "Model / Variant": "Mosquito Repellent Machine Set",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Set"
     }
   },
   {
@@ -8605,7 +9635,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Grass Soft Broom",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8649,7 +9684,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Steel Handle Broom",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8692,7 +9732,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Gala",
+      "Model / Variant": "No Dust Broom",
+      "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -8732,7 +9777,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Liquid Soap",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "1L",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -8772,7 +9822,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Toilet Cleaner",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -8812,7 +9867,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Perfumed Phenyl",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -8852,7 +9912,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Glass Cleaner",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -8893,7 +9958,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Black Disinfectant Concentrate Phenyl",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -8933,7 +10003,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Hand Wash",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "250 ml",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -8973,7 +10048,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Bathroom Cleaner",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -9013,7 +10093,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Hi-Clean",
+      "Model / Variant": "Sodium Hypochlorite Disinfectant Solution",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "5L",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9054,7 +10139,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Lifebuoy",
+      "Model / Variant": "Antibacterial Handwash",
+      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -9094,7 +10184,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cleaning Thinner NC Thinner",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9135,7 +10230,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Urinal Screen Anti-Splash Mats",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9175,7 +10275,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Disposable Heavy Garbage Bags",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9215,7 +10320,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Industrial Rubber Anti-Fatigue Mat Roll",
+      "Material / Build": "Heavy-Duty Industrial Rubber",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Roll"
     }
   },
   {
@@ -9257,7 +10367,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Heavy Duty Rubber Cleaning Hand Gloves",
+      "Material / Build": "Heavy-Duty Industrial Rubber",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9301,7 +10416,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Cotton Knitted Safety Hand Gloves",
+      "Material / Build": "100% Cotton Fabric",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9341,7 +10461,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Pure White Naphthalene Balls",
+      "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9385,7 +10510,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Wringer Trolley Double Bucket",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Double",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9429,7 +10559,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Wringer Trolley Triple Bucket",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9470,7 +10605,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Handheld Shopping Basket Trolley",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9510,7 +10650,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Metal Supermarket Shopping Cart Trolley",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9553,7 +10698,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Yogo",
+      "Model / Variant": "Industrial Heavy Duty Platform Trolley",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9597,7 +10747,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Janitor Cleaning Service Trolley Cart",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9641,7 +10796,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Multipurpose Wringer Janitor Trolley",
+      "Material / Build": "Heavy-Duty Polypropylene & Powder-Coated Metal Frame",
+      "Size / Capacity": "20–36 Litre Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9681,7 +10841,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Double Bucket Wringer Trolley Black",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Double",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9721,7 +10886,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Bio Medical Waste Segregation Dustbins Set",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Set"
     }
   },
   {
@@ -9761,7 +10931,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Kleend",
+      "Model / Variant": "Duo Wet & Dry Plastic Dustbin",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9801,7 +10976,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Clean-In",
+      "Model / Variant": "SS Duo Waste Recycling Dustbin",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9843,7 +11023,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "FRP Duo Outdoor Waste Bins",
+      "Material / Build": "Commercial Housekeeping-Grade Material",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9886,7 +11071,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Aristo",
+      "Model / Variant": "Heavy Duty Wheeled Dustbin 660 Litre",
+      "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
+      "Size / Capacity": "660 Litre",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -9926,7 +11116,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Industrial Plastic Storage Drum Barrel",
+      "Material / Build": "OEM Precision Toner / Ink Assembly",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -9970,7 +11165,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R3",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -10010,7 +11210,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R4",
+      "Material / Build": "Seasoned Hardwood",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -10051,7 +11256,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R5",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Spray Can"
     }
   },
   {
@@ -10091,7 +11301,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R6",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -10133,7 +11348,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R7",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -10173,7 +11393,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey Taski",
+      "Model / Variant": "R9",
+      "Material / Build": "Commercial Liquid Cleaning Formulation",
+      "Size / Capacity": "500 ml / 1 Litre / 5 Litre",
+      "Pack Size / UOM": "1 Bottle / Can"
     }
   },
   {
@@ -10215,7 +11440,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Diversey",
+      "Model / Variant": "Suma Inox D7.1 Stainless Steel Polish",
+      "Material / Build": "Stainless Steel (Commercial Grade)",
+      "Size / Capacity": "Standard Commercial Size",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -10255,7 +11485,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Max Copier Paper 67 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "67 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10295,7 +11530,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK CMax Copier Paper 72 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "72 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10336,7 +11576,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Easy Copier Paper 70 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "70 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10377,7 +11622,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Copier Paper 75 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "75 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10418,7 +11668,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Excel Bond Paper A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "90/100 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10459,7 +11714,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Cedar Copier Paper A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "80/100 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10500,7 +11760,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Sparkle Multipurpose Paper A4",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "75/80 GSM, A4",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -10541,7 +11806,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Eco Rise Copier Paper 70 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "70 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10582,7 +11852,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "TNPL",
+      "Model / Variant": "Copier Paper 70 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "70 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10623,7 +11898,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "TNPL",
+      "Model / Variant": "Platinum Copier Paper 75 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "75 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10664,7 +11944,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "TNPL",
+      "Model / Variant": "Copier Paper 80 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "80 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10705,7 +11990,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "JK Paper",
+      "Model / Variant": "JK Max Copier Paper 67 GSM A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "67 GSM, A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10746,7 +12036,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Koopee",
+      "Model / Variant": "Premium Glossy Photo Paper A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "A4",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
@@ -10787,7 +12082,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Royal",
+      "Model / Variant": "Executive Bond Paper A4",
+      "Material / Build": "Wood-Free Virgin Copier Paper",
+      "Size / Capacity": "A4",
+      "Pack Size / UOM": "1 Ream (500 Sheets)"
     }
   },
   {
@@ -10828,7 +12128,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "Compu",
+      "Model / Variant": "Color A4 Color Paper 200 GSM",
+      "Material / Build": "Commercial Office-Grade Material",
+      "Size / Capacity": "200 GSM, A4",
+      "Pack Size / UOM": "1 Pack / Unit"
     }
   },
   {
