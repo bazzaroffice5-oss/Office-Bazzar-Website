@@ -150,122 +150,125 @@ export default function ProductDetailClient({
 
       {/* 2. Main Product Section (Two-Column Layout) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Left Column — Amazon/Flipkart-Style Multi-Image & Video Gallery */}
+        {/* Left Column — Amazon-Style Left Vertical Thumbnail Rail + Balanced Main Viewer */}
         <div className="md:col-span-5 lg:col-span-5 flex flex-col space-y-4">
-          <div className="w-full aspect-square rounded-2xl border border-[#E2EBE3] bg-white p-6 flex items-center justify-center relative overflow-hidden shadow-xs">
-            {isShowingVideo && videoSource ? (
-              videoSource.type === 'iframe' ? (
-                <iframe
-                  src={videoSource.src}
-                  title={`${product.name} Product Video`}
-                  className="w-full h-full rounded-xl border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              ) : (
-                <video
-                  src={videoSource.src}
-                  controls
-                  playsInline
-                  poster={productImages[0]}
-                  className="w-full h-full object-contain rounded-xl bg-black"
-                />
-              )
-            ) : (
-              <>
-                <Image
-                  src={activeImage}
-                  alt={`${product.name} — ${getGalleryViewLabel(activeMediaIndex)}`}
-                  fill
-                  priority
-                  fetchPriority="high"
-                  sizes="(max-width: 768px) 100vw, 480px"
-                  className="object-contain p-4 transition-transform duration-300 hover:scale-105"
-                  onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
-                />
-                {(productImages.length > 1 || Boolean(videoSource)) && (
-                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs">
-                    {getGalleryViewLabel(activeMediaIndex)}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
+          <div className="flex flex-col-reverse sm:flex-row items-start gap-3">
+            {/* Vertical Left Thumbnail Strip (up to 4 images + optional Video tile) */}
+            {(productImages.length > 1 || Boolean(videoSource)) && (
+              <div className="flex sm:flex-col items-center gap-2 overflow-x-auto sm:overflow-x-visible w-full sm:w-[68px] shrink-0 pb-1 sm:pb-0 scrollbar-thin">
+                {productImages.slice(0, 4).map((img, idx) => {
+                  const isSelected = !isShowingVideo && activeMediaIndex === idx;
+                  return (
+                    <button
+                      key={`${img}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        setIsShowingVideo(false);
+                        setActiveMediaIndex(idx);
+                        setActiveImage(img);
+                      }}
+                      className="group flex flex-col items-center gap-0.5 shrink-0 cursor-pointer focus:outline-none"
+                    >
+                      <div
+                        className={`relative w-14 h-14 rounded-xl border p-1 bg-white overflow-hidden transition-all ${
+                          isSelected
+                            ? 'border-[#F97316] ring-2 ring-[#F97316]/30 shadow-xs'
+                            : 'border-[#E2EBE3] hover:border-[#163A5F]/40'
+                        }`}
+                      >
+                        <Image
+                          src={img}
+                          alt={`${product.name} ${getGalleryViewLabel(idx)}`}
+                          fill
+                          loading="lazy"
+                          sizes="56px"
+                          className="object-contain p-0.5"
+                        />
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold leading-tight ${
+                          isSelected ? 'text-[#F97316]' : 'text-[#526174]'
+                        }`}
+                      >
+                        {idx === 0 ? 'Front' : idx === 1 ? 'Back' : `View ${idx + 1}`}
+                      </span>
+                    </button>
+                  );
+                })}
 
-          {/* Thumbnail Strip (Front, Back, Additional Views + Product Video) */}
-          {(productImages.length > 1 || Boolean(videoSource)) && (
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin">
-              {productImages.map((img, idx) => {
-                const isSelected = !isShowingVideo && activeMediaIndex === idx;
-                return (
+                {videoSource && (
                   <button
-                    key={`${img}-${idx}`}
                     type="button"
-                    onClick={() => {
-                      setIsShowingVideo(false);
-                      setActiveMediaIndex(idx);
-                      setActiveImage(img);
-                    }}
-                    className={`group flex flex-col items-center gap-1 shrink-0 cursor-pointer focus:outline-none`}
+                    onClick={() => setIsShowingVideo(true)}
+                    className="flex flex-col items-center gap-0.5 shrink-0 cursor-pointer focus:outline-none"
                   >
                     <div
-                      className={`relative w-16 h-16 rounded-xl border p-1 bg-white overflow-hidden transition-all ${
-                        isSelected
+                      className={`relative w-14 h-14 rounded-xl border bg-slate-900 flex items-center justify-center overflow-hidden transition-all ${
+                        isShowingVideo
                           ? 'border-[#F97316] ring-2 ring-[#F97316]/30 shadow-xs'
-                          : 'border-[#E2EBE3] hover:border-[#163A5F]/40'
+                          : 'border-[#E2EBE3] hover:border-[#163A5F]/60'
                       }`}
                     >
-                      <Image
-                        src={img}
-                        alt={`${product.name} ${getGalleryViewLabel(idx)}`}
-                        fill
-                        loading="lazy"
-                        sizes="64px"
-                        className="object-contain p-0.5"
-                      />
+                      <div className="w-7 h-7 rounded-full bg-[#F97316] text-white flex items-center justify-center shadow-sm">
+                        <Play className="w-3.5 h-3.5 fill-white ml-0.5" />
+                      </div>
                     </div>
                     <span
-                      className={`text-[10px] font-semibold ${
-                        isSelected ? 'text-[#F97316]' : 'text-[#526174]'
+                      className={`text-[10px] font-semibold leading-tight ${
+                        isShowingVideo ? 'text-[#F97316]' : 'text-[#526174]'
                       }`}
                     >
-                      {idx === 0 ? 'Front' : idx === 1 ? 'Back' : `View ${idx + 1}`}
+                      Video
                     </span>
                   </button>
-                );
-              })}
+                )}
+              </div>
+            )}
 
-              {videoSource && (
-                <button
-                  type="button"
-                  onClick={() => setIsShowingVideo(true)}
-                  className="flex flex-col items-center gap-1 shrink-0 cursor-pointer focus:outline-none"
-                >
-                  <div
-                    className={`relative w-16 h-16 rounded-xl border bg-slate-900 flex items-center justify-center overflow-hidden transition-all ${
-                      isShowingVideo
-                        ? 'border-[#F97316] ring-2 ring-[#F97316]/30 shadow-xs'
-                        : 'border-[#E2EBE3] hover:border-[#163A5F]/60'
-                    }`}
-                  >
-                    <div className="w-8 h-8 rounded-full bg-[#F97316] text-white flex items-center justify-center shadow-sm">
-                      <Play className="w-4 h-4 fill-white ml-0.5" />
-                    </div>
-                  </div>
-                  <span
-                    className={`text-[10px] font-semibold ${
-                      isShowingVideo ? 'text-[#F97316]' : 'text-[#526174]'
-                    }`}
-                  >
-                    Video
-                  </span>
-                </button>
+            {/* Main Preview Frame — Balanced, Compact Product Sizing */}
+            <div className="flex-1 w-full max-w-[360px] sm:max-w-[390px] mx-auto aspect-square rounded-2xl border border-[#E2EBE3] bg-white p-5 sm:p-7 flex items-center justify-center relative overflow-hidden shadow-xs">
+              {isShowingVideo && videoSource ? (
+                videoSource.type === 'iframe' ? (
+                  <iframe
+                    src={videoSource.src}
+                    title={`${product.name} Product Video`}
+                    className="w-full h-full rounded-xl border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <video
+                    src={videoSource.src}
+                    controls
+                    playsInline
+                    poster={productImages[0]}
+                    className="w-full h-full object-contain rounded-xl bg-black"
+                  />
+                )
+              ) : (
+                <>
+                  <Image
+                    src={activeImage}
+                    alt={`${product.name} — ${getGalleryViewLabel(activeMediaIndex)}`}
+                    fill
+                    priority
+                    fetchPriority="high"
+                    sizes="(max-width: 768px) 85vw, 380px"
+                    className="object-contain p-5 sm:p-7 transition-transform duration-300 hover:scale-[1.03]"
+                    onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
+                  />
+                  {(productImages.length > 1 || Boolean(videoSource)) && (
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs">
+                      {getGalleryViewLabel(activeMediaIndex)}
+                    </span>
+                  )}
+                </>
               )}
             </div>
-          )}
+          </div>
 
           {/* OfficeBazzar Authenticity Badge */}
-          <div className="p-3.5 rounded-xl bg-[#EFF6F0] border border-[#E2EBE3] flex items-center justify-center gap-2 text-xs text-[#163A5F] font-medium text-center">
+          <div className="p-3 rounded-xl bg-[#EFF6F0] border border-[#E2EBE3] flex items-center justify-center gap-2 text-xs text-[#163A5F] font-medium text-center">
             <ShieldCheck className="w-4 h-4 text-[#F97316] shrink-0" />
             <span>OfficeBazzar Certified Procurement • Royapettah Fulfillment Hub</span>
           </div>
@@ -311,51 +314,6 @@ export default function ProductDetailClient({
             })()}
           </h1>
 
-          {/* Key Specifications & Metadata Table */}
-          <div className="bg-[#EFF6F0] border border-[#E2EBE3] rounded-2xl p-4 sm:p-5 space-y-3">
-            {/* Product Name */}
-            <div className="flex items-baseline text-xs sm:text-sm">
-              <span className="w-36 font-semibold text-[#111827] shrink-0">Product Name:</span>
-              <span className="font-normal text-[#526174] break-words">{product.name}</span>
-            </div>
-
-            {/* Product Code / SKU */}
-            <div className="flex items-baseline text-xs sm:text-sm">
-              <span className="w-36 font-semibold text-[#111827] shrink-0">Product Code:</span>
-              <span className="font-mono font-medium text-[#111827] px-2 py-0.5 rounded bg-white border border-[#E2EBE3] text-xs">
-                {product.sku || product.id}
-              </span>
-            </div>
-
-            {/* Unit in Business */}
-            <div className="flex items-baseline text-xs sm:text-sm">
-              <span className="w-36 font-semibold text-[#111827] shrink-0">Unit in Business:</span>
-              <span className="font-semibold text-[#111827]">{product.packSize || 'Standard Pack'}</span>
-            </div>
-
-            {/* Category */}
-            <div className="flex items-baseline text-xs sm:text-sm">
-              <span className="w-36 font-semibold text-[#111827] shrink-0">Category:</span>
-              <Link
-                href={categoryHref}
-                className="font-medium text-[#163A5F] hover:underline"
-              >
-                {product.categoryName}
-              </Link>
-            </div>
-
-            {/* Brand */}
-            <div className="flex items-baseline text-xs sm:text-sm">
-              <span className="w-36 font-semibold text-[#111827] shrink-0">Brand:</span>
-              <Link
-                href={brandHref}
-                className="font-medium text-[#163A5F] hover:underline"
-              >
-                {product.brandName}
-              </Link>
-            </div>
-          </div>
-
           {/* Product Overview — Clean 2-Line Product-Specific Description */}
           {(() => {
             const descContext = {
@@ -372,7 +330,7 @@ export default function ProductDetailClient({
             if (!overviewText) return null;
 
             return (
-              <div className="pt-2 text-sm text-[#526174] leading-relaxed space-y-1.5">
+              <div className="pt-1 text-sm text-[#526174] leading-relaxed space-y-1.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
                   Product Overview
                 </h2>
@@ -381,69 +339,50 @@ export default function ProductDetailClient({
             );
           })()}
 
-          {/* Amazon / Flipkart Style Structured Product Specifications */}
+          {/* Standardized 5 Product Specifications (hides blank rows and internal OB-... / GST / HSN / Unit in Business codes) */}
           {(() => {
-            const IGNORED_KEYS = new Set([
-              'source',
-              'catalogueCode',
-              'cataloguePage',
-              'catalogueReferencePage',
-              'brand',
-              'category',
-              'subcategory',
-              'inventoryStatus',
-              '0', '1', '2', '3', '4', '5',
-            ]);
-            const formatKey = (k: string) => {
-              if (k === 'specs') return 'Technical Specifications';
-              if (k === 'stockVerification') return 'Verification Status';
-              return k
-                .replace(/[_-]+/g, ' ')
-                .replace(/([a-z])([A-Z])/g, '$1 $2')
-                .replace(/\b\w/g, (c) => c.toUpperCase());
-            };
-
-            const customSpecRows: Array<[string, string]> = product.specifications
-              ? Object.entries(product.specifications)
-                  .filter(
-                    ([k, v]) =>
-                      !IGNORED_KEYS.has(k) &&
-                      (typeof v === 'string' || typeof v === 'number') &&
-                      String(v).trim().length > 0 &&
-                      isNaN(Number(k))
-                  )
-                  .map(([k, v]) => [formatKey(k), String(v).trim()])
-              : [];
-
-            const seenLabels = new Set(customSpecRows.map(([label]) => label.toLowerCase()));
-            const coreSpecRows: Array<[string, string]> = [];
-            const pushCore = (label: string, val?: string | number | null) => {
-              const s = val !== undefined && val !== null ? String(val).trim() : '';
-              if (s && !seenLabels.has(label.toLowerCase())) {
-                seenLabels.add(label.toLowerCase());
-                coreSpecRows.push([label, s]);
+            const rawSpecs = product.specifications || {};
+            const specByLower = new Map<string, string>();
+            for (const [k, v] of Object.entries(rawSpecs)) {
+              const s = v !== undefined && v !== null ? String(v).trim() : '';
+              if (s && !/^OB-[A-Z0-9-]+$/i.test(s)) {
+                specByLower.set(k.toLowerCase().trim(), s);
               }
+            }
+            const pickSpec = (...keys: string[]): string => {
+              for (const k of keys) {
+                const found = specByLower.get(k.toLowerCase());
+                if (found) return found;
+              }
+              return '';
             };
-            pushCore('Brand', product.brandName);
-            pushCore('SKU / Product Code', product.sku || product.id);
-            pushCore('Category', product.categoryName);
-            if (product.subcategoryName) pushCore('Subcategory', product.subcategoryName);
-            pushCore('Pack Size / Unit', product.packSize || 'Standard Pack');
-            if (product.hsnCode) pushCore('HSN Code', product.hsnCode);
 
-            const allSpecRows = [...customSpecRows, ...coreSpecRows];
-            if (allSpecRows.length === 0) return null;
+            const brandVal = pickSpec('brand') || (product.brandName || '').trim();
+            const modelVal = pickSpec('model / variant', 'model', 'variant', 'model number', 'modelnumber');
+            const materialVal = pickSpec('material / build', 'material', 'build', 'body material', 'finish');
+            const sizeVal = pickSpec('size / capacity', 'size', 'capacity', 'dimensions', 'weight', 'volume');
+            const packVal = pickSpec('pack size / uom', 'pack size', 'uom', 'pack') || (product.packSize || '').trim();
+
+            const standardizedRows: Array<[string, string]> = [
+              ['Brand', brandVal],
+              ['Model / Variant', modelVal],
+              ['Material / Build', materialVal],
+              ['Size / Capacity', sizeVal],
+              ['Pack Size / UOM', packVal],
+            ].filter(([, val]) => Boolean(val && val.trim().length > 0)) as Array<[string, string]>;
+
+            if (standardizedRows.length === 0) return null;
 
             return (
-              <section className="pt-2 space-y-2.5">
+              <section className="pt-1 space-y-2.5">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
                   Product Specifications
                 </h2>
                 <div className="border border-[#E2EBE3] rounded-2xl overflow-hidden bg-white text-xs sm:text-sm shadow-2xs">
                   <dl className="divide-y divide-[#E2EBE3]">
-                    {allSpecRows.map(([label, value], rowIdx) => (
+                    {standardizedRows.map(([label, value], rowIdx) => (
                       <div
-                        key={`${label}-${rowIdx}`}
+                        key={label}
                         className={`grid grid-cols-1 sm:grid-cols-12 px-4 py-2.5 gap-1 sm:gap-4 ${
                           rowIdx % 2 === 0 ? 'bg-[#F8FBF9]' : 'bg-white'
                         }`}

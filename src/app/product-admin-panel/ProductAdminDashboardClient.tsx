@@ -221,14 +221,11 @@ export default function ProductAdminDashboardClient({
   const [imageBadge, setImageBadge] = useState<string | null>(null);
 
   const SPEC_PRESETS = [
-    'Model',
-    'Material',
-    'Dimensions',
-    'Weight',
-    'Capacity',
-    'Power / Speed',
-    'Warranty',
-    'Country of Origin',
+    'Model / Variant',
+    'Material / Build',
+    'Size / Capacity',
+    'Pack Size / UOM',
+    'Brand',
   ];
 
   const buildSpecificationsObject = (): Record<string, string> => {
