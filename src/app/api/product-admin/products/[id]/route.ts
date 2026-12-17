@@ -214,14 +214,14 @@ export async function PUT(
       id: existing.id,
     };
 
-    // 1 & 2: Update in Zoho CRM and persist in website catalogue store concurrently
-    const zohoTargetId = (existing as any).zohoProductId || existing.sku;
-    const zohoPromise: Promise<{ success: boolean; zohoId?: string; error?: string }> = zohoTargetId
-      ? updateZohoProduct(zohoTargetId, mergedProduct, existing.sku)
-      : Promise.resolve({ success: false, zohoId: undefined, error: 'No Zoho ID or SKU provided' });
-    const storePromise = saveProduct(mergedProduct);
+    // 1. Persist immediately in canonical website store (in-memory + disk + KV + Cloudinary)
+    const saved = await saveProduct(mergedProduct);
 
-    const [zohoResult, saved] = await Promise.all([zohoPromise, storePromise]);
+    // 2. Queue coalesced, 429-resilient background Zoho CRM /Notes sync (never blocks or fails publish)
+    const zohoTargetId = (existing as any).zohoProductId || existing.sku;
+    const zohoResult = zohoTargetId
+      ? await updateZohoProduct(zohoTargetId, saved, existing.sku)
+      : { success: true, queued: false, zohoId: undefined, error: undefined };
     const zohoSynced = zohoResult.success;
 
     // Clean up any replaced/obsolete images (including legacy image/imageUrl fields) ONLY when replaced by a different custom image URL

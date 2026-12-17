@@ -668,17 +668,10 @@ export default function ProductAdminDashboardClient({
       );
       setEditingProduct(null);
       const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
-      if (data.zohoSynced === false) {
-        showToast(
-          'error',
-          `Product "${formName}" updated in website store${imgNote}, but Zoho CRM synchronization could not complete (${data.zohoError || 'Check Zoho CRM connection'}).`
-        );
-      } else {
-        showToast(
-          'success',
-          `Product "${formName}" published live${imgNote}!`
-        );
-      }
+      showToast(
+        'success',
+        `Product "${formName}" saved & published live${imgNote}!`
+      );
     } catch {
       showToast('error', 'Network error updating product.');
     } finally {

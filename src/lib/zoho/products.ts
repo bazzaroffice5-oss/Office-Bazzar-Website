@@ -595,7 +595,8 @@ async function saveZohoProductNote(
     noteContent = JSON.stringify(notePayload);
   }
 
-  const existingNotes = await fetchZohoProductNotes(true);
+  // Use cached notes map (never force full paginated GET /Notes on every single edit)
+  const existingNotes = await fetchZohoProductNotes(false);
   let existing = existingNotes.get(cleanSku);
 
   if (!existing) {
@@ -661,10 +662,183 @@ async function saveZohoProductNote(
     throw new Error('Zoho CRM did not return a valid Note ID.');
   }
 
-  // Invalidate notes cache so subsequent calls retrieve the updated content
-  cachedNotesMap = null;
-  lastNotesFetchTime = 0;
+  // Update cachedNotesMap in-place instead of wiping it (avoids redundant GET /Notes bursts & 429s)
+  if (!cachedNotesMap) {
+    cachedNotesMap = new Map();
+  }
+  cachedNotesMap.set(cleanSku, { noteId, product: notePayload });
+  lastNotesFetchTime = Date.now();
   return noteId;
+}
+
+// Coalesced, 429-resilient background Zoho CRM /Notes batch sync queue
+const pendingZohoNoteSyncMap = new Map<string, { product: Partial<Product>; retries: number }>();
+let zohoNoteFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let zohoNoteFlushing = false;
+let zohoNoteBackoffUntil = 0;
+let zohoNoteConsecutive429 = 0;
+
+function isZohoRateLimitError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /\b429\b|too many requests|rate.?limit|throttle|api.?limit/i.test(msg);
+}
+
+function buildCompactZohoNoteContent(product: Partial<Product>, cleanSku: string): string {
+  const noteImages =
+    Array.isArray(product.images) && product.images.length > 0
+      ? product.images
+      : (product as any).imageUrl
+        ? [(product as any).imageUrl]
+        : (product as any).image
+          ? [(product as any).image]
+          : [];
+  const notePayload = {
+    ...product,
+    sku: cleanSku,
+    images: noteImages,
+    image: noteImages[0] || '',
+    imageUrl: noteImages[0] || '',
+    updatedAt: new Date().toISOString(),
+  };
+  let noteContent = JSON.stringify(notePayload);
+  if (noteContent.length > 30000 && noteImages[0]?.startsWith('data:')) {
+    notePayload.images = ['/assets/placeholder-product.svg'];
+    notePayload.image = '/assets/placeholder-product.svg';
+    notePayload.imageUrl = '/assets/placeholder-product.svg';
+    noteContent = JSON.stringify(notePayload);
+  }
+  return noteContent;
+}
+
+function scheduleZohoNoteFlush(delayMs = 1500): void {
+  if (zohoNoteFlushTimer) return;
+  const now = Date.now();
+  const effectiveDelay = Math.max(delayMs, zohoNoteBackoffUntil > now ? zohoNoteBackoffUntil - now : 0);
+  zohoNoteFlushTimer = setTimeout(() => {
+    zohoNoteFlushTimer = null;
+    void flushZohoNoteSyncQueue();
+  }, effectiveDelay);
+  if (typeof (zohoNoteFlushTimer as any)?.unref === 'function') {
+    (zohoNoteFlushTimer as any).unref();
+  }
+}
+
+async function flushZohoNoteSyncQueue(): Promise<void> {
+  if (zohoNoteFlushing || pendingZohoNoteSyncMap.size === 0) return;
+  if (!(await isZohoConfigured())) {
+    pendingZohoNoteSyncMap.clear();
+    return;
+  }
+
+  const now = Date.now();
+  if (zohoNoteBackoffUntil > now) {
+    scheduleZohoNoteFlush(zohoNoteBackoffUntil - now);
+    return;
+  }
+
+  zohoNoteFlushing = true;
+  const batchEntries = Array.from(pendingZohoNoteSyncMap.entries()).slice(0, 25);
+  for (const [skuKey] of batchEntries) {
+    pendingZohoNoteSyncMap.delete(skuKey);
+  }
+
+  try {
+    const existingNotes = await fetchZohoProductNotes(false);
+    const toUpdate: Array<{ sku: string; entry: { product: Partial<Product>; retries: number }; payload: Record<string, unknown> }> = [];
+    const toCreate: Array<{ sku: string; entry: { product: Partial<Product>; retries: number }; payload: Record<string, unknown> }> = [];
+
+    for (const [cleanSku, entry] of batchEntries) {
+      const noteTitle = `OB_PROD_${cleanSku}`;
+      const noteContent = buildCompactZohoNoteContent(entry.product, cleanSku);
+      let existing = existingNotes.get(cleanSku);
+      if (!existing && entry.product.id) {
+        const targetIdLower = entry.product.id.toLowerCase();
+        for (const [, item] of existingNotes.entries()) {
+          if ((item.product as any)?.id?.toLowerCase() === targetIdLower) {
+            existing = item;
+            break;
+          }
+        }
+      }
+      if (existing) {
+        toUpdate.push({
+          sku: cleanSku,
+          entry,
+          payload: { id: existing.noteId, Note_Title: noteTitle, Note_Content: noteContent },
+        });
+      } else {
+        toCreate.push({
+          sku: cleanSku,
+          entry,
+          payload: {
+            Note_Title: noteTitle,
+            Note_Content: noteContent,
+            Parent_Id: { id: ZOHO_ACCOUNT_PARENT_ID, module: { api_name: 'Accounts' } },
+          },
+        });
+      }
+    }
+
+    if (toUpdate.length > 0) {
+      const res = await zohoFetch<any>('/Notes', {
+        method: 'PUT',
+        body: JSON.stringify({ data: toUpdate.map((u) => u.payload) }),
+      });
+      if (!cachedNotesMap) cachedNotesMap = new Map();
+      toUpdate.forEach((u, idx) => {
+        const noteId = res?.data?.[idx]?.details?.id || String(u.payload.id || '');
+        if (noteId) cachedNotesMap!.set(u.sku, { noteId, product: u.entry.product });
+      });
+    }
+
+    if (toCreate.length > 0) {
+      const res = await zohoFetch<any>('/Notes', {
+        method: 'POST',
+        body: JSON.stringify({ data: toCreate.map((c) => c.payload) }),
+      });
+      if (!cachedNotesMap) cachedNotesMap = new Map();
+      toCreate.forEach((c, idx) => {
+        const noteId = res?.data?.[idx]?.details?.id;
+        if (noteId) cachedNotesMap!.set(c.sku, { noteId, product: c.entry.product });
+      });
+    }
+
+    zohoNoteConsecutive429 = 0;
+    lastNotesFetchTime = Date.now();
+  } catch (err) {
+    if (isZohoRateLimitError(err)) {
+      zohoNoteConsecutive429 = Math.min(zohoNoteConsecutive429 + 1, 4);
+      const backoffMs = Math.min(120_000, 15_000 * Math.pow(2, zohoNoteConsecutive429 - 1));
+      zohoNoteBackoffUntil = Date.now() + backoffMs;
+      console.info(
+        `[ZohoProducts] Zoho CRM /Notes rate-limited (429). Deferring ${batchEntries.length} coalesced note(s) by ${Math.round(backoffMs / 1000)}s.`
+      );
+      for (const [skuKey, entry] of batchEntries) {
+        if (entry.retries < 3 && !pendingZohoNoteSyncMap.has(skuKey)) {
+          pendingZohoNoteSyncMap.set(skuKey, { product: entry.product, retries: entry.retries + 1 });
+        }
+      }
+    } else {
+      console.info('[ZohoProducts] Background /Notes sync notice (non-blocking):', err instanceof Error ? err.message : err);
+    }
+  } finally {
+    zohoNoteFlushing = false;
+    if (pendingZohoNoteSyncMap.size > 0) {
+      scheduleZohoNoteFlush(2000);
+    }
+  }
+}
+
+/**
+ * Queue a product for coalesced, batched, 429-resilient background Zoho CRM /Notes sync.
+ * Deduplicates rapid consecutive edits to the same SKU and never blocks admin saves.
+ */
+export function enqueueZohoProductNoteSync(product: Partial<Product>): { queued: boolean } {
+  const cleanSku = (product.sku || '').trim().toUpperCase();
+  if (!cleanSku) return { queued: false };
+  pendingZohoNoteSyncMap.set(cleanSku, { product: { ...product, sku: cleanSku }, retries: 0 });
+  scheduleZohoNoteFlush(1500);
+  return { queued: true };
 }
 
 /**
@@ -674,7 +848,8 @@ async function deleteZohoProductNote(identifier: string): Promise<boolean> {
   if (!identifier || !(await isZohoConfigured())) return false;
   const clean = identifier.trim().toUpperCase();
   try {
-    const existingNotes = await fetchZohoProductNotes(true);
+    // Use cached notes map (never force full paginated GET /Notes on every single edit)
+  const existingNotes = await fetchZohoProductNotes(false);
     let existing = existingNotes.get(clean);
 
     if (!existing) {
@@ -1013,13 +1188,16 @@ export async function getProductsFromZoho(forceRefresh = false): Promise<Product
 }
 
 /**
- * Invalidate the product cache to force fresh retrieval from Zoho CRM on next request
+ * Invalidate the product cache to refresh catalog views on next read.
+ * Preserves cachedNotesMap when warm to prevent redundant GET /Notes bursts and HTTP 429 rate limits.
  */
-export function invalidateZohoProductCache(): void {
+export function invalidateZohoProductCache(clearNotes = false): void {
   lastCacheSync = 0;
   inflightSyncPromise = null;
-  cachedNotesMap = null;
-  lastNotesFetchTime = 0;
+  if (clearNotes) {
+    cachedNotesMap = null;
+    lastNotesFetchTime = 0;
+  }
   hasSyncedInitialCatalog = false;
 
   // Preserve active in-memory products and fast indexes so customer browsing and revalidation never see empty/stale catalog
@@ -1036,51 +1214,29 @@ export function invalidateZohoProductCache(): void {
 export async function createZohoProduct(product: Partial<Product>): Promise<{
   success: boolean;
   zohoId?: string;
+  queued?: boolean;
   error?: string;
 }> {
   if (!(await isZohoConfigured())) {
-    console.info('[ZohoProducts] Zoho CRM is not configured; skipping product create sync.');
     return { success: true, zohoId: undefined };
   }
 
-  try {
-    const finalZohoId = await saveZohoProductNote(product);
-    const cleanSku = (product.sku || '').trim().toUpperCase();
-
-    if (cleanSku) {
-      mappingBySku.set(cleanSku, {
-        zohoId: finalZohoId,
-        sku: cleanSku,
-        websiteId: product.id || `prod-${cleanSku.toLowerCase()}`,
-        name: product.name || '',
-        price: product.price || 0,
-        action: 'created',
-      });
-      updateProductInLiveCache({
-        ...product,
-        sku: cleanSku,
-        zohoProductId: finalZohoId,
-      } as Product);
-      invalidateZohoProductCache();
-    }
-
-    return {
-      success: true,
-      zohoId: finalZohoId,
-    };
-  } catch (err) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    console.error('[ZohoProducts] createZohoProduct failure:', errorMsg);
-    return {
-      success: false,
-      error: errorMsg,
-    };
+  const cleanSku = (product.sku || '').trim().toUpperCase();
+  if (!cleanSku) {
+    return { success: true, zohoId: undefined };
   }
+
+  // Always coalesce into the 429-resilient background batch queue so Add never blocks or hits /Notes 429
+  enqueueZohoProductNoteSync({ ...product, sku: cleanSku });
+  return {
+    success: true,
+    queued: true,
+  };
 }
 
 /**
  * Update an existing Product record in Zoho CRM.
- * Persists directly and authoritatively to Zoho CRM Notes attached to the Office Bazzar Account.
+ * Coalesces into the 429-resilient background batch queue so Update/Publish never blocks or hits /Notes 429.
  */
 export async function updateZohoProduct(
   zohoIdOrSku: string,
@@ -1089,43 +1245,24 @@ export async function updateZohoProduct(
 ): Promise<{
   success: boolean;
   zohoId?: string;
+  queued?: boolean;
   error?: string;
 }> {
   if (!(await isZohoConfigured())) {
-    console.info('[ZohoProducts] Zoho CRM is not configured; skipping product update sync.');
     return { success: true, zohoId: undefined };
   }
 
   const cleanSku = (product.sku || skuFallback || zohoIdOrSku).trim().toUpperCase();
+  enqueueZohoProductNoteSync({ ...product, sku: cleanSku });
 
-  try {
-    const noteId = await saveZohoProductNote({ ...product, sku: cleanSku });
-    if (skuFallback && skuFallback.trim().toUpperCase() !== cleanSku) {
-      await deleteZohoProductNote(skuFallback.trim().toUpperCase());
-    }
-
-    updateProductInLiveCache(
-      {
-        ...product,
-        sku: cleanSku,
-        zohoProductId: noteId,
-      } as Product,
-      skuFallback ? { sku: skuFallback } : undefined
-    );
-    invalidateZohoProductCache();
-
-    return {
-      success: true,
-      zohoId: noteId,
-    };
-  } catch (err) {
-    const errorMsg = err instanceof Error ? err.message : String(err);
-    console.error('[ZohoProducts] updateZohoProduct failure:', errorMsg);
-    return {
-      success: false,
-      error: errorMsg,
-    };
+  if (skuFallback && skuFallback.trim().toUpperCase() !== cleanSku) {
+    deleteZohoProductNote(skuFallback.trim().toUpperCase()).catch(() => {});
   }
+
+  return {
+    success: true,
+    queued: true,
+  };
 }
 
 /**
@@ -1195,7 +1332,8 @@ export async function deleteZohoProduct(
 
   try {
     // 3. Find matching Note to collect Note ID and attached images
-    const existingNotes = await fetchZohoProductNotes(true);
+    // Use cached notes map (never force full paginated GET /Notes on every single edit)
+  const existingNotes = await fetchZohoProductNotes(false);
     let noteItem = existingNotes.get(cleanSku);
     if (!noteItem && targetId) {
       noteItem = existingNotes.get(targetId.toUpperCase());
