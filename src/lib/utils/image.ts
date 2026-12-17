@@ -140,6 +140,72 @@ export function resolveProductImages(
   return [getVersionedImageUrl(fallback)];
 }
 
+/**
+ * Single-source-of-truth canonical product image list for a product record.
+ * Strictly reads ONLY that product's own images[] / image / imageUrl fields.
+ */
+export function getCanonicalProductImages(
+  product: { images?: unknown; image?: unknown; imageUrl?: unknown } | null | undefined,
+  fallback: string = FALLBACK_PRODUCT_IMAGE
+): string[] {
+  if (!product) return [getVersionedImageUrl(fallback)];
+  const candidates: string[] = [];
+  if (Array.isArray(product.images)) {
+    for (const img of product.images) {
+      if (isValidProductImageUrl(img)) {
+        candidates.push(img.trim());
+      }
+    }
+  }
+  if (candidates.length === 0 && isValidProductImageUrl(product.image)) {
+    candidates.push(product.image.trim());
+  }
+  if (candidates.length === 0 && isValidProductImageUrl(product.imageUrl)) {
+    candidates.push(product.imageUrl.trim());
+  }
+  if (candidates.length > 0) {
+    return Array.from(new Set(candidates)).map((u) => getVersionedImageUrl(u));
+  }
+  return [getVersionedImageUrl(fallback)];
+}
+
+/**
+ * Resolves the exact canonical absolute HTTPS image URL for OpenGraph, Twitter Cards,
+ * and Schema.org structured data so search/social thumbnails never pick another product's image.
+ */
+export function getAbsoluteProductImageUrl(
+  product: { images?: unknown; image?: unknown; imageUrl?: unknown } | null | undefined,
+  siteUrl: string,
+  fallbackPath: string = '/images/officebazzar-logo-transparent.webp'
+): string {
+  const cleanSiteUrl = siteUrl.replace(/\/+$/, '');
+  const rawCandidates: string[] = [];
+  if (product) {
+    if (Array.isArray(product.images)) {
+      for (const img of product.images) {
+        if (isValidProductImageUrl(img)) rawCandidates.push(img.trim());
+      }
+    }
+    if (rawCandidates.length === 0 && isValidProductImageUrl(product.image)) {
+      rawCandidates.push(product.image.trim());
+    }
+    if (rawCandidates.length === 0 && isValidProductImageUrl(product.imageUrl)) {
+      rawCandidates.push(product.imageUrl.trim());
+    }
+  }
+  const chosen = rawCandidates[0];
+  if (!chosen) {
+    return `${cleanSiteUrl}${fallbackPath.startsWith('/') ? fallbackPath : `/${fallbackPath}`}`;
+  }
+  if (/^https?:\/\//i.test(chosen)) {
+    return chosen;
+  }
+  if (chosen.startsWith('data:') || chosen.startsWith('blob:')) {
+    return `${cleanSiteUrl}${fallbackPath.startsWith('/') ? fallbackPath : `/${fallbackPath}`}`;
+  }
+  return `${cleanSiteUrl}${chosen.startsWith('/') ? chosen : `/${chosen}`}`;
+}
+
 const BOILERPLATE_DESC_REGEX =
   /supplied by office\s*bazzar|for corporate offices,\s*enterprises,\s*and\s*(?:facility|procurement)\s*managers\s*across\s*india|annual rate contracts|input tax credit|regional fulfillment hubs/i;
 

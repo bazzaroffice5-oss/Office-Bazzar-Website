@@ -2,7 +2,7 @@ import React from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import ProductDetailClient from '@/components/product/ProductDetailClient';
 import { getProductBySlug, getRelatedProducts, getBrands } from '@/lib/db/store';
-import { getVersionedImageUrl } from '@/lib/utils/image';
+import { getCanonicalProductImages, getAbsoluteProductImageUrl } from '@/lib/utils/image';
 import {
   getProductJsonLd,
   getBreadcrumbJsonLd,
@@ -55,7 +55,7 @@ export async function generateMetadata({
   const metaDescription = formatProductSeoDescription(product);
 
   const canonicalUrl = getCanonicalUrl(`/product/${product.slug}`);
-  const ogImage = product.images && product.images.length > 0 ? product.images[0] : `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
+  const ogImage = getAbsoluteProductImageUrl(product, SITE_CONFIG.url, SITE_CONFIG.defaultOgImage);
 
   return {
     title: metaTitle,
@@ -73,6 +73,7 @@ export async function generateMetadata({
       images: [
         {
           url: ogImage,
+          secureUrl: ogImage,
           width: 800,
           height: 800,
           alt: product.name,
@@ -84,6 +85,9 @@ export async function generateMetadata({
       title: metaTitle,
       description: metaDescription,
       images: [ogImage],
+    },
+    other: {
+      thumbnail: ogImage,
     },
   };
 }
@@ -141,11 +145,8 @@ export default async function ProductPage({
     { name: product.name, url: `/product/${product.slug}` },
   ]);
 
-  // Primary LCP Hero Image Preload
-  const primaryImage =
-    product.images && product.images.length > 0
-      ? getVersionedImageUrl(product.images[0])
-      : getVersionedImageUrl('/assets/placeholder-product.svg');
+  // Primary LCP Hero Image Preload (strictly from this product's canonical image)
+  const primaryImage = getCanonicalProductImages(product)[0];
 
   return (
     <main className="min-h-screen bg-[#F5FAF6]">

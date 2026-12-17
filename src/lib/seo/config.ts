@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { Product } from '@/types';
+import { getAbsoluteProductImageUrl, isValidProductImageUrl } from '@/lib/utils/image';
 import { BlogPost } from '@/lib/data/blog';
 
 /**
@@ -427,18 +428,17 @@ export function getCollectionPageJsonLd(params: {
 export function getProductJsonLd(product: Product) {
   const hasValidPrice = typeof product.price === 'number' && Number.isFinite(product.price) && product.price > 0;
   const productUrl = getCanonicalUrl(`/product/${product.slug}`);
-  const resolvedImages =
-    product.images && product.images.length > 0
-      ? product.images
-          .filter((img): img is string => typeof img === 'string' && img.trim().length > 0)
-          .map((img) => {
-            const clean = img.trim();
-            if (clean.startsWith('http')) return clean;
-            return `${SITE_CONFIG.url}${clean.startsWith('/') ? clean : `/${clean}`}`;
-          })
-      : [`${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`];
-
-  const primaryImage = resolvedImages[0] || `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
+  const primaryImage = getAbsoluteProductImageUrl(product, SITE_CONFIG.url, SITE_CONFIG.defaultOgImage);
+  const rawValidImages = Array.isArray(product.images)
+    ? product.images
+        .filter(isValidProductImageUrl)
+        .map((img) => {
+          const clean = img.trim();
+          if (/^https?:\/\//i.test(clean)) return clean;
+          return `${SITE_CONFIG.url}${clean.startsWith('/') ? clean : `/${clean}`}`;
+        })
+    : [];
+  const resolvedImages = rawValidImages.length > 0 ? Array.from(new Set(rawValidImages)) : [primaryImage];
   const cleanDescription = (
     product.description ||
     product.shortDescription ||
@@ -449,7 +449,7 @@ export function getProductJsonLd(product: Product) {
 
   if (!hasValidPrice) {
     // B2B Request-for-Quote product without public pricing: emit valid ItemPage JSON-LD
-    // to avoid invalid Product schema errors ("Either offers, review, or aggregateRating should be specified").
+    // with explicit top-level image + primaryImageOfPage locked strictly to this product's canonical image.
     return {
       '@context': 'https://schema.org',
       '@type': 'ItemPage',
@@ -457,9 +457,11 @@ export function getProductJsonLd(product: Product) {
       url: productUrl,
       name: product.name,
       description: cleanDescription,
+      image: primaryImage,
       primaryImageOfPage: {
         '@type': 'ImageObject',
         url: primaryImage,
+        caption: product.name,
       },
       isPartOf: {
         '@id': `${SITE_CONFIG.url}/#website`,

@@ -8,7 +8,7 @@ import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { getBrandLogoUrl } from '@/lib/utils/brandLogos';
-import { getVersionedImageUrl, resolveProductImages, FALLBACK_PRODUCT_IMAGE, isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
+import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
 import ProductCard from './ProductCard';
 
 interface ProductDetailClientProps {
@@ -28,15 +28,15 @@ export default function ProductDetailClient({
   const { isInWishlist, toggleWishlist } = useWishlist();
   const [addedFeedback, setAddedFeedback] = useState(false);
 
-  // Active image selector: supports durable API URLs, cloud storage, external URLs, and local catalog assets
-  const productImages = resolveProductImages(product.images);
+  // Active image selector: strictly reads this product's canonical image(s) (matches OG & JSON-LD)
+  const productImages = getCanonicalProductImages(product);
   const [activeImage, setActiveImage] = useState<string>(productImages[0]);
 
   // Synchronize when product or images prop updates dynamically
   React.useEffect(() => {
-    const nextImages = resolveProductImages(product.images);
+    const nextImages = getCanonicalProductImages(product);
     setActiveImage(nextImages[0]);
-  }, [product.id, product.sku, product.images]);
+  }, [product]);
 
   const inWishlist = isInWishlist(product.id);
   const cartItem = items.find((i) => i.product.id === product.id);
