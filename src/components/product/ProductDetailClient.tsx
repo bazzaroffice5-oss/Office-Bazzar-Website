@@ -297,29 +297,17 @@ export default function ProductDetailClient({
             </span>
           </div>
 
-          {/* Unique Concise Product Heading (keeps H1 <= 65 chars while full title appears in specs & metadata) */}
+          {/* Clean Concise Product Heading (no parenthesized SKU/code suffixes) */}
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] leading-snug tracking-tight">
             {(() => {
-              const rawName = (product.name || '').trim();
-              const maxBaseLen = 54;
-              const conciseName =
-                rawName.length > maxBaseLen
-                  ? rawName.slice(0, maxBaseLen).replace(/\s+\S*$/, '').replace(/[-,|/&\s]+$/, '')
-                  : rawName;
-              const showSku =
-                product.sku &&
-                !conciseName.toLowerCase().includes(product.sku.toLowerCase()) &&
-                conciseName.length + product.sku.length + 3 <= 68;
-              return (
-                <>
-                  {conciseName}
-                  {showSku ? (
-                    <span className="text-base sm:text-lg font-semibold text-[#526174] ml-2">
-                      ({product.sku})
-                    </span>
-                  ) : null}
-                </>
-              );
+              const rawName = (product.name || '')
+                .replace(/\s*[\(\[]\s*(?:sku\s*[:#-]?\s*)?ob-[a-z0-9_-]+\s*[\)\]]/gi, '')
+                .replace(/\s*[\(\[]\s*#?\d{3,}\s*[\)\]]\s*$/gi, '')
+                .trim();
+              const maxBaseLen = 64;
+              return rawName.length > maxBaseLen
+                ? rawName.slice(0, maxBaseLen).replace(/\s+\S*$/, '').replace(/[-,|/&\s]+$/, '')
+                : rawName;
             })()}
           </h1>
 

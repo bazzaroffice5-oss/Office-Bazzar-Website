@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { Product } from '@/types';
-import { getAbsoluteProductImageUrl, isValidProductImageUrl } from '@/lib/utils/image';
+import { getAbsoluteProductImageUrl, isValidProductImageUrl, cleanProductName } from '@/lib/utils/image';
 import { BlogPost } from '@/lib/data/blog';
 
 /**
@@ -109,13 +109,11 @@ export function formatSeoTitle(rawTitle?: string): string {
 }
 
 /**
- * Generates an authoritative, 100% globally unique SEO title for product pages.
- * Preserves the distinguishing SKU code and stays strictly within 60 characters.
+ * Generates a clean, concise SEO title for product pages without bracketed SKU codes.
  */
 export function formatProductSeoTitle(product: { name: string; sku?: string; brandName?: string }): string {
   const brand = 'Office Bazzar';
-  const sku = (product.sku || '').trim();
-  let name = (product.name || '').trim();
+  let name = cleanProductName(product.name || '');
 
   // Strip existing brand suffixes
   name = name
@@ -123,7 +121,7 @@ export function formatProductSeoTitle(product: { name: string; sku?: string; bra
     .replace(/\s*[|–-]\s*Officebazzar[^|]*$/i, '')
     .trim();
 
-  const suffix = sku ? ` (${sku}) | ${brand}` : ` | ${brand}`;
+  const suffix = ` | ${brand}`;
   const maxTitleLen = 60;
   const maxNameLen = maxTitleLen - suffix.length;
 
@@ -137,8 +135,7 @@ export function formatProductSeoTitle(product: { name: string; sku?: string; bra
 }
 
 /**
- * Generates an authoritative, 100% globally unique meta description for product pages.
- * Strictly formatted between 120 and 158 characters with SKU, brand, and GST B2B terms.
+ * Generates a clean, concise meta description for product pages without bracketed SKU codes.
  */
 export function formatProductSeoDescription(product: {
   name: string;
@@ -148,19 +145,18 @@ export function formatProductSeoDescription(product: {
   packSize?: string;
   gstPercent?: number;
 }): string {
-  const cleanName = (product.name || '').trim();
+  const cleanName = cleanProductName(product.name || '');
   const brandName = (product.brandName || 'Office Bazzar').trim();
-  const sku = (product.sku || '').trim();
   const pack = (product.packSize || 'Standard Pack').trim();
   const gst = product.gstPercent || 18;
 
-  const desc = `Buy ${cleanName} (${sku}) by ${brandName}. ${pack}, ${gst}% GST invoice, wholesale pricing & bulk enterprise delivery in India.`;
+  const desc = `Buy ${cleanName} by ${brandName}. ${pack}, ${gst}% GST invoice, wholesale pricing & bulk enterprise delivery in India.`;
   if (desc.length <= 158) return desc;
 
-  const shortDesc = `Buy ${cleanName} (${sku}). ${pack}, ${gst}% GST invoice & wholesale B2B delivery across India.`;
+  const shortDesc = `Buy ${cleanName}. ${pack}, ${gst}% GST invoice & wholesale B2B delivery across India.`;
   if (shortDesc.length <= 158) return shortDesc;
 
-  const suffix = ` (${sku}). ${gst}% GST invoice & bulk corporate supply across India.`;
+  const suffix = `. ${gst}% GST invoice & bulk corporate supply across India.`;
   const maxNameLen = 155 - suffix.length;
   const truncatedName = cleanName.slice(0, maxNameLen).replace(/\s+\S*$/, '').trim();
   return `Buy ${truncatedName}${suffix}`;

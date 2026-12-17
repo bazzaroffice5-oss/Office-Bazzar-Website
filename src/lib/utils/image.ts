@@ -42,11 +42,16 @@ export function cleanProductName(rawName: string | null | undefined): string {
   // 4. Strip comma-separated packaging/capacity/spec/category tags
   name = name.replace(/,\s*(?:packaging\s*type|capacity|size|pack\s*of|set\s*of|color|colour|material|weight|grade|b2b|wholesale|housekeeping|office\s+stationery|packaging).*$/i, '');
 
-  // 5. Strip parenthetical size, volume, variant, or pack suffixes
-  name = name.replace(
-    /\s*\((?:[^)]*(?:all\s*size|small|medium|large|big|mini|xl|xxl|hard|soft|ml|ltr|litre|litres|liters|\bl\b|kg|gm|gms|pcs|pack|set|box|roll|sheet|size|color|colour|assorted|b2b|wholesale)[^)]*)\)\s*/gi,
-    ' '
-  );
+  // 5. Strip parenthesized/bracketed product codes, SKU numbers, or size/variant/pack suffixes
+  // e.g. "(OB-BOA-1046)", "[OB-SHR-1069]", "(SKU: 123)", "(1046)", "(All Size)"
+  name = name
+    .replace(/\s*[\(\[]\s*(?:sku\s*[:#-]?\s*)?ob-[a-z0-9_-]+\s*[\)\]]/gi, '')
+    .replace(/\s*[\(\[]\s*(?:sku|code|item|ref)\s*[:#-]?\s*[a-z0-9_-]+\s*[\)\]]/gi, '')
+    .replace(/\s*[\(\[]\s*#?\d{3,}\s*[\)\]]\s*$/gi, '')
+    .replace(
+      /\s*\((?:[^)]*(?:all\s*size|small|medium|large|big|mini|xl|xxl|hard|soft|ml|ltr|litre|litres|liters|\bl\b|kg|gm|gms|pcs|pack|set|box|roll|sheet|size|color|colour|assorted|b2b|wholesale)[^)]*)\)\s*/gi,
+      ' '
+    );
 
   // 6. Strip trailing redundant SEO/category/wholesale phrases
   for (let i = 0; i < 3; i++) {
