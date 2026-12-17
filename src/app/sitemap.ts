@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
 import { getCategories, getProducts } from '@/lib/db/store';
 import { getBlogPosts } from '@/lib/keystatic/reader';
-import { getCanonicalUrl } from '@/lib/seo/config';
+import { getCanonicalUrl, SITE_CONFIG } from '@/lib/seo/config';
+import { getAbsoluteProductImageUrl, isValidProductImageUrl } from '@/lib/utils/image';
 
 // Verified catalogue and website update timestamp
 const LATEST_UPDATE_DATE = new Date('2026-12-04T00:00:00.000Z');
@@ -89,11 +90,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
     .map((prod) => {
       const updated = prod.updatedAt ? new Date(prod.updatedAt) : LATEST_UPDATE_DATE;
+      const hasOwnImage =
+        (Array.isArray(prod.images) && prod.images.some(isValidProductImageUrl)) ||
+        isValidProductImageUrl((prod as any).image) ||
+        isValidProductImageUrl((prod as any).imageUrl);
+      const canonicalImage = hasOwnImage
+        ? getAbsoluteProductImageUrl(prod, SITE_CONFIG.url)
+        : undefined;
       return {
         url: getCanonicalUrl(`/product/${prod.slug}`),
         lastModified: !isNaN(updated.getTime()) ? updated : LATEST_UPDATE_DATE,
         changeFrequency: 'weekly' as const,
         priority: prod.featured ? 0.9 : 0.8,
+        ...(canonicalImage ? { images: [canonicalImage] } : {}),
       };
     });
 

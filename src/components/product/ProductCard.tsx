@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Check } from 'lucide-react';
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
-import { getVersionedImageUrl, resolveProductImageUrl, FALLBACK_PRODUCT_IMAGE } from '@/lib/utils/image';
+import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE } from '@/lib/utils/image';
 
 interface ProductCardProps {
   product: Product;
@@ -68,17 +68,14 @@ export default function ProductCard({
     }, 1500);
   };
 
-  // Resilient image resolution: accepts API routes, cloud storage, external URLs, and local assets
-  const rawImage =
-    (product.images && product.images[0]) ||
-    ((product as unknown as { image?: string }).image);
-  const initialImage = resolveProductImageUrl(rawImage);
+  // Single-source-of-truth canonical image resolution (strictly this product's own image)
+  const initialImage = getCanonicalProductImages(product)[0];
   const [imgSrc, setImgSrc] = useState<string>(initialImage);
 
-  // Synchronize state strictly when product identity or image prop changes
+  // Synchronize state strictly when product identity or canonical image changes
   React.useEffect(() => {
-    setImgSrc(resolveProductImageUrl(rawImage));
-  }, [product.id, product.sku, rawImage]);
+    setImgSrc(initialImage);
+  }, [product.id, product.sku, initialImage]);
 
   const brandDisplayName = product.brandName || 'OfficeBazzar';
 
