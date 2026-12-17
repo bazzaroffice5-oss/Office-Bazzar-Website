@@ -8,7 +8,7 @@ import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { getBrandLogoUrl } from '@/lib/utils/brandLogos';
-import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
+import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs } from '@/lib/utils/image';
 import ProductCard from './ProductCard';
 
 interface ProductDetailClientProps {
@@ -144,7 +144,7 @@ export default function ProductDetailClient({
         )}
 
         <span className="font-semibold text-[#111827] truncate max-w-xs sm:max-w-md">
-          {product.name}
+          {cleanProductName(product.name) || product.name}
         </span>
       </nav>
 
@@ -300,13 +300,10 @@ export default function ProductDetailClient({
             </span>
           </div>
 
-          {/* Clean Concise Product Heading (no parenthesized SKU/code suffixes) */}
+          {/* Clean Concise Product Heading (no leading "Online", no parenthesized SKU/code suffixes) */}
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#111827] leading-snug tracking-tight">
             {(() => {
-              const rawName = (product.name || '')
-                .replace(/\s*[\(\[]\s*(?:sku\s*[:#-]?\s*)?ob-[a-z0-9_-]+\s*[\)\]]/gi, '')
-                .replace(/\s*[\(\[]\s*#?\d{3,}\s*[\)\]]\s*$/gi, '')
-                .trim();
+              const rawName = cleanProductName(product.name) || (product.name || '').trim();
               const maxBaseLen = 64;
               return rawName.length > maxBaseLen
                 ? rawName.slice(0, maxBaseLen).replace(/\s+\S*$/, '').replace(/[-,|/&\s]+$/, '')
@@ -317,7 +314,7 @@ export default function ProductDetailClient({
           {/* Product Overview — Clean 2-Line Product-Specific Description */}
           {(() => {
             const descContext = {
-              name: product.name,
+              name: cleanProductName(product.name) || product.name,
               brandName: product.brandName,
               categoryName: product.categoryName,
               subcategoryName: product.subcategoryName,
@@ -339,36 +336,15 @@ export default function ProductDetailClient({
             );
           })()}
 
-          {/* Standardized 5 Product Specifications (hides blank rows and internal OB-... / GST / HSN / Unit in Business codes) */}
+          {/* Standardized 5 Product Specifications (always renders all 5 clean rows; hides internal OB-... / GST / HSN / Unit in Business codes) */}
           {(() => {
-            const rawSpecs = product.specifications || {};
-            const specByLower = new Map<string, string>();
-            for (const [k, v] of Object.entries(rawSpecs)) {
-              const s = v !== undefined && v !== null ? String(v).trim() : '';
-              if (s && !/^OB-[A-Z0-9-]+$/i.test(s)) {
-                specByLower.set(k.toLowerCase().trim(), s);
-              }
-            }
-            const pickSpec = (...keys: string[]): string => {
-              for (const k of keys) {
-                const found = specByLower.get(k.toLowerCase());
-                if (found) return found;
-              }
-              return '';
-            };
-
-            const brandVal = pickSpec('brand') || (product.brandName || '').trim();
-            const modelVal = pickSpec('model / variant', 'model', 'variant', 'model number', 'modelnumber');
-            const materialVal = pickSpec('material / build', 'material', 'build', 'body material', 'finish');
-            const sizeVal = pickSpec('size / capacity', 'size', 'capacity', 'dimensions', 'weight', 'volume');
-            const packVal = pickSpec('pack size / uom', 'pack size', 'uom', 'pack') || (product.packSize || '').trim();
-
+            const specs = getStandardizedProductSpecs(product);
             const standardizedRows: Array<[string, string]> = [
-              ['Brand', brandVal],
-              ['Model / Variant', modelVal],
-              ['Material / Build', materialVal],
-              ['Size / Capacity', sizeVal],
-              ['Pack Size / UOM', packVal],
+              ['Brand', specs.Brand],
+              ['Model / Variant', specs['Model / Variant']],
+              ['Material / Build', specs['Material / Build']],
+              ['Size / Capacity', specs['Size / Capacity']],
+              ['Pack Size / UOM', specs['Pack Size / UOM']],
             ].filter(([, val]) => Boolean(val && val.trim().length > 0)) as Array<[string, string]>;
 
             if (standardizedRows.length === 0) return null;

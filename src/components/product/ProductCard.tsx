@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Check } from 'lucide-react';
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
-import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE } from '@/lib/utils/image';
+import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, cleanProductName } from '@/lib/utils/image';
 
 interface ProductCardProps {
   product: Product;
@@ -78,6 +78,7 @@ export default function ProductCard({
   }, [product.id, product.sku, initialImage]);
 
   const brandDisplayName = product.brandName || 'OfficeBazzar';
+  const displayName = cleanProductName(product.name) || product.name;
 
   return (
     <div
@@ -97,7 +98,7 @@ export default function ProductCard({
           <div className="relative w-full h-full transition-transform duration-300 ease-out group-hover:scale-105 flex items-center justify-center">
             <Image
               src={imgSrc}
-              alt={product.name}
+              alt={displayName}
               fill
               priority={priority}
               loading={priority ? undefined : 'lazy'}
@@ -119,9 +120,9 @@ export default function ProductCard({
         <Link
           href={productUrl}
           className="w-full text-xs sm:text-sm font-bold text-[#0B2545] group-hover:text-[#2563EB] line-clamp-2 leading-snug transition-colors hover:underline min-h-[34px] sm:min-h-[38px] flex items-center justify-center text-center"
-          title={product.name}
+          title={displayName}
         >
-          <h3 className="line-clamp-2">{product.name}</h3>
+          <h3 className="line-clamp-2">{displayName}</h3>
         </Link>
 
         {/* Sky-Blue Decorative Underline Below Product Name */}

@@ -25,11 +25,11 @@ export function cleanProductName(rawName: string | null | undefined): string {
   // 1. Strip pipe-separated SEO suffixes
   name = name.replace(/\s*\|\s*.*$/, '');
 
-  // 2. Strip leading SEO / filler words (repeat in case of stacked prefixes like "Bulk Wholesale ...")
+  // 2. Strip leading SEO / filler words (repeat in case of stacked prefixes like "Bulk Wholesale Online ...")
   // Note: negative lookahead preserves genuine brand name "Best Print"
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const next = name
-      .replace(/^(?:wholesaler\s*bazzar|wholesalerbazzar|wholesaler|wholesale|bulk|premium|buy|genuine|original|high\s+quality|top\s+quality|cheapest|corporate|b2b|commercial\s+grade)\s+/i, '')
+      .replace(/^(?:buy\s+online|order\s+online|shop\s+online|online|wholesaler\s*bazzar|wholesalerbazzar|wholesaler|wholesale|bulk|premium|buy|shop|genuine|original|high\s+quality|top\s+quality|cheapest|corporate|b2b|commercial\s+grade)\s+/i, '')
       .replace(/^best\s+(?!print\b)/i, '')
       .trim();
     if (next === name) break;
@@ -742,4 +742,350 @@ export function buildSimpleProductDescription(input: {
   ];
   const picked = fallbacks[seed % fallbacks.length];
   return `${picked[0]}\n${picked[1]}`;
+}
+
+export interface StandardizedSpecInput {
+  name?: string;
+  brandName?: string;
+  categoryId?: string;
+  categoryName?: string;
+  packSize?: string;
+  specifications?: Record<string, string | number> | null;
+}
+
+export interface StandardizedProductSpecs {
+  Brand: string;
+  'Model / Variant': string;
+  'Material / Build': string;
+  'Size / Capacity': string;
+  'Pack Size / UOM': string;
+}
+
+const KNOWN_SPEC_BRANDS = [
+  'Diversey Taski', 'Kimberly-Clark', 'Nilkamal / Aristo', 'Godrej aer', 'JK Paper',
+  'Scotch-Brite', 'Faber-Castell', 'Good Knight', 'Surf Excel', 'Uni-Ball',
+  'Kangaro', 'Gobbler', 'Alkosign', 'Hi-Clean', 'SanDisk', 'Innofitt', 'Samsung',
+  'Premier', 'Greenlime', 'Origami', 'Pudumjee', 'Pidilite', 'Fevicol', 'Fevistik',
+  'Reynolds', 'Logitech', 'Brother', 'Century', 'Trident', 'Lifebuoy', 'Apsara',
+  'Nataraj', 'Add Gel', 'All Out', 'Mortein', 'Odonil', 'Dettol', 'Harpic',
+  'Camlin', 'Casio', 'Canon', 'Epson', 'Colin', 'Lizol', 'Domex', 'Savlon',
+  'Kores', 'Luxor', 'Pilot', 'Parker', 'Cello', 'Roots', 'BILT', 'TNPL',
+  'Kent', 'Oddy', 'Solo', 'Doms', 'Gala', 'Pril', 'Dell', 'Vim', 'HIT', 'HP', '3M',
+];
+
+function isDisallowedSpecValue(val: string): boolean {
+  const trimmed = val.trim();
+  if (!trimmed) return true;
+  if (/^OB-[A-Z0-9-]+$/i.test(trimmed)) return true;
+  if (/\bOB-[A-Z0-9-]+\b/i.test(trimmed)) return true;
+  if (/unit\s+in\s+business|\bgst\b|\bhsn\b/i.test(trimmed)) return true;
+  return false;
+}
+
+/**
+ * Resolves the exact 5 standardized storefront specification rows for any product:
+ *   1) Brand
+ *   2) Model / Variant
+ *   3) Material / Build
+ *   4) Size / Capacity
+ *   5) Pack Size / UOM
+ *
+ * Uses explicit non-empty values from `product.specifications` first (filtering out
+ * internal OB-... codes, GST, HSN, and "Unit in Business") and derives clean,
+ * product-accurate values for any missing row so all 5 rows always render cleanly.
+ */
+export function getStandardizedProductSpecs(input: StandardizedSpecInput): StandardizedProductSpecs {
+  const rawSpecs = input.specifications && typeof input.specifications === 'object' ? input.specifications : {};
+  const specMap = new Map<string, string>();
+  for (const [k, v] of Object.entries(rawSpecs)) {
+    const val = v !== undefined && v !== null ? String(v).trim() : '';
+    if (!val || isDisallowedSpecValue(val)) continue;
+    specMap.set(k.trim().toLowerCase(), val);
+  }
+
+  const pickSpec = (...keys: string[]): string => {
+    for (const k of keys) {
+      const hit = specMap.get(k);
+      if (hit) return hit;
+    }
+    return '';
+  };
+
+  const displayName = cleanProductName(input.name || '') || String(input.name || '').trim();
+  const n = displayName.toLowerCase();
+  const cat = String(input.categoryId || input.categoryName || '').toLowerCase();
+
+  // 1. Brand
+  let brand = pickSpec('brand');
+  if (!brand) {
+    const existingBrand = String(input.brandName || '').trim();
+    if (existingBrand && existingBrand.toLowerCase() !== 'officebazzar' && !isDisallowedSpecValue(existingBrand)) {
+      brand = existingBrand;
+    } else {
+      for (const b of KNOWN_SPEC_BRANDS) {
+        const escaped = b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`(^|\\b)${escaped}(\\b|$)`, 'i').test(displayName)) {
+          brand = b;
+          break;
+        }
+      }
+      if (!brand) brand = existingBrand && !isDisallowedSpecValue(existingBrand) ? existingBrand : 'OfficeBazzar';
+    }
+  }
+
+  // 2. Model / Variant
+  let model = pickSpec('model / variant', 'model', 'variant', 'model number', 'modelnumber');
+  if (!model) {
+    const modelPatterns = [
+      /\b([A-Z]{2,5}[-\s]?\d{2,5}[A-Z0-9-]*)\b/g,
+      /\b(R\d{1,2})\b/g,
+      /\b(\d{3,4}[A-Z]?)\b/g,
+    ];
+    const ignoredTokens = new Set([
+      'A4', 'A3', 'A5', 'FS', 'ML', 'GSM', 'LTR', 'KG', 'MM', 'CM', 'INCH', 'PLY',
+      'PCS', 'PACK', 'UV', 'LED', 'USB', 'ABS', 'PVC', 'HDPE', 'LDPE', 'BOPP', 'SS', '304', '202', 'HP',
+    ]);
+    const foundModels: string[] = [];
+    for (const re of modelPatterns) {
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(displayName)) !== null) {
+        const tok = m[1].trim();
+        const cleanTok = tok.replace(/\s+/g, '').toUpperCase();
+        if (/^OB-/i.test(tok) || ignoredTokens.has(cleanTok)) continue;
+        if (/^\d+(ML|L|LTR|G|GM|KG|GSM|MM|CM|FT|IN|GB|TB|W|V|MAH)$/i.test(cleanTok)) continue;
+        if (/^\d+$/.test(cleanTok)) {
+          const after = displayName.slice(m.index + m[0].length, m.index + m[0].length + 10).toLowerCase();
+          if (/^\s*(ml|l|ltr|litre|liter|g|gm|kg|gsm|mm|cm|m|ft|inch|sheets|pcs|pack|ply|gb|tb|rolls|pulls|wipes|bags)/.test(after)) continue;
+        }
+        const covered = foundModels.some(
+          (ex) => ex.toUpperCase().includes(cleanTok) || cleanTok.includes(ex.replace(/\s+/g, '').toUpperCase())
+        );
+        if (!covered) foundModels.push(tok);
+      }
+    }
+    if (foundModels.length > 0) {
+      model = foundModels.slice(0, 2).join(' / ');
+    } else {
+      let variant = displayName;
+      if (brand && brand.toLowerCase() !== 'officebazzar') {
+        const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        variant = variant.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), '').trim();
+      }
+      variant = variant.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
+      model = variant.length >= 3 && variant.length <= 46 ? variant : 'Standard Commercial';
+    }
+  }
+
+  // 3. Material / Build
+  let material = pickSpec('material / build', 'material', 'build', 'body material', 'finish');
+  if (!material) {
+    if (/\bdispenser\b/.test(n)) {
+      material = /\b(stainless steel|ss)\b/.test(n) ? 'Stainless Steel (Commercial Grade)' : 'Heavy-Duty Virgin ABS Plastic';
+    } else if (/\bkeyboard tray\b/.test(n)) {
+      material = n.includes('metal') ? 'Powder-Coated Steel Frame' : 'Heavy-Duty ABS & Steel Runner';
+    } else if (/\b(white ?board|black ?board)\s+duster\b/.test(n)) {
+      material = 'High-Density Felt Pad with Ergonomic Plastic Grip';
+    } else if (/\bbutter paper\b/.test(n)) {
+      material = 'Food-Grade Translucent Greaseproof Paper';
+    } else if (/\b(stainless steel|ss)\b/.test(n)) {
+      material = 'Stainless Steel (Commercial Grade)';
+    } else if (/\b(aluminum|aluminium)\b/.test(n)) {
+      material = 'Anodized Aluminum Alloy';
+    } else if (/\b(wooden|wood)\b/.test(n)) {
+      material = 'Seasoned Hardwood';
+    } else if (/\b(micro ?fiber)\b/.test(n)) {
+      material = 'High-Absorbency Microfiber';
+    } else if (/\b(banian|cotton)\b/.test(n)) {
+      material = '100% Cotton Fabric';
+    } else if (/\brubber\b/.test(n)) {
+      material = 'Heavy-Duty Industrial Rubber';
+    } else if (/\bcardboard\b/.test(n)) {
+      material = 'Rigid Pressboard / Cardboard';
+    } else if (/\bacrylic\b/.test(n)) {
+      material = 'Clear Cast Acrylic';
+    } else if (/\babs\b/.test(n)) {
+      material = 'Heavy-Duty Virgin ABS Plastic';
+    } else if (/\bbox file\b/.test(n)) {
+      material = 'Laminated Hardboard with Metal Lever Clip';
+    } else if (/\b(corrugated|carton)\b/.test(n) || (cat.includes('packaging') && /\bbox\b/.test(n))) {
+      material = 'Multi-Ply Corrugated Kraft Board';
+    } else if (/\b(copier paper|photo paper|a4 paper|bond paper)\b/.test(n)) {
+      material = 'Wood-Free Virgin Copier Paper';
+    } else if (/\b(tissue|napkin|toilet roll|paper towel|m-fold|c-fold|hrt)\b/.test(n)) {
+      material = 'Soft Virgin Cellulose Tissue';
+    } else if (/\b(file|folder)\b/.test(n)) {
+      material = /\b(stick|report|punch|expanding|visiting|l-folder|clear|button|zipper)\b/.test(n)
+        ? 'Durable Polypropylene (PP) Plastic'
+        : 'Rigid Cardboard & Metal Clip';
+    } else if (/\b(notebook|register|diary|writing pad|notepad|sticky note)\b/.test(n)) {
+      material = '70–80 GSM Ruled Writing Paper & Laminated Cover';
+    } else if (/\b(pen|pens|marker|highlighter)\b/.test(n) && !/\bpen drive\b/.test(n)) {
+      material = 'ABS Barrel with Smooth-Flow Ink Tip';
+    } else if (/\b(stapler|staplers|punching machine|punch machine|paper punch)\b/.test(n)) {
+      material = 'All-Metal Mechanism with ABS Body';
+    } else if (/\b(pin\s*up|notice board|white ?board|pin board|display board|chalk ?board)\b/.test(n)) {
+      material = 'Aluminum Frame with Commercial Writing/Pin Surface';
+    } else if (/\b(garbage bag|trash bag)\b/.test(n)) {
+      material = 'Tear-Resistant LDPE / HDPE Polymer';
+    } else if (/\b(cello tape|bopp|packing tape|masking tape|adhesive tape|tape)\b/.test(n)) {
+      material = 'BOPP Film with High-Tack Acrylic Adhesive';
+    } else if (/\b(stretch|bubble|wrap)\b/.test(n)) {
+      material = 'High-Clarity LLDPE / LDPE Packaging Film';
+    } else if (/\b(toner|cartridge|ink bottle|drum)\b/.test(n)) {
+      material = 'OEM Precision Toner / Ink Assembly';
+    } else if (/\bshredder\b/.test(n)) {
+      material = 'Hardened Steel Cutters & Heavy-Duty ABS Housing';
+    } else if (/\b(laminat|currency|counting|binding)\b/.test(n)) {
+      material = 'Metal Chassis with Heavy-Duty ABS Housing';
+    } else if (/\b(cable|adaptor|adapter|cord|extension)\b/.test(n)) {
+      material = 'Insulated Copper Conductor with PVC Jacket';
+    } else if (/\b(pen drive|flash drive|usb|mouse|keyboard)\b/.test(n)) {
+      material = 'ABS Housing with Solid-State Electronics';
+    } else if (/\b(soap|handwash|hand wash|sanitizer|dish wash|dishwash)\b/.test(n)) {
+      material = 'Liquid / Gel Surfactant Formulation';
+    } else if (/\b(phenyl|cleaner|disinfectant|chemical|chemicals|detergent|bleach|acid|harpic|lizol|colin|taski|dettol)\b/.test(n)) {
+      material = 'Commercial Liquid Cleaning Formulation';
+    } else if (/\b(freshener|spray|insect|hit|odonil|aer|naphthalene)\b/.test(n)) {
+      material = 'Fragrance / Deodorizing Commercial Formulation';
+    } else if (/\b(dustbin|bin|bucket|dust ?pan)\b/.test(n)) {
+      material = 'Heavy-Duty Virgin ABS / HDPE Plastic';
+    } else if (/\b(trolley|wringer|caddy)\b/.test(n)) {
+      material = 'Heavy-Duty Polypropylene & Powder-Coated Metal Frame';
+    } else if (/\b(scrub|scrubbing|sponge|steel wool)\b/.test(n)) {
+      material = 'Abrasive Nylon Scouring Fiber / Foam';
+    } else if (/\b(mop|broom|brush|duster|cobweb)\b/.test(n)) {
+      material = /\brefill\b/.test(n)
+        ? 'High-Absorbency Cotton / Microfiber Mop Yarn'
+        : 'Polypropylene Bristles / Yarn with Durable Handle';
+    } else if (/\b(wiper|squeegee)\b/.test(n)) {
+      material = 'Flexible Rubber Blade with Reinforced Handle';
+    } else if (/\b(mat|mats)\b/.test(n)) {
+      material = 'Heavy-Duty Non-Slip Commercial Matting';
+    } else if (/\b(glove|gloves)\b/.test(n)) {
+      material = 'Protective Nitrile / Latex / Rubber';
+    } else if (/\b(cup|cups|plate|plates|spoon|stirrer)\b/.test(n)) {
+      material = 'Food-Grade Disposable Paper / Wood';
+    } else if (cat.includes('stationery')) {
+      material = 'Commercial Office-Grade Material';
+    } else if (cat.includes('housekeeping') || cat.includes('hygiene')) {
+      material = 'Commercial Housekeeping-Grade Material';
+    } else if (cat.includes('printer') || cat.includes('tech')) {
+      material = 'Commercial Electronic / OEM-Grade Build';
+    } else if (cat.includes('packaging')) {
+      material = 'Industrial Packaging-Grade Material';
+    } else {
+      material = 'Commercial-Grade Build';
+    }
+  }
+
+  // 4. Size / Capacity
+  let size = pickSpec('size / capacity', 'size', 'capacity', 'dimensions', 'weight', 'volume');
+  if (!size) {
+    if (/\bkeyboard tray\b/.test(n)) {
+      size = 'Standard Under-Desk Fit';
+    } else {
+      const matches: string[] = [];
+      const regexes = [
+        /\b\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters)\b/i,
+        /\b\d+(?:\.\d+)?\s*(?:kg|gm|g|grams)\b/i,
+        /\b\d+(?:\/\d+)?\s*gsm\b/i,
+        /\b(?:a3|a4|a5|f\/s|foolscap|legal)\b/i,
+        /\b\d+(?:\.\d+)?\s*(?:x|\*)\s*\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|feet|inch|in)?\b/i,
+        /\b\d+(?:\.\d+)?\s*(?:mm|cm|inch|inches|ft|feet|meter|metre|m)\b/i,
+        /\b\d+\s*(?:gb|tb|mb)\b/i,
+        /\b\d+\s*(?:ply|sheets|pulls|rolls|pcs|pieces|pocket|pockets)\b/i,
+        /\b(small|medium|large|xl|xxl|jumbo|mini|single|double)\b/i,
+      ];
+      for (const re of regexes) {
+        const m = displayName.match(re);
+        if (m) {
+          let val = m[0].trim();
+          if (/^f\/s$/i.test(val)) val = 'Foolscap (F/S)';
+          else if (/^a[345]$/i.test(val)) val = val.toUpperCase();
+          else if (/^\d+\s*ml$/i.test(val)) val = val.replace(/\s*ml/i, ' ml');
+          if (!matches.some((x) => x.toLowerCase() === val.toLowerCase())) {
+            matches.push(val);
+          }
+        }
+      }
+      if (matches.length > 0) {
+        size = matches.slice(0, 2).join(', ');
+      } else if (/\bcopier paper\b/.test(n)) {
+        size = 'A4 (210 x 297 mm)';
+      } else if (/\b(file|folder)\b/.test(n)) {
+        size = 'A4 / Foolscap Standard';
+      } else if (/\bvisiting card\b/.test(n)) {
+        size = 'Standard Card Slot (120–240 Cards)';
+      } else if (/\bsoap dispenser\b/.test(n)) {
+        size = '500 ml – 1000 ml Tank Capacity';
+      } else if (/\bdispenser\b/.test(n)) {
+        size = 'Standard Wall-Mount Commercial Size';
+      } else if (/\btoilet roll\b/.test(n)) {
+        size = '2-Ply Standard Commercial Roll';
+      } else if (/\b(napkin|tissue)\b/.test(n)) {
+        size = 'Standard Commercial Sheet Size';
+      } else if (/\bgarbage bag\b/.test(n)) {
+        size = 'Standard Commercial Bin Size';
+      } else if (/\b(wringer|trolley)\b/.test(n)) {
+        size = '20–36 Litre Commercial Capacity';
+      } else if (/\b(dustbin|bin)\b/.test(n)) {
+        size = 'Standard Commercial Capacity';
+      } else if (/\b(phenyl|cleaner|dish wash|dishwash|handwash|sanitizer|chemical|chemicals|taski)\b/.test(n)) {
+        size = '500 ml / 1 Litre / 5 Litre';
+      } else if (/\b(spray|freshener)\b/.test(n)) {
+        size = '250 ml – 400 ml Can';
+      } else if (/\b(cello tape|tape)\b/.test(n)) {
+        size = '48 mm x 50 m Standard Roll';
+      } else if (/\b(toner|cartridge)\b/.test(n)) {
+        size = 'Standard OEM Page Yield';
+      } else if (/\b(stapler|punch)\b/.test(n)) {
+        size = 'Standard Desktop Size';
+      } else if (/\b(pin\s*up|notice board|white ?board|pin board|display board|stand)\b/.test(n)) {
+        size = 'Standard Commercial Display Size';
+      } else {
+        size = 'Standard Commercial Size';
+      }
+    }
+  }
+
+  // 5. Pack Size / UOM
+  let pack = pickSpec('pack size / uom', 'pack size', 'uom', 'pack');
+  if (!pack) {
+    const existingPack = String(input.packSize || '').trim();
+    const isGeneric =
+      !existingPack ||
+      existingPack.toLowerCase() === 'standard pack' ||
+      isDisallowedSpecValue(existingPack);
+    if (!isGeneric) {
+      pack = existingPack;
+    } else if (/\b(dispenser|trolley|dustbin|bin|shredder|laminat|counting|toner|cartridge|cable|adaptor|adapter|stand|pin\s*up|notice board|white ?board|pin board|display board|pole|punching|stapler|keyboard tray|bucket|mop|broom|wiper|brush|duster)\b/.test(n)) {
+      pack = /\bset\b/.test(n) || /\bwith brush\b/.test(n) ? '1 Set' : '1 Unit (Piece)';
+    } else if (/\b(copier paper|bond paper)\b/.test(n)) {
+      pack = '1 Ream (500 Sheets)';
+    } else if (/\b(set|with brush)\b/.test(n)) {
+      pack = '1 Set';
+    } else if (/\b(tape|toilet roll|mat roll|stretch|bubble|butter paper)\b/.test(n)) {
+      pack = '1 Roll';
+    } else if (/\b(spray|freshener|hit)\b/.test(n)) {
+      pack = '1 Spray Can';
+    } else if (/\b(cleaner|phenyl|dish wash|dishwash|handwash|sanitizer|liquid|gel|taski|dettol|harpic|lizol|colin)\b/.test(n)) {
+      pack = '1 Bottle / Can';
+    } else if (/\b(garbage bag|tissue|napkin|pad|cloth|glove)\b/.test(n)) {
+      pack = '1 Pack';
+    } else if (/\b(file|folder)\b/.test(n)) {
+      pack = '1 Piece / Bulk Pack';
+    } else if (/\bmat\b/.test(n)) {
+      pack = '1 Unit (Piece)';
+    } else {
+      pack = '1 Pack / Unit';
+    }
+  }
+
+  return {
+    Brand: brand,
+    'Model / Variant': model,
+    'Material / Build': material,
+    'Size / Capacity': size,
+    'Pack Size / UOM': pack,
+  };
 }
