@@ -277,19 +277,29 @@ export async function POST(request: NextRequest) {
       publishStatus: cleanActive ? 'published' : (rawPublish || 'draft'),
     };
 
-    // 1. Create product record in Zoho CRM (optional & non-blocking)
-    let zohoId: string | undefined = undefined;
-    const zohoResult = await createZohoProduct(productData);
+    // 1 & 2. Persist in canonical website store immediately while syncing Zoho CRM concurrently (bounded so slow Zoho never stalls Add)
+    const zohoCreatePromise = createZohoProduct(productData).catch((err) => ({
+      success: false,
+      zohoId: undefined as string | undefined,
+      error: err instanceof Error ? err.message : 'Zoho sync error',
+    }));
+
+    const [saved, zohoResult] = await Promise.all([
+      saveProduct(productData as any),
+      Promise.race([
+        zohoCreatePromise,
+        new Promise<{ success: boolean; zohoId?: string; error?: string }>((resolve) =>
+          setTimeout(() => resolve({ success: true, zohoId: undefined }), 1500)
+        ),
+      ]),
+    ]);
     if (!zohoResult.success) {
       console.info('[Product Admin API] Zoho create bypassed (non-blocking):', zohoResult.error);
     }
-    zohoId = zohoResult.zohoId;
-
-    // 2. Persist in website catalogue store and custom products file
-    const saved = await saveProduct({
-      ...productData,
-      zohoProductId: zohoId,
-    } as any);
+    const zohoId = zohoResult.zohoId;
+    if (zohoId) {
+      (saved as any).zohoProductId = zohoId;
+    }
 
     // 3. Immediately update the live in-memory cache and invalidate module-level catalog memo caches
     updateProductInLiveCache(saved);

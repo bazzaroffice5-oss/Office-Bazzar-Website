@@ -1177,7 +1177,18 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   const slugToTombstone = (existing?.slug || cleanLower).toLowerCase();
   const idToTombstone = existing?.id || cleanId;
 
-  // Mark tombstone in custom products on disk and Cloud KV
+  // 1. Immediately remove from runtime storeState so concurrent/subsequent reads never see it
+  storeState.productsList = storeState.productsList.filter(
+    (p) =>
+      p.id.toLowerCase() !== idToTombstone.toLowerCase() &&
+      p.sku.toUpperCase() !== skuToTombstone &&
+      p.slug.toLowerCase() !== slugToTombstone
+  );
+  productsList = storeState.productsList;
+  lastSyncCustomTime = 0;
+  lastKnownCustomVersion = '';
+
+  // 2. Mark tombstone in custom products on disk immediately
   const custom = loadCustomProductsFromDisk();
   const cIdx = custom.findIndex(
     (c) =>
@@ -1192,34 +1203,28 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   }
   persistCustomProductsToDisk(custom);
 
-  try {
-    await saveCustomProductDurable({ id: idToTombstone, sku: skuToTombstone, slug: slugToTombstone, isActive: false, isDeleted: true } as any);
-  } catch (dErr) {
-    console.warn('[Store] Durable custom product tombstone notice:', dErr);
+  // 3. Persist tombstones across Cloud KV, Zoho registry, and Cloudinary in parallel
+  const parallelDeletes: Promise<unknown>[] = [
+    saveCustomProductDurable({ id: idToTombstone, sku: skuToTombstone, slug: slugToTombstone, isActive: false, isDeleted: true } as any).catch(
+      (dErr) => console.warn('[Store] Durable custom product tombstone notice:', dErr)
+    ),
+    recordZohoDeletedSku(skuToTombstone, idToTombstone, slugToTombstone).catch(
+      (zErr) => console.warn('[Store] Record Zoho deleted SKU notice:', zErr)
+    ),
+    deleteDurableProductOverride(skuToTombstone).catch(
+      (cErr) => console.warn('[Store] Cloudinary delete override notice:', cErr)
+    ),
+  ];
+  if (idToTombstone && idToTombstone.toUpperCase() !== skuToTombstone) {
+    parallelDeletes.push(
+      deleteDurableProductOverride(idToTombstone).catch(() => {})
+    );
   }
+  await Promise.allSettled(parallelDeletes);
+
   lastSyncCustomTime = 0;
-
-  // Record in Zoho tombstone registry note OB_DELETED_SKUS
-  try {
-    await recordZohoDeletedSku(skuToTombstone, idToTombstone, slugToTombstone);
-  } catch (zErr) {
-    console.warn('[Store] Record Zoho deleted SKU notice:', zErr);
-  }
-
-  // Delete from Cloudinary raw JSON state store (authoritative durable store)
-  await deleteDurableProductOverride(skuToTombstone);
-  if (idToTombstone && idToTombstone !== skuToTombstone) {
-    await deleteDurableProductOverride(idToTombstone);
-  }
-
-  // Remove from runtime storeState
-  storeState.productsList = storeState.productsList.filter(
-    (p) =>
-      p.id.toLowerCase() !== idToTombstone.toLowerCase() &&
-      p.sku.toUpperCase() !== skuToTombstone &&
-      p.slug.toLowerCase() !== slugToTombstone
-  );
-  productsList = storeState.productsList;
+  lastKnownCustomVersion = '';
+  invalidateCatalogMemoCaches();
 
   return storeState.productsList.length < initialLen || cIdx !== -1;
 }

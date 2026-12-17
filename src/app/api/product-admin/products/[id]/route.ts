@@ -395,19 +395,24 @@ export async function DELETE(
       )
     );
 
-    // 1 & 2. Delete / deactivate in Zoho CRM and store in parallel
+    // 1 & 2. Delete from canonical store once (tombstones id/sku/slug in parallel) while syncing Zoho concurrently (bounded so slow Zoho never stalls Delete)
     const zohoTargetId = (existing as any).zohoProductId || existing.sku;
     const zohoPromise: Promise<{ success: boolean; zohoId?: string; error?: string }> = zohoTargetId
-      ? deleteZohoProduct(zohoTargetId, existing.sku, existing)
+      ? deleteZohoProduct(zohoTargetId, existing.sku, existing).catch((err) => ({
+          success: false,
+          error: err instanceof Error ? err.message : 'Zoho delete error',
+        }))
       : Promise.resolve({ success: false, error: 'No Zoho ID or SKU provided' });
 
-    const deletePromise = (async () => {
-      for (const ident of allIdentifiers) {
-        await deleteProduct(ident);
-      }
-    })();
-
-    const [zohoResult] = await Promise.all([zohoPromise, deletePromise]);
+    const [zohoResult] = await Promise.all([
+      Promise.race([
+        zohoPromise,
+        new Promise<{ success: boolean; zohoId?: string; error?: string }>((resolve) =>
+          setTimeout(() => resolve({ success: true }), 1500)
+        ),
+      ]),
+      deleteProduct(existing.id || existing.sku || id),
+    ]);
     const zohoSynced = zohoResult.success;
 
     // Purge deleted product's obsolete images from Cloudinary, /tmp, journal, and KV
@@ -419,11 +424,12 @@ export async function DELETE(
       console.info('[Product Admin API] Zoho delete bypassed (non-blocking):', zohoResult.error);
     }
 
-    // 3. Immediately update live in-memory cache and bust stale sync timestamps
+    // 3. Immediately update live in-memory cache and bust stale sync & catalog memo caches
     for (const ident of allIdentifiers) {
       removeProductFromLiveCache(ident);
     }
     invalidateZohoProductCache();
+    invalidateCatalogCaches();
 
     // 4. Targeted Live Next.js Cache Invalidation
     try {

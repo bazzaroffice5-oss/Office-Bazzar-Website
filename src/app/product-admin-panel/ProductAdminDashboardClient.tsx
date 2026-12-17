@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -132,6 +132,7 @@ export default function ProductAdminDashboardClient({
   adminEmail,
 }: ProductAdminDashboardClientProps) {
   const [products, setProducts] = useState<AdminProduct[]>(initialProducts);
+  const deletedKeysRef = useRef<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'published' | 'draft' | 'unpublished'>('all');
@@ -365,8 +366,13 @@ export default function ProductAdminDashboardClient({
       const res = await fetch('/api/product-admin/products?limit=250&refresh=true');
       const data = await res.json();
       if (res.ok && data.products && Array.isArray(data.products)) {
-        setProducts(data.products);
-        showToast('success', `Product catalogue refreshed from Zoho CRM (${data.products.length} records).`);
+        const filtered = (data.products as AdminProduct[]).filter((item) => {
+          const idKey = (item.id || '').toLowerCase();
+          const skuKey = (item.sku || '').toUpperCase();
+          return !deletedKeysRef.current.has(idKey) && !deletedKeysRef.current.has(skuKey);
+        });
+        setProducts(filtered);
+        showToast('success', `Product catalogue refreshed (${filtered.length} records).`);
       } else {
         const errMsg = data.error || data.details || 'Unable to refresh product records from Zoho CRM.';
         setZohoApiError(errMsg);
@@ -495,62 +501,124 @@ export default function ProductAdminDashboardClient({
 
   const handleSaveNewProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formName.trim() || !formSku.trim()) {
+    const trimmedName = formName.trim();
+    const cleanSku = formSku.trim().toUpperCase();
+    if (!trimmedName || !cleanSku) {
       showToast('error', 'Product Name and Product Code (SKU) are mandatory.');
       return;
     }
 
+    const cleanSlug = trimmedName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)+/g, '');
+    const tempId = `optimistic-${cleanSku.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now()}`;
+    const resolvedDesc =
+      formDescription.trim() ||
+      buildSimpleProductDescription({
+        name: trimmedName,
+        sku: cleanSku,
+        brandName: formBrand.trim() || 'OfficeBazzar',
+        categoryName: formCategoryName,
+        subcategoryName: formSubcategoryName.trim(),
+        packSize: formPackSize.trim() || '1 Unit',
+        url: formImageUrl.trim(),
+        variationIndex: descriptionVariationIndex,
+      });
+
+    const optimisticImages = formImagePreview
+      ? [formImagePreview]
+      : formImageUrl.trim()
+        ? [formImageUrl.trim()]
+        : [];
+    const parsedPrice = formPrice.trim() ? parseFloat(formPrice.trim()) : 0;
+
+    const optimisticProduct: AdminProduct = {
+      id: tempId,
+      name: trimmedName,
+      slug: cleanSlug || tempId,
+      sku: cleanSku,
+      categoryId: formCategoryId,
+      categoryName: formCategoryName,
+      subcategoryId: formSubcategoryName.trim()
+        ? formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+        : undefined,
+      subcategoryName: formSubcategoryName.trim() || undefined,
+      brandId: '',
+      brandName: formBrand.trim() || 'OfficeBazzar',
+      description: resolvedDesc,
+      specifications: {},
+      price: !isNaN(parsedPrice) ? parsedPrice : 0,
+      mrp: null,
+      gstPercent: 18,
+      stockQuantity: 0,
+      minOrderQuantity: 1,
+      packSize: formPackSize.trim() || '1 Unit',
+      images: optimisticImages,
+      featured: false,
+      bestseller: false,
+      rating: null,
+      reviewCount: 0,
+      isActive: formPublishStatus === 'published',
+      publishStatus: formPublishStatus,
+      status: formPublishStatus === 'published' ? 'active' : 'draft',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    } as AdminProduct;
+
+    // Build payload before closing modal
+    const formData = new FormData();
+    formData.append('name', trimmedName);
+    formData.append('sku', cleanSku);
+    formData.append('categoryId', formCategoryId);
+    formData.append('categoryName', formCategoryName);
+    if (formSubcategoryName.trim()) {
+      formData.append('subcategoryId', formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+      formData.append('subcategoryName', formSubcategoryName.trim());
+    }
+    formData.append('brandName', formBrand.trim());
+    formData.append('packSize', formPackSize.trim());
+    formData.append('description', resolvedDesc);
+    formData.append('publishStatus', formPublishStatus);
+    if (formPrice.trim()) formData.append('price', formPrice.trim());
+    if (formImageFile) {
+      formData.append('imageFile', formImageFile);
+      formData.append('autoRemoveBackground', String(autoRemoveBg));
+    } else if (formImageUrl.trim()) {
+      formData.append('imageUrl', formImageUrl.trim());
+    }
+
+    // 1. Instant optimistic insert & immediate modal close (zero UI lag)
+    deletedKeysRef.current.delete(cleanSku);
+    deletedKeysRef.current.delete(tempId.toLowerCase());
+    setProducts((prev) => [optimisticProduct, ...prev.filter((p) => p.sku.toUpperCase() !== cleanSku)]);
+    setCurrentPage(1);
+    setIsAddModalOpen(false);
+    showToast('success', `Added "${trimmedName}" (${cleanSku}) — saving to live catalog...`);
+
+    // 2. Reconcile with backend in the background; roll back only if server rejects
     setSaving(true);
     try {
-      const formData = new FormData();
-      formData.append('name', formName.trim());
-      formData.append('sku', formSku.trim().toUpperCase());
-      formData.append('categoryId', formCategoryId);
-      formData.append('categoryName', formCategoryName);
-      if (formSubcategoryName.trim()) {
-        formData.append('subcategoryId', formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-        formData.append('subcategoryName', formSubcategoryName.trim());
-      }
-      formData.append('brandName', formBrand.trim());
-      formData.append('packSize', formPackSize.trim());
-      formData.append('description', formDescription.trim());
-      formData.append('publishStatus', formPublishStatus);
-      if (formPrice.trim()) formData.append('price', formPrice.trim());
-      if (formImageFile) {
-        formData.append('imageFile', formImageFile);
-        formData.append('autoRemoveBackground', String(autoRemoveBg));
-      } else if (formImageUrl.trim()) {
-        formData.append('imageUrl', formImageUrl.trim());
-      }
-
       const res = await fetch('/api/product-admin/products', {
         method: 'POST',
         body: formData,
       });
 
       const data = await res.json();
-      if (!res.ok || !data.success) {
-        showToast('error', data.error || 'Failed to save product to Zoho CRM.');
-        setSaving(false);
+      if (!res.ok || !data.success || !data.product) {
+        setProducts((prev) => prev.filter((p) => p.id !== tempId));
+        showToast('error', data.error || `Failed to save "${trimmedName}". Entry reverted.`);
         return;
       }
 
-      setProducts((prev) => [data.product, ...prev]);
-      setIsAddModalOpen(false);
+      setProducts((prev) =>
+        prev.map((p) => (p.id === tempId || p.sku.toUpperCase() === cleanSku ? data.product : p))
+      );
       const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
-      if (data.zohoSynced === false) {
-        showToast(
-          'error',
-          `Product "${formName}" saved to website store${imgNote}, but Zoho CRM synchronization failed (${data.zohoError || 'Check Zoho CRM connection'}).`
-        );
-      } else {
-        showToast(
-          'success',
-          `Product "${formName}" published live${imgNote}!`
-        );
-      }
+      showToast('success', `Product "${trimmedName}" published live${imgNote}!`);
     } catch {
-      showToast('error', 'Network error creating product in Zoho CRM.');
+      setProducts((prev) => prev.filter((p) => p.id !== tempId));
+      showToast('error', `Network error creating "${trimmedName}". Entry reverted.`);
     } finally {
       setSaving(false);
     }
@@ -621,9 +689,27 @@ export default function ProductAdminDashboardClient({
   const handleDeleteProduct = async () => {
     if (!deletingProduct) return;
 
+    const target = deletingProduct;
+    const targetIdLower = (target.id || '').toLowerCase();
+    const targetSkuUpper = (target.sku || '').toUpperCase();
+
+    // Capture original position for clean rollback only if server rejects
+    let originalIndex = -1;
+    setProducts((prev) => {
+      originalIndex = prev.findIndex((p) => p.id === target.id || p.sku === target.sku);
+      return prev.filter((p) => p.id !== target.id && p.sku !== target.sku);
+    });
+
+    if (targetIdLower) deletedKeysRef.current.add(targetIdLower);
+    if (targetSkuUpper) deletedKeysRef.current.add(targetSkuUpper);
+
+    // Immediately close delete confirmation modal & show instant feedback
+    setDeletingProduct(null);
+    showToast('success', `Deleted "${target.name}" (${target.sku}) from catalog.`);
+
     setDeleting(true);
     try {
-      const res = await fetch(`/api/product-admin/products/${encodeURIComponent(deletingProduct.id)}`, {
+      const res = await fetch(`/api/product-admin/products/${encodeURIComponent(target.id)}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
@@ -632,19 +718,30 @@ export default function ProductAdminDashboardClient({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast('error', data.error || data.zohoError || 'Failed to delete product.');
-        setDeleting(false);
+        // Roll back only on server rejection
+        if (targetIdLower) deletedKeysRef.current.delete(targetIdLower);
+        if (targetSkuUpper) deletedKeysRef.current.delete(targetSkuUpper);
+        setProducts((prev) => {
+          if (prev.some((p) => p.id === target.id || p.sku === target.sku)) return prev;
+          const next = [...prev];
+          const insertAt = originalIndex >= 0 && originalIndex <= next.length ? originalIndex : 0;
+          next.splice(insertAt, 0, target);
+          return next;
+        });
+        showToast('error', data.error || data.zohoError || `Failed to delete "${target.name}". Restored in list.`);
         return;
       }
-
-      setProducts((prev) => prev.filter((p) => p.id !== deletingProduct.id && p.sku !== deletingProduct.sku));
-      showToast(
-        'success',
-        `Product "${deletingProduct.name}" (${deletingProduct.sku}) permanently deleted from Zoho CRM and website.`
-      );
-      setDeletingProduct(null);
     } catch (err) {
-      showToast('error', err instanceof Error ? err.message : 'Network error while attempting to delete product.');
+      if (targetIdLower) deletedKeysRef.current.delete(targetIdLower);
+      if (targetSkuUpper) deletedKeysRef.current.delete(targetSkuUpper);
+      setProducts((prev) => {
+        if (prev.some((p) => p.id === target.id || p.sku === target.sku)) return prev;
+        const next = [...prev];
+        const insertAt = originalIndex >= 0 && originalIndex <= next.length ? originalIndex : 0;
+        next.splice(insertAt, 0, target);
+        return next;
+      });
+      showToast('error', err instanceof Error ? err.message : `Network error deleting "${target.name}". Restored in list.`);
     } finally {
       setDeleting(false);
     }
