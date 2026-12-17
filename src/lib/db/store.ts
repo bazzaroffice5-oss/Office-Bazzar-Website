@@ -115,21 +115,54 @@ const globalForStore = globalThis as unknown as {
   __officeBazzarStore?: GlobalStoreState;
 };
 
+function isTombstoneRecord(p: { isDeleted?: boolean; isActive?: boolean; name?: string }): boolean {
+  return Boolean(p.isDeleted) || (p.isActive === false && (!p.name || !String(p.name).trim()));
+}
+
+const bootDeletedKeys = new Set<string>();
+
 if (!globalForStore.__officeBazzarStore) {
   const diskProducts = loadCustomProductsFromDisk();
-  const initialMap = new Map<string, Product>();
-  // Custom products take priority
+  const initialById = new Map<string, Product>();
+  const initialBySku = new Set<string>();
+
+  // 1. Collect all delete tombstones from disk first
   for (const p of diskProducts) {
-    initialMap.set(p.id, p);
+    if (isTombstoneRecord(p)) {
+      if (p.sku) bootDeletedKeys.add(p.sku.toUpperCase());
+      if (p.id) bootDeletedKeys.add(p.id.toUpperCase());
+      if (p.slug) bootDeletedKeys.add(p.slug.toUpperCase());
+    }
   }
+
+  // 2. Load non-deleted custom products
+  for (const p of diskProducts) {
+    if (isTombstoneRecord(p)) continue;
+    const sUpper = p.sku ? p.sku.toUpperCase() : '';
+    if (sUpper && bootDeletedKeys.has(sUpper)) continue;
+    if (p.id && bootDeletedKeys.has(p.id.toUpperCase())) continue;
+    initialById.set(p.id, p);
+    if (sUpper) initialBySku.add(sUpper);
+  }
+
+  // 3. Load baseline catalog excluding any tombstoned or overridden items
   for (const p of INITIAL_PRODUCTS) {
-    if (!initialMap.has(p.id)) {
-      initialMap.set(p.id, p);
+    const sUpper = p.sku ? p.sku.toUpperCase() : '';
+    if (
+      (sUpper && bootDeletedKeys.has(sUpper)) ||
+      (p.id && bootDeletedKeys.has(p.id.toUpperCase())) ||
+      (p.slug && bootDeletedKeys.has(p.slug.toUpperCase()))
+    ) {
+      continue;
+    }
+    if (!initialById.has(p.id) && (!sUpper || !initialBySku.has(sUpper))) {
+      initialById.set(p.id, p);
+      if (sUpper) initialBySku.add(sUpper);
     }
   }
 
   globalForStore.__officeBazzarStore = {
-    productsList: Array.from(initialMap.values()),
+    productsList: Array.from(initialById.values()),
     ordersList: [],
     bulkRFQsList: [],
     quotationsList: [],
@@ -166,7 +199,7 @@ const LOCAL_MUTATION_WINDOW_MS = 2 * 60 * 1000; // 2 minutes: serve updated in-m
 let memoizedActivePool: { products: Product[]; fetchedAt: number } | null = null;
 let memoizedFilterMetadata: { data: CatalogFilterMetadata; fetchedAt: number } | null = null;
 let localMutationAuthoritativeUntil = 0;
-const localDeletedKeys = new Set<string>();
+const localDeletedKeys = new Set<string>(bootDeletedKeys);
 const localPublishOverrides = new Map<string, 'published' | 'draft' | 'unpublished'>();
 
 // Legacy & dynamic slug/PID alias registry so renamed or Google-indexed legacy URLs never 404
@@ -417,9 +450,18 @@ async function syncCustomProducts(force = false) {
 
   // 2. Apply durable (Cloud KV) next, then local disk (custom_products.json) LAST so explicit admin saves ALWAYS win
   const applyOverrideEntry = (dp: any, isAuthoritativeDisk: boolean) => {
-    if (dp.isDeleted) {
+    if (isTombstoneRecord(dp)) {
+      const delSku = dp.sku ? String(dp.sku).toUpperCase() : '';
+      const delId = dp.id ? String(dp.id).toUpperCase() : '';
+      const delSlug = dp.slug ? String(dp.slug).toUpperCase() : '';
+      if (delSku) localDeletedKeys.add(delSku);
+      if (delId) localDeletedKeys.add(delId);
+      if (delSlug) localDeletedKeys.add(delSlug);
       storeState.productsList = storeState.productsList.filter(
-        (p) => p.id !== dp.id && p.sku.toUpperCase() !== (dp.sku || '').toUpperCase()
+        (p) =>
+          (!delId || p.id.toUpperCase() !== delId) &&
+          (!delSku || p.sku.toUpperCase() !== delSku) &&
+          (!delSlug || (p.slug || '').toUpperCase() !== delSlug)
       );
       return;
     }
@@ -1317,8 +1359,22 @@ export async function getAllAdminProducts(forceRefresh = false): Promise<Product
     }
   }
 
+  let deletedSkus = new Set<string>();
+  try {
+    deletedSkus = await getZohoDeletedSkus();
+  } catch {
+    deletedSkus = new Set<string>();
+  }
+
   return storeState.productsList
-    .filter((p) => !(p as any).isDeleted && !isLocallyDeleted(p))
+    .filter(
+      (p) =>
+        !isTombstoneRecord(p) &&
+        !isLocallyDeleted(p) &&
+        !deletedSkus.has(p.sku.toUpperCase()) &&
+        (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
+        (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
+    )
     .map((p) => {
       const explicitStatus = (p as any).publishStatus;
       const canonicalPublishStatus: 'published' | 'draft' | 'unpublished' =

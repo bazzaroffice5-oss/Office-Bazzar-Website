@@ -25,6 +25,7 @@ if [ -d "$APP_DIR" ] && [ "$SRC_DIR" != "$APP_DIR" ]; then
       --exclude='.zoho_token_cache.json' \
       --exclude='.zoho_lead_round_robin.json' \
       --exclude='.zoho_orders_downtime_outbox.json' \
+      --exclude='src/lib/data/custom_products.json' \
       --exclude='backups/' \
       --exclude='*.zip' \
       --exclude='*.tar.gz' \

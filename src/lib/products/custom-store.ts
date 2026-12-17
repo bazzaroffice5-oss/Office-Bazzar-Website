@@ -107,28 +107,40 @@ export async function saveCustomProductDurable(product: DurableProduct): Promise
   // Invalidate in-memory cache immediately
   invalidateDurableCustomProductCache();
 
-  // 1. Ephemeral lambda disk
+  const isTombstone = Boolean(product.isDeleted);
+  const recordToWrite: DurableProduct = {
+    ...product,
+    sku: cleanSku,
+    isDeleted: isTombstone,
+    isActive: isTombstone ? false : product.isActive,
+  };
+
+  // 1. Ephemeral lambda disk (strictly preserve isDeleted: true for tombstones!)
   try {
     const tmpList = readTmpProducts();
     const idx = tmpList.findIndex(p => p.sku && p.sku.toUpperCase() === cleanSku);
     if (idx !== -1) {
-      tmpList[idx] = { ...tmpList[idx], ...product, sku: cleanSku, isDeleted: false };
+      tmpList[idx] = isTombstone
+        ? recordToWrite
+        : { ...tmpList[idx], ...recordToWrite, isDeleted: false };
     } else {
-      tmpList.unshift({ ...product, sku: cleanSku, isDeleted: false });
+      tmpList.unshift(recordToWrite);
     }
     writeTmpProducts(tmpList);
   } catch {
     // ignore
   }
 
-  // 2. Local disk (works in dev and build phase)
+  // 2. Local disk (works in dev and persistent Node servers — strictly preserve isDeleted: true!)
   try {
     const diskList = readDiskProducts();
     const dIdx = diskList.findIndex(p => p.sku && p.sku.toUpperCase() === cleanSku);
     if (dIdx !== -1) {
-      diskList[dIdx] = { ...diskList[dIdx], ...product, sku: cleanSku, isDeleted: false };
+      diskList[dIdx] = isTombstone
+        ? recordToWrite
+        : { ...diskList[dIdx], ...recordToWrite, isDeleted: false };
     } else {
-      diskList.unshift({ ...product, sku: cleanSku, isDeleted: false });
+      diskList.unshift(recordToWrite);
     }
     writeDiskProducts(diskList);
   } catch {
@@ -176,12 +188,15 @@ export async function loadDurableCustomProducts(force = false): Promise<DurableP
   const mergedMap = new Map<string, DurableProduct>();
   const deletedSkus = new Set<string>();
 
+  const isCorruptedOrDeletedTombstone = (p: DurableProduct): boolean =>
+    Boolean(p.isDeleted) || (p.isActive === false && (!p.name || !String(p.name).trim()));
+
   // Tier 1: Local disk baseline
   const diskProducts = readDiskProducts();
   for (const p of diskProducts) {
     if (p.sku) {
       const cleanSku = p.sku.toUpperCase();
-      if (p.isDeleted) {
+      if (isCorruptedOrDeletedTombstone(p)) {
         deletedSkus.add(cleanSku);
       } else {
         mergedMap.set(cleanSku, p);
@@ -194,10 +209,10 @@ export async function loadDurableCustomProducts(force = false): Promise<DurableP
   for (const p of tmpProducts) {
     if (p.sku) {
       const cleanSku = p.sku.toUpperCase();
-      if (p.isDeleted) {
+      if (isCorruptedOrDeletedTombstone(p)) {
         deletedSkus.add(cleanSku);
         mergedMap.delete(cleanSku);
-      } else {
+      } else if (!deletedSkus.has(cleanSku)) {
         mergedMap.set(cleanSku, p);
       }
     }
@@ -245,12 +260,20 @@ export async function loadDurableCustomProducts(force = false): Promise<DurableP
     console.warn('[CustomStore] Cloud KV read notice:', kvErr);
   }
 
-  // Filter out any explicitly deleted records
+  // Emit explicit tombstones for deleted SKUs so store.ts purges them from storeState.productsList
+  const tombstones: DurableProduct[] = [];
   for (const del of deletedSkus) {
     mergedMap.delete(del);
+    tombstones.push({
+      id: del,
+      sku: del,
+      slug: del.toLowerCase(),
+      isActive: false,
+      isDeleted: true,
+    } as DurableProduct);
   }
 
-  const result = Array.from(mergedMap.values());
+  const result = [...Array.from(mergedMap.values()), ...tombstones];
   cachedDurableProducts = result;
   durableCacheExpiresAt = now + DURABLE_CACHE_TTL_MS;
   return result;
