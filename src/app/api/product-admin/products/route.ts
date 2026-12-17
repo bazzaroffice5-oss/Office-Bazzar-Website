@@ -319,10 +319,13 @@ export async function POST(request: NextRequest) {
       console.warn('[Product Admin] Revalidation notice:', revalidateErr);
     }
 
+    const resolvedPublishStatus =
+      (saved as any).publishStatus || (saved.isActive ? 'published' : 'unpublished');
     const productResponse = {
       ...saved,
-      status: saved.isActive ? 'active' : 'draft',
-      publishStatus: saved.isActive ? 'published' : 'draft',
+      isActive: resolvedPublishStatus === 'published',
+      status: resolvedPublishStatus === 'published' ? 'active' : resolvedPublishStatus,
+      publishStatus: resolvedPublishStatus,
     };
 
     return NextResponse.json(

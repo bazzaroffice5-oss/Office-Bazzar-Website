@@ -1011,16 +1011,22 @@ export async function saveDurableProductOverride(product: any): Promise<void> {
     }
 
     // Remove from deleted list if re-added or edited
-    state.deletedSkus = state.deletedSkus.filter((s) => s.toUpperCase() !== cleanSku);
+    const cleanIdUpper = typeof normalizedProduct.id === 'string' ? normalizedProduct.id.trim().toUpperCase() : '';
+    const cleanSlugUpper = typeof normalizedProduct.slug === 'string' ? normalizedProduct.slug.trim().toUpperCase() : '';
+    const matchesTargetKey = (s: string) => {
+      const u = s.toUpperCase();
+      return u === cleanSku || (Boolean(cleanIdUpper) && u === cleanIdUpper) || (Boolean(cleanSlugUpper) && u === cleanSlugUpper);
+    };
+    state.deletedSkus = state.deletedSkus.filter((s) => !matchesTargetKey(s));
 
-    // Update unpublished list according to isActive / publishStatus
-    const isUnpublished = normalizedProduct.isActive === false || normalizedProduct.publishStatus === 'unpublished';
+    // Update unpublished list according to canonical isActive / publishStatus (clearing SKU, ID, and slug on publish)
+    const isUnpublished = normalizedProduct.publishStatus === 'unpublished' || (normalizedProduct.publishStatus !== 'published' && normalizedProduct.isActive === false);
     if (isUnpublished) {
-      if (!state.unpublishedSkus.includes(cleanSku)) {
+      if (!state.unpublishedSkus.some((s) => s.toUpperCase() === cleanSku)) {
         state.unpublishedSkus.push(cleanSku);
       }
     } else {
-      state.unpublishedSkus = state.unpublishedSkus.filter((s) => s.toUpperCase() !== cleanSku);
+      state.unpublishedSkus = state.unpublishedSkus.filter((s) => !matchesTargetKey(s));
     }
 
     // Monotonic optimistic version increment + final non-destructive compaction
