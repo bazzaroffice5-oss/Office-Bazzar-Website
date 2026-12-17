@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingCart, Check, Heart, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, Check, Heart, ShieldCheck, Play } from 'lucide-react';
 import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -19,6 +19,44 @@ interface ProductDetailClientProps {
 
 const FALLBACK_IMAGE = FALLBACK_PRODUCT_IMAGE;
 
+function getGalleryViewLabel(index: number): string {
+  if (index === 0) return 'Front View';
+  if (index === 1) return 'Back View';
+  return `View ${index + 1}`;
+}
+
+function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | 'video'; src: string } | null {
+  if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+
+  // YouTube (watch, youtu.be, shorts, embed)
+  const ytMatch = trimmed.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
+  );
+  if (ytMatch && ytMatch[1]) {
+    return {
+      type: 'iframe',
+      src: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?rel=0`,
+    };
+  }
+
+  // Vimeo
+  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+  if (vimeoMatch && vimeoMatch[1]) {
+    return {
+      type: 'iframe',
+      src: `https://player.vimeo.com/video/${vimeoMatch[1]}`,
+    };
+  }
+
+  // Direct MP4 / WebM / Cloudinary video stream
+  return {
+    type: 'video',
+    src: trimmed,
+  };
+}
+
 export default function ProductDetailClient({
   product,
   relatedProducts,
@@ -28,14 +66,19 @@ export default function ProductDetailClient({
   const { isInWishlist, toggleWishlist } = useWishlist();
   const [addedFeedback, setAddedFeedback] = useState(false);
 
-  // Active image selector: strictly reads this product's canonical image(s) (matches OG & JSON-LD)
+  // Active media selector: strictly reads this product's canonical image(s) (matches OG & JSON-LD) + optional video
   const productImages = getCanonicalProductImages(product);
+  const videoSource = resolveProductVideoSource(product.videoUrl);
   const [activeImage, setActiveImage] = useState<string>(productImages[0]);
+  const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
+  const [isShowingVideo, setIsShowingVideo] = useState<boolean>(false);
 
   // Synchronize when product or images prop updates dynamically
   React.useEffect(() => {
     const nextImages = getCanonicalProductImages(product);
     setActiveImage(nextImages[0]);
+    setActiveMediaIndex(0);
+    setIsShowingVideo(false);
   }, [product]);
 
   const inWishlist = isInWishlist(product.id);
@@ -100,45 +143,117 @@ export default function ProductDetailClient({
 
       {/* 2. Main Product Section (Two-Column Layout) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Left Column — Large Product Image Container */}
+        {/* Left Column — Amazon/Flipkart-Style Multi-Image & Video Gallery */}
         <div className="md:col-span-5 lg:col-span-5 flex flex-col space-y-4">
           <div className="w-full aspect-square rounded-2xl border border-[#E2EBE3] bg-white p-6 flex items-center justify-center relative overflow-hidden shadow-xs">
-            <Image
-              src={activeImage}
-              alt={product.name}
-              fill
-              priority
-              fetchPriority="high"
-              sizes="(max-width: 768px) 100vw, 480px"
-              className="object-contain p-4 transition-transform duration-300 hover:scale-105"
-              onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
-            />
+            {isShowingVideo && videoSource ? (
+              videoSource.type === 'iframe' ? (
+                <iframe
+                  src={videoSource.src}
+                  title={`${product.name} Product Video`}
+                  className="w-full h-full rounded-xl border-0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <video
+                  src={videoSource.src}
+                  controls
+                  playsInline
+                  poster={productImages[0]}
+                  className="w-full h-full object-contain rounded-xl bg-black"
+                />
+              )
+            ) : (
+              <>
+                <Image
+                  src={activeImage}
+                  alt={`${product.name} — ${getGalleryViewLabel(activeMediaIndex)}`}
+                  fill
+                  priority
+                  fetchPriority="high"
+                  sizes="(max-width: 768px) 100vw, 480px"
+                  className="object-contain p-4 transition-transform duration-300 hover:scale-105"
+                  onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
+                />
+                {(productImages.length > 1 || Boolean(videoSource)) && (
+                  <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-xs">
+                    {getGalleryViewLabel(activeMediaIndex)}
+                  </span>
+                )}
+              </>
+            )}
           </div>
 
-          {/* Thumbnail Gallery (if multiple images exist) */}
-          {productImages.length > 1 && (
+          {/* Thumbnail Strip (Front, Back, Additional Views + Product Video) */}
+          {(productImages.length > 1 || Boolean(videoSource)) && (
             <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin">
-              {productImages.map((img, idx) => (
+              {productImages.map((img, idx) => {
+                const isSelected = !isShowingVideo && activeMediaIndex === idx;
+                return (
+                  <button
+                    key={`${img}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setIsShowingVideo(false);
+                      setActiveMediaIndex(idx);
+                      setActiveImage(img);
+                    }}
+                    className={`group flex flex-col items-center gap-1 shrink-0 cursor-pointer focus:outline-none`}
+                  >
+                    <div
+                      className={`relative w-16 h-16 rounded-xl border p-1 bg-white overflow-hidden transition-all ${
+                        isSelected
+                          ? 'border-[#F97316] ring-2 ring-[#F97316]/30 shadow-xs'
+                          : 'border-[#E2EBE3] hover:border-[#163A5F]/40'
+                      }`}
+                    >
+                      <Image
+                        src={img}
+                        alt={`${product.name} ${getGalleryViewLabel(idx)}`}
+                        fill
+                        loading="lazy"
+                        sizes="64px"
+                        className="object-contain p-0.5"
+                      />
+                    </div>
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        isSelected ? 'text-[#F97316]' : 'text-[#526174]'
+                      }`}
+                    >
+                      {idx === 0 ? 'Front' : idx === 1 ? 'Back' : `View ${idx + 1}`}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {videoSource && (
                 <button
-                  key={idx}
                   type="button"
-                  onClick={() => setActiveImage(img)}
-                  className={`relative w-16 h-16 rounded-xl border p-1 bg-white shrink-0 overflow-hidden transition-all cursor-pointer ${
-                    activeImage === img
-                      ? 'border-[#F97316] ring-2 ring-[#F97316]/30 shadow-xs'
-                      : 'border-[#E2EBE3] hover:border-[#163A5F]/40'
-                  }`}
+                  onClick={() => setIsShowingVideo(true)}
+                  className="flex flex-col items-center gap-1 shrink-0 cursor-pointer focus:outline-none"
                 >
-                  <Image
-                    src={img}
-                    alt={`${product.name} thumbnail ${idx + 1}`}
-                    fill
-                    loading="lazy"
-                    sizes="64px"
-                    className="object-contain p-0.5"
-                  />
+                  <div
+                    className={`relative w-16 h-16 rounded-xl border bg-slate-900 flex items-center justify-center overflow-hidden transition-all ${
+                      isShowingVideo
+                        ? 'border-[#F97316] ring-2 ring-[#F97316]/30 shadow-xs'
+                        : 'border-[#E2EBE3] hover:border-[#163A5F]/60'
+                    }`}
+                  >
+                    <div className="w-8 h-8 rounded-full bg-[#F97316] text-white flex items-center justify-center shadow-sm">
+                      <Play className="w-4 h-4 fill-white ml-0.5" />
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10px] font-semibold ${
+                      isShowingVideo ? 'text-[#F97316]' : 'text-[#526174]'
+                    }`}
+                  >
+                    Video
+                  </span>
                 </button>
-              ))}
+              )}
             </div>
           )}
 
@@ -271,38 +386,82 @@ export default function ProductDetailClient({
             );
           })()}
 
-          {/* Technical Specifications (if available) */}
-          {product.specifications && Object.keys(product.specifications).length > 0 && (
-            (() => {
-              const IGNORED_KEYS = new Set(['source', 'catalogueCode', 'cataloguePage', 'catalogueReferencePage', 'brand', 'category', 'subcategory', 'inventoryStatus', '0', '1', '2', '3', '4', '5']);
-              const validEntries = Object.entries(product.specifications).filter(
-                ([k, v]) => !IGNORED_KEYS.has(k) && typeof v === 'string' && v.trim().length > 0 && isNaN(Number(k))
-              );
-              if (validEntries.length === 0) return null;
+          {/* Amazon / Flipkart Style Structured Product Specifications */}
+          {(() => {
+            const IGNORED_KEYS = new Set([
+              'source',
+              'catalogueCode',
+              'cataloguePage',
+              'catalogueReferencePage',
+              'brand',
+              'category',
+              'subcategory',
+              'inventoryStatus',
+              '0', '1', '2', '3', '4', '5',
+            ]);
+            const formatKey = (k: string) => {
+              if (k === 'specs') return 'Technical Specifications';
+              if (k === 'stockVerification') return 'Verification Status';
+              return k
+                .replace(/[_-]+/g, ' ')
+                .replace(/([a-z])([A-Z])/g, '$1 $2')
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+            };
 
-              const formatKey = (k: string) => {
-                if (k === 'specs') return 'Technical Specifications';
-                if (k === 'stockVerification') return 'Verification Status';
-                return k.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase());
-              };
+            const customSpecRows: Array<[string, string]> = product.specifications
+              ? Object.entries(product.specifications)
+                  .filter(
+                    ([k, v]) =>
+                      !IGNORED_KEYS.has(k) &&
+                      (typeof v === 'string' || typeof v === 'number') &&
+                      String(v).trim().length > 0 &&
+                      isNaN(Number(k))
+                  )
+                  .map(([k, v]) => [formatKey(k), String(v).trim()])
+              : [];
 
-              return (
-                <div className="pt-2 text-sm text-[#526174] leading-relaxed space-y-2">
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
-                    Technical Specifications
-                  </h2>
-                  <div className="border border-[#E2EBE3] rounded-xl overflow-hidden divide-y divide-[#E2EBE3] bg-white text-xs">
-                    {validEntries.map(([k, v]) => (
-                      <div key={k} className="flex px-3.5 py-2.5">
-                        <span className="w-44 font-semibold text-[#111827] shrink-0">{formatKey(k)}:</span>
-                        <span className="text-[#526174] break-words">{String(v)}</span>
+            const seenLabels = new Set(customSpecRows.map(([label]) => label.toLowerCase()));
+            const coreSpecRows: Array<[string, string]> = [];
+            const pushCore = (label: string, val?: string | number | null) => {
+              const s = val !== undefined && val !== null ? String(val).trim() : '';
+              if (s && !seenLabels.has(label.toLowerCase())) {
+                seenLabels.add(label.toLowerCase());
+                coreSpecRows.push([label, s]);
+              }
+            };
+            pushCore('Brand', product.brandName);
+            pushCore('SKU / Product Code', product.sku || product.id);
+            pushCore('Category', product.categoryName);
+            if (product.subcategoryName) pushCore('Subcategory', product.subcategoryName);
+            pushCore('Pack Size / Unit', product.packSize || 'Standard Pack');
+            if (product.hsnCode) pushCore('HSN Code', product.hsnCode);
+
+            const allSpecRows = [...customSpecRows, ...coreSpecRows];
+            if (allSpecRows.length === 0) return null;
+
+            return (
+              <section className="pt-2 space-y-2.5">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
+                  Product Specifications
+                </h2>
+                <div className="border border-[#E2EBE3] rounded-2xl overflow-hidden bg-white text-xs sm:text-sm shadow-2xs">
+                  <dl className="divide-y divide-[#E2EBE3]">
+                    {allSpecRows.map(([label, value], rowIdx) => (
+                      <div
+                        key={`${label}-${rowIdx}`}
+                        className={`grid grid-cols-1 sm:grid-cols-12 px-4 py-2.5 gap-1 sm:gap-4 ${
+                          rowIdx % 2 === 0 ? 'bg-[#F8FBF9]' : 'bg-white'
+                        }`}
+                      >
+                        <dt className="sm:col-span-5 font-semibold text-[#111827]">{label}</dt>
+                        <dd className="sm:col-span-7 text-[#526174] break-words">{value}</dd>
                       </div>
                     ))}
-                  </div>
+                  </dl>
                 </div>
-              );
-            })()
-          )}
+              </section>
+            );
+          })()}
 
           {/* Action Buttons: Wishlist & Add Cart (Quote Cart) */}
           <div className="pt-4 flex flex-wrap items-center gap-3">

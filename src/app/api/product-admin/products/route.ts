@@ -142,6 +142,13 @@ export async function POST(request: NextRequest) {
       const publishStatus = (formData.get('publishStatus') as string) || 'published';
       const file = formData.get('imageFile') as File | null;
       const imageUrlInput = formData.get('imageUrl') as string | null;
+      const backImageFile = formData.get('backImageFile') as File | null;
+      const backImageUrlInput = formData.get('backImageUrl') as string | null;
+      const extraImageUrlsRaw = formData.get('extraImageUrls') as string | null;
+      const extraImageFiles = formData
+        .getAll('extraImageFiles')
+        .filter((f): f is File => f instanceof File && f.size > 0);
+      const videoUrlInput = formData.get('videoUrl') as string | null;
       const autoRemoveBgInput = formData.get('autoRemoveBackground') as string | null;
       const autoRemoveBackground = autoRemoveBgInput !== 'false';
       const specificationsStr = formData.get('specifications') as string | null;
@@ -156,7 +163,14 @@ export async function POST(request: NextRequest) {
       let parsedSpecs: Record<string, string> = {};
       if (specificationsStr) {
         try {
-          parsedSpecs = JSON.parse(specificationsStr);
+          const rawParsed = JSON.parse(specificationsStr);
+          if (rawParsed && typeof rawParsed === 'object' && !Array.isArray(rawParsed)) {
+            for (const [k, v] of Object.entries(rawParsed)) {
+              const cleanK = String(k).trim();
+              const cleanV = String(v ?? '').trim();
+              if (cleanK && cleanV) parsedSpecs[cleanK] = cleanV;
+            }
+          }
         } catch {
           // ignore invalid specifications JSON
         }
@@ -165,7 +179,7 @@ export async function POST(request: NextRequest) {
       const cleanSku = sku.replace(/[^a-zA-Z0-9-_]/g, '_').toUpperCase();
       const imagesList: string[] = [];
 
-      // Handle Image: File Upload takes priority, otherwise use direct URL input
+      // Slot 1: Front View (Primary Canonical Image)
       if (file && file.size > 0) {
         if (file.size > 5 * 1024 * 1024) {
           return NextResponse.json(
@@ -199,6 +213,66 @@ export async function POST(request: NextRequest) {
         imagesList.push(imageUrlInput.trim());
       }
 
+      // Slot 2: Back View (optional)
+      if (backImageFile && backImageFile.size > 0 && backImageFile.size <= 5 * 1024 * 1024) {
+        try {
+          const bytes = await backImageFile.arrayBuffer();
+          const storedBack = await saveProductImage({
+            filename: backImageFile.name,
+            buffer: Buffer.from(bytes),
+            mimeType: backImageFile.type,
+            sku: `${cleanSku}_BACK`,
+            autoRemoveBackground,
+          });
+          if (storedBack.publicUrl && !imagesList.includes(storedBack.publicUrl)) {
+            imagesList.push(storedBack.publicUrl);
+          }
+        } catch (backErr) {
+          console.warn('[Product Admin] Back image upload notice:', backErr);
+        }
+      } else if (backImageUrlInput && backImageUrlInput.trim()) {
+        const cleanBack = backImageUrlInput.trim();
+        if (!imagesList.includes(cleanBack)) imagesList.push(cleanBack);
+      }
+
+      // Slot 3+: Additional Gallery Views (URLs + optional uploaded files)
+      if (extraImageUrlsRaw && extraImageUrlsRaw.trim()) {
+        try {
+          const parsedExtras = JSON.parse(extraImageUrlsRaw);
+          if (Array.isArray(parsedExtras)) {
+            for (const u of parsedExtras) {
+              if (typeof u === 'string' && u.trim() && !imagesList.includes(u.trim())) {
+                imagesList.push(u.trim());
+              }
+            }
+          }
+        } catch {
+          for (const line of extraImageUrlsRaw.split(/\r?\n/)) {
+            const u = line.trim();
+            if (u && !imagesList.includes(u)) imagesList.push(u);
+          }
+        }
+      }
+      for (let i = 0; i < Math.min(extraImageFiles.length, 6); i++) {
+        const ef = extraImageFiles[i];
+        if (ef.size > 5 * 1024 * 1024) continue;
+        try {
+          const bytes = await ef.arrayBuffer();
+          const storedExtra = await saveProductImage({
+            filename: ef.name,
+            buffer: Buffer.from(bytes),
+            mimeType: ef.type,
+            sku: `${cleanSku}_VIEW${i + 3}`,
+            autoRemoveBackground,
+          });
+          if (storedExtra.publicUrl && !imagesList.includes(storedExtra.publicUrl)) {
+            imagesList.push(storedExtra.publicUrl);
+          }
+        } catch (extraErr) {
+          console.warn('[Product Admin] Extra image upload notice:', extraErr);
+        }
+      }
+
       const isActive = publishStatus === 'published';
 
       productData = {
@@ -215,6 +289,7 @@ export async function POST(request: NextRequest) {
         isActive,
         publishStatus: publishStatus as 'published' | 'draft' | 'unpublished',
         images: imagesList,
+        videoUrl: videoUrlInput?.trim() || undefined,
         specifications: parsedSpecs,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),

@@ -204,8 +204,36 @@ export default function ProductAdminDashboardClient({
   const [formImageFile, setFormImageFile] = useState<File | null>(null);
   const [formImageUrl, setFormImageUrl] = useState('');
   const [formImagePreview, setFormImagePreview] = useState<string | null>(null);
+  const [formBackImageFile, setFormBackImageFile] = useState<File | null>(null);
+  const [formBackImageUrl, setFormBackImageUrl] = useState('');
+  const [formBackImagePreview, setFormBackImagePreview] = useState<string | null>(null);
+  const [formExtraImageUrls, setFormExtraImageUrls] = useState<string[]>([]);
+  const [formExtraImageFiles, setFormExtraImageFiles] = useState<File[]>([]);
+  const [formVideoUrl, setFormVideoUrl] = useState('');
+  const [formSpecRows, setFormSpecRows] = useState<Array<{ key: string; value: string }>>([]);
   const [autoRemoveBg, setAutoRemoveBg] = useState(true);
   const [imageBadge, setImageBadge] = useState<string | null>(null);
+
+  const SPEC_PRESETS = [
+    'Model',
+    'Material',
+    'Dimensions',
+    'Weight',
+    'Capacity',
+    'Power / Speed',
+    'Warranty',
+    'Country of Origin',
+  ];
+
+  const buildSpecificationsObject = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const row of formSpecRows) {
+      const k = row.key.trim();
+      const v = row.value.trim();
+      if (k && v) out[k] = v;
+    }
+    return out;
+  };
 
   // Auto-generate/update clean 2-line product description when adding OR editing a product
   useEffect(() => {
@@ -470,6 +498,13 @@ export default function ProductAdminDashboardClient({
     setFormImageFile(null);
     setFormImageUrl('');
     setFormImagePreview(null);
+    setFormBackImageFile(null);
+    setFormBackImageUrl('');
+    setFormBackImagePreview(null);
+    setFormExtraImageUrls([]);
+    setFormExtraImageFiles([]);
+    setFormVideoUrl('');
+    setFormSpecRows([]);
     setImageBadge(null);
     setIsAddModalOpen(true);
   };
@@ -504,8 +539,29 @@ export default function ProductAdminDashboardClient({
     setFormPublishStatus(p.isActive !== false ? 'published' : 'unpublished');
     setFormImageFile(null);
     const existingImg = p.images && p.images[0] ? p.images[0] : '';
+    const existingBack = p.images && p.images[1] ? p.images[1] : '';
+    const existingExtras = Array.isArray(p.images) && p.images.length > 2 ? p.images.slice(2) : [];
     setFormImageUrl(existingImg);
     setFormImagePreview(existingImg || null);
+    setFormBackImageFile(null);
+    setFormBackImageUrl(existingBack);
+    setFormBackImagePreview(existingBack || null);
+    setFormExtraImageUrls(existingExtras);
+    setFormExtraImageFiles([]);
+    setFormVideoUrl(p.videoUrl || '');
+    const IGNORED_SPEC_KEYS = new Set([
+      'source',
+      'catalogueCode',
+      'cataloguePage',
+      'catalogueReferencePage',
+      'inventoryStatus',
+    ]);
+    const initialSpecs = p.specifications
+      ? Object.entries(p.specifications)
+          .filter(([k, v]) => !IGNORED_SPEC_KEYS.has(k) && String(v ?? '').trim().length > 0 && isNaN(Number(k)))
+          .map(([k, v]) => ({ key: k, value: String(v) }))
+      : [];
+    setFormSpecRows(initialSpecs);
     if (existingImg && existingImg.includes('cloudinary.com')) {
       setImageBadge('Crisp WebP • Live on Cloudinary');
     } else if (existingImg) {
@@ -578,14 +634,19 @@ export default function ProductAdminDashboardClient({
       brandId: '',
       brandName: formBrand.trim() || 'OfficeBazzar',
       description: resolvedDesc,
-      specifications: {},
+      specifications: buildSpecificationsObject(),
       price: !isNaN(parsedPrice) ? parsedPrice : 0,
       mrp: null,
       gstPercent: 18,
       stockQuantity: 0,
       minOrderQuantity: 1,
       packSize: formPackSize.trim() || '1 Unit',
-      images: optimisticImages,
+      images: [
+        ...optimisticImages,
+        ...(formBackImagePreview ? [formBackImagePreview] : formBackImageUrl.trim() ? [formBackImageUrl.trim()] : []),
+        ...formExtraImageUrls.map((u) => u.trim()).filter(Boolean),
+      ],
+      videoUrl: formVideoUrl.trim() || undefined,
       featured: false,
       bestseller: false,
       rating: null,
@@ -611,12 +672,26 @@ export default function ProductAdminDashboardClient({
     formData.append('packSize', formPackSize.trim());
     formData.append('description', resolvedDesc);
     formData.append('publishStatus', formPublishStatus);
+    formData.append('videoUrl', formVideoUrl.trim());
+    formData.append('specifications', JSON.stringify(buildSpecificationsObject()));
     if (formPrice.trim()) formData.append('price', formPrice.trim());
     if (formImageFile) {
       formData.append('imageFile', formImageFile);
       formData.append('autoRemoveBackground', String(autoRemoveBg));
     } else if (formImageUrl.trim()) {
       formData.append('imageUrl', formImageUrl.trim());
+    }
+    if (formBackImageFile) {
+      formData.append('backImageFile', formBackImageFile);
+    } else if (formBackImageUrl.trim()) {
+      formData.append('backImageUrl', formBackImageUrl.trim());
+    }
+    const cleanExtras = formExtraImageUrls.map((u) => u.trim()).filter(Boolean);
+    if (cleanExtras.length > 0) {
+      formData.append('extraImageUrls', JSON.stringify(cleanExtras));
+    }
+    for (const ef of formExtraImageFiles) {
+      formData.append('extraImageFiles', ef);
     }
 
     // 1. Instant optimistic insert & immediate modal close (zero UI lag)
@@ -674,12 +749,24 @@ export default function ProductAdminDashboardClient({
       formData.append('packSize', formPackSize.trim());
       formData.append('description', formDescription.trim());
       formData.append('publishStatus', formPublishStatus);
+      formData.append('videoUrl', formVideoUrl.trim());
+      formData.append('specifications', JSON.stringify(buildSpecificationsObject()));
       if (formPrice.trim()) formData.append('price', formPrice.trim());
       if (formImageFile) {
         formData.append('imageFile', formImageFile);
         formData.append('autoRemoveBackground', String(autoRemoveBg));
       } else if (formImageUrl.trim()) {
         formData.append('imageUrl', formImageUrl.trim());
+      }
+      if (formBackImageFile) {
+        formData.append('backImageFile', formBackImageFile);
+      } else {
+        formData.append('backImageUrl', formBackImageUrl.trim());
+      }
+      const cleanExtras = formExtraImageUrls.map((u) => u.trim()).filter(Boolean);
+      formData.append('extraImageUrls', JSON.stringify(cleanExtras));
+      for (const ef of formExtraImageFiles) {
+        formData.append('extraImageFiles', ef);
       }
 
       const res = await fetch(`/api/product-admin/products/${editingProduct.id}`, {
@@ -1533,10 +1620,10 @@ export default function ProductAdminDashboardClient({
                 </div>
               </div>
 
-              {/* Image Input Area with File Upload and URL Option */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Product Image
+              {/* Multi-Image Gallery Input Area (Front View, Back View & Additional Angles) */}
+              <div className="space-y-3">
+                <label className="block text-xs font-bold text-slate-700">
+                  Product Media Gallery — Front View (Primary)
                 </label>
                 <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-3">
                   <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -1544,7 +1631,7 @@ export default function ProductAdminDashboardClient({
                       <div className="w-24 h-24 rounded-xl bg-[#AFC5DC] border border-slate-200 overflow-hidden relative shrink-0 p-1 flex items-center justify-center shadow-2xs">
                         <Image
                           src={formImagePreview}
-                          alt="Preview"
+                          alt="Front View Preview"
                           width={96}
                           height={96}
                           className="object-contain w-full h-full"
@@ -1571,7 +1658,7 @@ export default function ProductAdminDashboardClient({
                           className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-semibold border border-slate-200 cursor-pointer transition-colors shadow-2xs"
                         >
                           <UploadCloud className="w-4 h-4 text-[#ea580c]" />
-                          <span>{formImagePreview ? 'Upload New Image File' : 'Select Image File'}</span>
+                          <span>{formImagePreview ? 'Upload Front Image' : 'Select Front Image'}</span>
                         </label>
                       </div>
 
@@ -1605,30 +1692,275 @@ export default function ProductAdminDashboardClient({
                       </label>
 
                       <div className="text-xs text-slate-500 font-medium">
-                        Or enter an external/existing Image URL directly below:
+                        Or enter the Front View Image URL directly below:
                       </div>
                     </div>
                   </div>
 
-                  {/* Direct Image / Product URL input */}
+                  {/* Direct Front Image URL input */}
                   <div>
                     <input
                       type="text"
                       value={formImageUrl}
                       onChange={(e) => {
                         const nextUrl = e.target.value;
-                        setFormImageFile(null); // Clear file state if user explicitly enters an image URL
+                        setFormImageFile(null);
                         setFormImageUrl(nextUrl);
                         const trimmedUrl = nextUrl.trim();
                         if (trimmedUrl) {
                           setFormImagePreview(trimmedUrl);
                         }
                       }}
-                      placeholder="e.g. /assets/products/catalog_2026/OB-PROD.webp or https://..."
+                      placeholder="Front View URL: e.g. /assets/products/catalog_2026/OB-PROD.webp or https://..."
                       className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c] focus:ring-1 focus:ring-[#ea580c]"
                     />
                   </div>
+
+                  {/* Back View Slot (images[1]) */}
+                  <div className="pt-3 border-t border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        Back View Image (Optional)
+                      </span>
+                      {(formBackImagePreview || formBackImageUrl) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormBackImageFile(null);
+                            setFormBackImageUrl('');
+                            setFormBackImagePreview(null);
+                          }}
+                          className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Remove Back View
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-3">
+                      {formBackImagePreview && (
+                        <div className="w-14 h-14 rounded-lg bg-[#AFC5DC] border border-slate-200 overflow-hidden shrink-0 p-1 flex items-center justify-center">
+                          <Image
+                            src={formBackImagePreview}
+                            alt="Back View Preview"
+                            width={56}
+                            height={56}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 w-full flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="file"
+                          id="productBackImageInput"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setFormBackImageFile(f);
+                              setFormBackImageUrl('');
+                              setFormBackImagePreview(URL.createObjectURL(f));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="productBackImageInput"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 cursor-pointer shrink-0"
+                        >
+                          <UploadCloud className="w-3.5 h-3.5 text-[#004b87]" />
+                          <span>Upload Back</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formBackImageUrl}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setFormBackImageFile(null);
+                            setFormBackImageUrl(v);
+                            setFormBackImagePreview(v.trim() || null);
+                          }}
+                          placeholder="Or paste Back View image URL (https://...)"
+                          className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Additional Angles (images[2+]) */}
+                  <div className="pt-3 border-t border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        Additional Gallery Views (Optional)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="file"
+                          id="productExtraImagesInput"
+                          accept="image/*"
+                          multiple
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files || []);
+                            if (files.length > 0) {
+                              setFormExtraImageFiles((prev) => [...prev, ...files].slice(0, 6));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="productExtraImagesInput"
+                          className="text-[11px] font-semibold text-[#004b87] hover:text-[#ea580c] cursor-pointer"
+                        >
+                          + Upload More Files
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setFormExtraImageUrls((prev) => [...prev, ''])}
+                          className="text-[11px] font-semibold text-[#ea580c] hover:underline cursor-pointer"
+                        >
+                          + Add Image URL
+                        </button>
+                      </div>
+                    </div>
+                    {formExtraImageUrls.map((urlVal, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-slate-500 w-12 shrink-0">
+                          View {idx + 3}
+                        </span>
+                        <input
+                          type="text"
+                          value={urlVal}
+                          onChange={(e) => {
+                            const next = [...formExtraImageUrls];
+                            next[idx] = e.target.value;
+                            setFormExtraImageUrls(next);
+                          }}
+                          placeholder="https://... (side, detail, or packaging view)"
+                          className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFormExtraImageUrls((prev) => prev.filter((_, i) => i !== idx))}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          aria-label="Remove view"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                    {formExtraImageFiles.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {formExtraImageFiles.map((f, idx) => (
+                          <span
+                            key={`${f.name}-${idx}`}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] text-slate-700"
+                          >
+                            <span className="truncate max-w-[140px]">{f.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => setFormExtraImageFiles((prev) => prev.filter((_, i) => i !== idx))}
+                              className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
+              </div>
+
+              {/* Product Video URL */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Product Video URL (Optional — YouTube, Vimeo, or MP4/Cloudinary)
+                </label>
+                <input
+                  type="url"
+                  value={formVideoUrl}
+                  onChange={(e) => setFormVideoUrl(e.target.value)}
+                  placeholder="e.g. https://www.youtube.com/watch?v=... or https://res.cloudinary.com/.../demo.mp4"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c] focus:bg-white focus:ring-2 focus:ring-[#ea580c]/15"
+                />
+              </div>
+
+              {/* Amazon / Flipkart Style Structured Product Specifications */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Product Specifications (Amazon / Flipkart Style Table)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setFormSpecRows((prev) => [...prev, { key: '', value: '' }])}
+                    className="text-[11px] font-semibold text-[#004b87] hover:text-[#ea580c] cursor-pointer"
+                  >
+                    + Add Custom Spec Row
+                  </button>
+                </div>
+
+                {/* Quick-add spec presets */}
+                <div className="flex flex-wrap gap-1.5">
+                  {SPEC_PRESETS.map((preset) => {
+                    const exists = formSpecRows.some(
+                      (r) => r.key.trim().toLowerCase() === preset.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        disabled={exists}
+                        onClick={() => setFormSpecRows((prev) => [...prev, { key: preset, value: '' }])}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                          exists
+                            ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
+                            : 'bg-white text-slate-700 border-slate-200 hover:border-[#004b87] hover:text-[#004b87] cursor-pointer'
+                        }`}
+                      >
+                        + {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {formSpecRows.length > 0 && (
+                  <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-2">
+                    {formSpecRows.map((row, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                        <input
+                          type="text"
+                          value={row.key}
+                          onChange={(e) => {
+                            const next = [...formSpecRows];
+                            next[idx] = { ...next[idx], key: e.target.value };
+                            setFormSpecRows(next);
+                          }}
+                          placeholder="Spec Name (e.g. Material)"
+                          className="col-span-5 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c]"
+                        />
+                        <input
+                          type="text"
+                          value={row.value}
+                          onChange={(e) => {
+                            const next = [...formSpecRows];
+                            next[idx] = { ...next[idx], value: e.target.value };
+                            setFormSpecRows(next);
+                          }}
+                          placeholder="Value (e.g. Heavy-Duty ABS / 1 Year)"
+                          className="col-span-6 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFormSpecRows((prev) => prev.filter((_, i) => i !== idx))}
+                          className="col-span-1 flex justify-center p-1.5 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          aria-label="Remove specification row"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons */}

@@ -57,6 +57,7 @@ export interface Product {
   packSize: string; // e.g. "Pack of 10", "Box of 100", "5 Litres"
   hsnCode?: string; // Harmonized System of Nomenclature code for GST classification
   images: string[];
+  videoUrl?: string;
   featured?: boolean;
   bestseller?: boolean;
   rating?: number | null;

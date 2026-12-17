@@ -1463,6 +1463,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     images: resolvedImages,
     image: primaryImage,
     imageUrl: primaryImage,
+    videoUrl: productData.videoUrl !== undefined ? (productData.videoUrl || '').trim() || undefined : existingInStore?.videoUrl,
     featured: productData.featured !== undefined ? Boolean(productData.featured) : Boolean(existingInStore?.featured),
     bestseller: productData.bestseller !== undefined ? Boolean(productData.bestseller) : Boolean(existingInStore?.bestseller),
     rating: productData.rating !== undefined ? productData.rating : (existingInStore?.rating || null),

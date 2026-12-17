@@ -74,6 +74,18 @@ export async function PUT(
       const publishStatus = formData.get('publishStatus') as string | null;
       const file = formData.get('imageFile') as File | null;
       const imageUrlInput = formData.get('imageUrl') as string | null;
+      const backImageFile = formData.get('backImageFile') as File | null;
+      const backImageUrlInput = formData.get('backImageUrl') as string | null;
+      const extraImageUrlsRaw = formData.get('extraImageUrls') as string | null;
+      const extraImageFiles = formData
+        .getAll('extraImageFiles')
+        .filter((f): f is File => f instanceof File && f.size > 0);
+      const hasGalleryFields =
+        backImageFile !== null ||
+        backImageUrlInput !== null ||
+        extraImageUrlsRaw !== null ||
+        extraImageFiles.length > 0;
+      const videoUrlInput = formData.get('videoUrl') as string | null;
       const autoRemoveBgInput = formData.get('autoRemoveBackground') as string | null;
       const autoRemoveBackground = autoRemoveBgInput !== 'false';
       const specificationsStr = formData.get('specifications') as string | null;
@@ -118,11 +130,17 @@ export async function PUT(
       if (publishStatus) {
         updates.publishStatus = publishStatus as 'published' | 'draft' | 'unpublished';
       }
+      if (videoUrlInput !== null) {
+        updates.videoUrl = videoUrlInput.trim() || undefined;
+      }
       updates.updatedAt = new Date().toISOString();
 
-      // Handle Image Replacement:
-      // Priority 1: File Upload (new image chosen)
-      // Priority 2: Direct URL Input (URL provided or edited)
+      // Handle Multi-Image Gallery Replacement:
+      // Slot 1 (images[0]): Front View — Primary Canonical Image
+      // Slot 2 (images[1]): Back View (optional)
+      // Slot 3+ (images[2+]): Additional Views (optional)
+      const cleanSku = (updates.sku || existing.sku).replace(/[^a-zA-Z0-9-_]/g, '_').toUpperCase();
+      let frontUrl: string | null = null;
       if (file && file.size > 0) {
         if (file.size > 5 * 1024 * 1024) {
           return NextResponse.json(
@@ -133,7 +151,6 @@ export async function PUT(
           );
         }
         try {
-          const cleanSku = (updates.sku || existing.sku).replace(/[^a-zA-Z0-9-_]/g, '_').toUpperCase();
           const bytes = await file.arrayBuffer();
           const buffer = Buffer.from(bytes);
           const stored = await saveProductImage({
@@ -143,9 +160,7 @@ export async function PUT(
             sku: cleanSku,
             autoRemoveBackground,
           });
-          updates.images = [stored.publicUrl];
-          (updates as any).image = stored.publicUrl;
-          (updates as any).imageUrl = stored.publicUrl;
+          frontUrl = stored.publicUrl;
           imageProcessing = {
             badgeText: stored.badgeText,
             isTransparent: stored.isTransparent,
@@ -162,9 +177,80 @@ export async function PUT(
           );
         }
       } else if (imageUrlInput && imageUrlInput.trim()) {
-        updates.images = [imageUrlInput.trim()];
-        (updates as any).image = imageUrlInput.trim();
-        (updates as any).imageUrl = imageUrlInput.trim();
+        frontUrl = imageUrlInput.trim();
+      } else if (hasGalleryFields && Array.isArray(existing.images) && existing.images[0]) {
+        frontUrl = existing.images[0];
+      }
+
+      if (frontUrl || hasGalleryFields) {
+        const nextGallery: string[] = [];
+        if (frontUrl) nextGallery.push(frontUrl);
+
+        // Slot 2: Back View
+        if (backImageFile && backImageFile.size > 0 && backImageFile.size <= 5 * 1024 * 1024) {
+          try {
+            const bytes = await backImageFile.arrayBuffer();
+            const storedBack = await saveProductImage({
+              filename: backImageFile.name,
+              buffer: Buffer.from(bytes),
+              mimeType: backImageFile.type,
+              sku: `${cleanSku}_BACK`,
+              autoRemoveBackground,
+            });
+            if (storedBack.publicUrl && !nextGallery.includes(storedBack.publicUrl)) {
+              nextGallery.push(storedBack.publicUrl);
+            }
+          } catch (backErr) {
+            console.warn('[Product Admin] Back image upload notice:', backErr);
+          }
+        } else if (backImageUrlInput && backImageUrlInput.trim()) {
+          const cleanBack = backImageUrlInput.trim();
+          if (!nextGallery.includes(cleanBack)) nextGallery.push(cleanBack);
+        }
+
+        // Slot 3+: Additional Views (URLs + optional files)
+        if (extraImageUrlsRaw && extraImageUrlsRaw.trim()) {
+          try {
+            const parsedExtras = JSON.parse(extraImageUrlsRaw);
+            if (Array.isArray(parsedExtras)) {
+              for (const u of parsedExtras) {
+                if (typeof u === 'string' && u.trim() && !nextGallery.includes(u.trim())) {
+                  nextGallery.push(u.trim());
+                }
+              }
+            }
+          } catch {
+            for (const line of extraImageUrlsRaw.split(/\r?\n/)) {
+              const u = line.trim();
+              if (u && !nextGallery.includes(u)) nextGallery.push(u);
+            }
+          }
+        }
+        for (let i = 0; i < Math.min(extraImageFiles.length, 6); i++) {
+          const ef = extraImageFiles[i];
+          if (ef.size > 5 * 1024 * 1024) continue;
+          try {
+            const bytes = await ef.arrayBuffer();
+            const storedExtra = await saveProductImage({
+              filename: ef.name,
+              buffer: Buffer.from(bytes),
+              mimeType: ef.type,
+              sku: `${cleanSku}_VIEW${i + 3}`,
+              autoRemoveBackground,
+            });
+            if (storedExtra.publicUrl && !nextGallery.includes(storedExtra.publicUrl)) {
+              nextGallery.push(storedExtra.publicUrl);
+            }
+          } catch (extraErr) {
+            console.warn('[Product Admin] Extra image upload notice:', extraErr);
+          }
+        }
+
+        if (nextGallery.length > 0) {
+          updates.images = nextGallery;
+          (updates as any).image = nextGallery[0];
+          (updates as any).imageUrl = nextGallery[0];
+        }
       }
     } else {
       const body = await request.json();
