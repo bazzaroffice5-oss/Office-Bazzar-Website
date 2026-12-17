@@ -59,7 +59,7 @@ import {
   getDurableProductState,
   getDurableQuotationById,
 } from '@/lib/durable-store';
-import { isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
+import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName } from '@/lib/utils/image';
 
 // Shared store state attached to globalThis to prevent process/worker boundary divergence in Next.js
 interface GlobalStoreState {
@@ -284,6 +284,7 @@ async function syncCustomProducts(force = false) {
       storeState.productsList[idx] = {
         ...existingEntry,
         ...sanitizedDp,
+        name: cleanProductName(sanitizedDp.name || existingEntry.name),
         isActive: dpIsActive,
         publishStatus: dpPublishStatus,
         status: dpIsActive ? 'active' : dpPublishStatus,
@@ -294,6 +295,7 @@ async function syncCustomProducts(force = false) {
     } else {
       storeState.productsList.unshift({
         ...sanitizedDp,
+        name: cleanProductName(sanitizedDp.name),
         isActive: dpIsActive,
         publishStatus: dpPublishStatus,
         status: dpIsActive ? 'active' : dpPublishStatus,
@@ -345,6 +347,7 @@ async function syncCustomProducts(force = false) {
         const resolved: Product = {
           ...(existingBaseline || {}),
           ...sanitizedCp,
+          name: cleanProductName(sanitizedCp.name || existingBaseline?.name),
           sku: sUpper,
           isActive: !isUnpublished,
           publishStatus: resolvedPublishStatus,
@@ -474,17 +477,22 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
         (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
     )
     .map((p) => {
+      const cleanedName = cleanProductName(p.name);
       const descContext = {
-        name: p.name,
+        name: cleanedName,
         brandName: p.brandName,
         categoryName: p.categoryName,
         subcategoryName: p.subcategoryName,
         packSize: p.packSize,
       };
-      return isBoilerplateProductDescription(p.description, descContext)
+      const nextDesc = isBoilerplateProductDescription(p.description, descContext)
+        ? buildSimpleProductDescription(descContext)
+        : p.description;
+      return cleanedName !== p.name || nextDesc !== p.description
         ? {
             ...p,
-            description: buildSimpleProductDescription(descContext),
+            name: cleanedName,
+            description: nextDesc,
           }
         : p;
     });
@@ -1207,6 +1215,7 @@ export async function getAllAdminProducts(forceRefresh = false): Promise<Product
       const canonicalActive = canonicalPublishStatus === 'published';
       return {
         ...p,
+        name: cleanProductName(p.name),
         isActive: canonicalActive,
         publishStatus: canonicalPublishStatus,
         status: canonicalActive ? 'active' : canonicalPublishStatus,
@@ -1261,7 +1270,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   // Build product by spreading existing values first so partial updates never erase untouched fields
   const newProduct: Product = {
     id: productData.id || existingInStore?.id || `prod-${Date.now()}`,
-    name: productData.name || existingInStore?.name || 'Untitled Product',
+    name: cleanProductName(productData.name || existingInStore?.name || 'Untitled Product'),
     slug: generatedSlug,
     sku: generatedSku,
     categoryId: productData.categoryId || existingInStore?.categoryId || '',

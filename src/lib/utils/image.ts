@@ -8,6 +8,64 @@
 export const CATALOG_IMAGE_VERSION = '20261116_v32_durable_product_images';
 export const FALLBACK_PRODUCT_IMAGE = '/assets/placeholder-product.svg';
 
+/**
+ * Normalizes a product name to its concise, clean core product title:
+ * - Strips redundant leading SEO/filler words ("Wholesale", "Bulk", "Premium", "Best", etc.)
+ *   while preserving genuine brand names such as "Best Print".
+ * - Strips trailing dash/pipe extras, size/capacity/packaging suffixes, and category/SEO tags.
+ * Example: "Wholesale Garbage Bag - Small - Housekeeping Material" -> "Garbage Bag"
+ */
+export function cleanProductName(rawName: string | null | undefined): string {
+  if (!rawName || typeof rawName !== 'string') return '';
+  const original = rawName.trim().replace(/\s+/g, ' ');
+  if (!original) return '';
+
+  let name = original;
+
+  // 1. Strip pipe-separated SEO suffixes
+  name = name.replace(/\s*\|\s*.*$/, '');
+
+  // 2. Strip leading SEO / filler words (repeat in case of stacked prefixes like "Bulk Wholesale ...")
+  // Note: negative lookahead preserves genuine brand name "Best Print"
+  for (let i = 0; i < 3; i++) {
+    const next = name
+      .replace(/^(?:wholesaler\s*bazzar|wholesalerbazzar|wholesaler|wholesale|bulk|premium|buy|genuine|original|high\s+quality|top\s+quality|cheapest|corporate|b2b|commercial\s+grade)\s+/i, '')
+      .replace(/^best\s+(?!print\b)/i, '')
+      .trim();
+    if (next === name) break;
+    name = next;
+  }
+
+  // 3. Strip dash-separated trailing extras (e.g. " - Small - Housekeeping Material", " - CH561ZZ", " - Office Stationery")
+  name = name.replace(/\s+[-\u2013\u2014]\s+.*$/, '');
+
+  // 4. Strip comma-separated packaging/capacity/spec/category tags
+  name = name.replace(/,\s*(?:packaging\s*type|capacity|size|pack\s*of|set\s*of|color|colour|material|weight|grade|b2b|wholesale|housekeeping|office\s+stationery|packaging).*$/i, '');
+
+  // 5. Strip parenthetical size, volume, variant, or pack suffixes
+  name = name.replace(
+    /\s*\((?:[^)]*(?:all\s*size|small|medium|large|big|mini|xl|xxl|hard|soft|ml|ltr|litre|litres|liters|\bl\b|kg|gm|gms|pcs|pack|set|box|roll|sheet|size|color|colour|assorted|b2b|wholesale)[^)]*)\)\s*/gi,
+    ' '
+  );
+
+  // 6. Strip trailing redundant SEO/category/wholesale phrases
+  for (let i = 0; i < 3; i++) {
+    const next = name
+      .replace(/\s+(?:bulk\s+wholesale|wholesale\s+bundle|wholesale|bulk|b2b|housekeeping\s+materials?|housekeeping\s+supplies|office\s+stationery|packaging\s+supplies|packaging\s+materials?|printers\s*&\s*technology|corporate\s+supplies|chennai|india|online)$/i, '')
+      .trim();
+    if (next === name) break;
+    name = next;
+  }
+
+  // 7. Strip standalone trailing size adjectives when preceded by a product noun (e.g. "Garbage Bag Small" -> "Garbage Bag")
+  name = name.replace(/\s+(?:small|medium|large|extra\s+large|big)$/i, '');
+
+  // 8. Clean stray trailing punctuation and collapse whitespace
+  name = name.replace(/[-–—,|:/\s]+$/, '').replace(/\s+/g, ' ').trim();
+
+  return name.length >= 2 ? name : original;
+}
+
 export function getVersionedImageUrl(url: string | null | undefined): string {
   if (!url) return `${FALLBACK_PRODUCT_IMAGE}?v=${CATALOG_IMAGE_VERSION}`;
   const trimmed = url.trim();

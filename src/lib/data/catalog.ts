@@ -2447,7 +2447,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-garbage-bag-small",
-    "name": "Garbage Bag - Small",
+    "name": "Garbage Bag",
     "slug": "garbage-bag-small",
     "sku": "OB-GAR-1031",
     "categoryId": "housekeeping-hygiene",
@@ -2480,7 +2480,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-silver-stainless-steel-ss-lobby-ashtray-bin-capacity-8x24",
-    "name": "Silver Stainless Steel SS Lobby Ashtray Bin, Capacity: 8x24",
+    "name": "Silver Stainless Steel SS Lobby Ashtray Bin",
     "slug": "silver-stainless-steel-ss-lobby-ashtray-bin-capacity-8x24",
     "sku": "OB-GAR-1032",
     "categoryId": "housekeeping-hygiene",
@@ -3265,7 +3265,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-paper-cutter-big",
-    "name": "Paper Cutter Big",
+    "name": "Paper Cutter",
     "slug": "paper-cutter-big",
     "sku": "OB-PAC-1058",
     "categoryId": "packaging-supplies",
@@ -3960,7 +3960,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-samsung-mlt-d116s-black-toner-cartridge-packaging-type-box",
-    "name": "Samsung MLT-D116S Black Toner Cartridge, Packaging Type: Box",
+    "name": "Samsung MLT-D116S Black Toner Cartridge",
     "slug": "samsung-mlt-d116s-black-toner-cartridge-packaging-type-box",
     "sku": "OB-PRI-1081",
     "categoryId": "printers-technology",
@@ -4076,7 +4076,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-hp-802-small-black-ink-cartridge-ch561zz",
-    "name": "HP 802 Small Black Ink Cartridge - CH561ZZ",
+    "name": "HP 802 Small Black Ink Cartridge",
     "slug": "hp-802-small-black-ink-cartridge-ch561zz",
     "sku": "OB-PRI-1085",
     "categoryId": "printers-technology",
@@ -4105,7 +4105,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-hp-678-tri-color-ink-cartridge-cz108aa",
-    "name": "HP 678 Tri-Color Ink Cartridge - CZ108AA",
+    "name": "HP 678 Tri-Color Ink Cartridge",
     "slug": "hp-678-tri-color-ink-cartridge-cz108aa",
     "sku": "OB-PRI-1086",
     "categoryId": "printers-technology",
@@ -4595,7 +4595,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-toilet-roll-big",
-    "name": "Toilet Roll Big",
+    "name": "Toilet Roll",
     "slug": "toilet-roll-big",
     "sku": "OB-TIS-1101",
     "categoryId": "housekeeping-hygiene",
@@ -5875,7 +5875,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-041-micro-fiber-cloth-all-size",
-    "name": "Micro Fiber Cloth (All Size)",
+    "name": "Micro Fiber Cloth",
     "slug": "ob-041-micro-fiber-cloth-all-size",
     "sku": "OB-041",
     "categoryId": "housekeeping-hygiene",
@@ -6038,7 +6038,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-045-cotton-towel-small-big",
-    "name": "Cotton Towel (Small / Big)",
+    "name": "Cotton Towel",
     "slug": "ob-045-cotton-towel-small-big",
     "sku": "OB-045",
     "categoryId": "housekeeping-hygiene",
@@ -6293,7 +6293,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-052-vim-dishwash-gel-250ml-500ml-1-8-ltr",
-    "name": "Vim Dishwash Gel (250ml / 500ml / 1.8 Ltr)",
+    "name": "Vim Dishwash Gel",
     "slug": "ob-052-vim-dishwash-gel-250ml-500ml-1-8-ltr",
     "sku": "OB-052",
     "categoryId": "housekeeping-hygiene",
@@ -6507,7 +6507,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-058-carpet-brush-hard-soft",
-    "name": "Carpet Brush (Hard / Soft)",
+    "name": "Carpet Brush",
     "slug": "ob-058-carpet-brush-hard-soft",
     "sku": "OB-058",
     "categoryId": "housekeeping-hygiene",
@@ -7883,7 +7883,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-098-hi-clean-air-freshener-liquid-5-litre",
-    "name": "Hi-Clean Air Freshener Liquid (5 Litre)",
+    "name": "Hi-Clean Air Freshener Liquid",
     "slug": "ob-098-hi-clean-air-freshener-liquid-5-litre",
     "sku": "OB-098",
     "categoryId": "housekeeping-hygiene",
@@ -8489,7 +8489,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-113-hard-broom-stick-big-small",
-    "name": "Hard Broom Stick (Big / Small)",
+    "name": "Hard Broom Stick",
     "slug": "ob-113-hard-broom-stick-big-small",
     "sku": "OB-113",
     "categoryId": "housekeeping-hygiene",
@@ -8570,7 +8570,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-115-grass-soft-broom-big-small",
-    "name": "Grass Soft Broom (Big / Small)",
+    "name": "Grass Soft Broom",
     "slug": "ob-115-grass-soft-broom-big-small",
     "sku": "OB-115",
     "categoryId": "housekeeping-hygiene",
@@ -8737,7 +8737,7 @@ const RAW_PRODUCTS: any[] = [
   },
   {
     "id": "prod-ob-120-hi-clean-toilet-cleaner-500ml-5l",
-    "name": "Hi-Clean Toilet Cleaner (500ml / 5L)",
+    "name": "Hi-Clean Toilet Cleaner",
     "slug": "ob-120-hi-clean-toilet-cleaner-500ml-5l",
     "sku": "OB-120",
     "categoryId": "housekeeping-hygiene",

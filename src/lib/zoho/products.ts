@@ -16,7 +16,7 @@ import zohoMappingData from '@/lib/data/zoho_product_mapping.json';
 import { loadDurableCustomProducts, invalidateDurableCustomProductCache } from '@/lib/products/custom-store';
 import { deleteZohoAttachment } from './attachments';
 import { getDurableProductDeletedSkus, deleteDurableProductOverride, getDurableProductState } from '@/lib/durable-store';
-import { isBoilerplateProductDescription, buildSimpleProductDescription } from '@/lib/utils/image';
+import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName } from '@/lib/utils/image';
 
 export interface ZohoProductRecord {
   id: string;
@@ -290,6 +290,7 @@ export function updateProductInLiveCache(
           : [];
   const normalizedProduct: Product = {
     ...product,
+    name: cleanProductName(product.name),
     images: normalizedImages,
     image: normalizedImages[0] || '',
     imageUrl: normalizedImages[0] || '',
@@ -1154,6 +1155,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
       productsMap.delete(s);
       continue;
     }
+    p.name = cleanProductName(p.name);
     const descContext = {
       name: p.name,
       brandName: p.brandName,
