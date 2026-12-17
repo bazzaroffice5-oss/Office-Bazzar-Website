@@ -207,6 +207,12 @@ export default function ProductAdminDashboardClient({
   const [formBackImageFile, setFormBackImageFile] = useState<File | null>(null);
   const [formBackImageUrl, setFormBackImageUrl] = useState('');
   const [formBackImagePreview, setFormBackImagePreview] = useState<string | null>(null);
+  const [formView3File, setFormView3File] = useState<File | null>(null);
+  const [formView3Url, setFormView3Url] = useState('');
+  const [formView3Preview, setFormView3Preview] = useState<string | null>(null);
+  const [formView4File, setFormView4File] = useState<File | null>(null);
+  const [formView4Url, setFormView4Url] = useState('');
+  const [formView4Preview, setFormView4Preview] = useState<string | null>(null);
   const [formExtraImageUrls, setFormExtraImageUrls] = useState<string[]>([]);
   const [formExtraImageFiles, setFormExtraImageFiles] = useState<File[]>([]);
   const [formVideoUrl, setFormVideoUrl] = useState('');
@@ -501,6 +507,12 @@ export default function ProductAdminDashboardClient({
     setFormBackImageFile(null);
     setFormBackImageUrl('');
     setFormBackImagePreview(null);
+    setFormView3File(null);
+    setFormView3Url('');
+    setFormView3Preview(null);
+    setFormView4File(null);
+    setFormView4Url('');
+    setFormView4Preview(null);
     setFormExtraImageUrls([]);
     setFormExtraImageFiles([]);
     setFormVideoUrl('');
@@ -540,12 +552,20 @@ export default function ProductAdminDashboardClient({
     setFormImageFile(null);
     const existingImg = p.images && p.images[0] ? p.images[0] : '';
     const existingBack = p.images && p.images[1] ? p.images[1] : '';
-    const existingExtras = Array.isArray(p.images) && p.images.length > 2 ? p.images.slice(2) : [];
+    const existingView3 = p.images && p.images[2] ? p.images[2] : '';
+    const existingView4 = p.images && p.images[3] ? p.images[3] : '';
+    const existingExtras = Array.isArray(p.images) && p.images.length > 4 ? p.images.slice(4) : [];
     setFormImageUrl(existingImg);
     setFormImagePreview(existingImg || null);
     setFormBackImageFile(null);
     setFormBackImageUrl(existingBack);
     setFormBackImagePreview(existingBack || null);
+    setFormView3File(null);
+    setFormView3Url(existingView3);
+    setFormView3Preview(existingView3 || null);
+    setFormView4File(null);
+    setFormView4Url(existingView4);
+    setFormView4Preview(existingView4 || null);
     setFormExtraImageUrls(existingExtras);
     setFormExtraImageFiles([]);
     setFormVideoUrl(p.videoUrl || '');
@@ -644,6 +664,8 @@ export default function ProductAdminDashboardClient({
       images: [
         ...optimisticImages,
         ...(formBackImagePreview ? [formBackImagePreview] : formBackImageUrl.trim() ? [formBackImageUrl.trim()] : []),
+        ...(formView3Preview ? [formView3Preview] : formView3Url.trim() ? [formView3Url.trim()] : []),
+        ...(formView4Preview ? [formView4Preview] : formView4Url.trim() ? [formView4Url.trim()] : []),
         ...formExtraImageUrls.map((u) => u.trim()).filter(Boolean),
       ],
       videoUrl: formVideoUrl.trim() || undefined,
@@ -685,6 +707,16 @@ export default function ProductAdminDashboardClient({
       formData.append('backImageFile', formBackImageFile);
     } else if (formBackImageUrl.trim()) {
       formData.append('backImageUrl', formBackImageUrl.trim());
+    }
+    if (formView3File) {
+      formData.append('view3ImageFile', formView3File);
+    } else if (formView3Url.trim()) {
+      formData.append('view3ImageUrl', formView3Url.trim());
+    }
+    if (formView4File) {
+      formData.append('view4ImageFile', formView4File);
+    } else if (formView4Url.trim()) {
+      formData.append('view4ImageUrl', formView4Url.trim());
     }
     const cleanExtras = formExtraImageUrls.map((u) => u.trim()).filter(Boolean);
     if (cleanExtras.length > 0) {
@@ -734,64 +766,114 @@ export default function ProductAdminDashboardClient({
     e.preventDefault();
     if (!editingProduct) return;
 
+    const target = editingProduct;
+    const trimmedName = formName.trim();
+    const cleanSku = formSku.trim().toUpperCase();
+    const nextSpecs = buildSpecificationsObject();
+    const cleanExtras = formExtraImageUrls.map((u) => u.trim()).filter(Boolean);
+
+    const formData = new FormData();
+    formData.append('name', trimmedName);
+    formData.append('sku', cleanSku);
+    formData.append('categoryId', formCategoryId);
+    formData.append('categoryName', formCategoryName);
+    if (formSubcategoryName.trim()) {
+      formData.append('subcategoryId', formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+      formData.append('subcategoryName', formSubcategoryName.trim());
+    }
+    formData.append('brandName', formBrand.trim());
+    formData.append('packSize', formPackSize.trim());
+    formData.append('description', formDescription.trim());
+    formData.append('publishStatus', formPublishStatus);
+    formData.append('videoUrl', formVideoUrl.trim());
+    formData.append('specifications', JSON.stringify(nextSpecs));
+    if (formPrice.trim()) formData.append('price', formPrice.trim());
+    if (formImageFile) {
+      formData.append('imageFile', formImageFile);
+      formData.append('autoRemoveBackground', String(autoRemoveBg));
+    } else if (formImageUrl.trim()) {
+      formData.append('imageUrl', formImageUrl.trim());
+    }
+    if (formBackImageFile) {
+      formData.append('backImageFile', formBackImageFile);
+    } else {
+      formData.append('backImageUrl', formBackImageUrl.trim());
+    }
+    if (formView3File) {
+      formData.append('view3ImageFile', formView3File);
+    } else {
+      formData.append('view3ImageUrl', formView3Url.trim());
+    }
+    if (formView4File) {
+      formData.append('view4ImageFile', formView4File);
+    } else {
+      formData.append('view4ImageUrl', formView4Url.trim());
+    }
+    formData.append('extraImageUrls', JSON.stringify(cleanExtras));
+    for (const ef of formExtraImageFiles) {
+      formData.append('extraImageFiles', ef);
+    }
+
+    // Optimistic instant update in Admin list & immediate modal close (reconciles cleanly with PUT response)
+    const optimisticGallery = [
+      formImagePreview || formImageUrl.trim() || target.images?.[0] || '',
+      formBackImagePreview || formBackImageUrl.trim() || '',
+      formView3Preview || formView3Url.trim() || '',
+      formView4Preview || formView4Url.trim() || '',
+      ...cleanExtras,
+    ].filter(Boolean);
+
+    const optimisticUpdated: AdminProduct = {
+      ...target,
+      name: trimmedName || target.name,
+      sku: cleanSku || target.sku,
+      categoryId: formCategoryId,
+      categoryName: formCategoryName,
+      subcategoryName: formSubcategoryName.trim() || undefined,
+      brandName: formBrand.trim() || target.brandName,
+      packSize: formPackSize.trim() || target.packSize,
+      description: formDescription.trim() || target.description,
+      isActive: formPublishStatus === 'published',
+      publishStatus: formPublishStatus,
+      images: optimisticGallery.length > 0 ? optimisticGallery : target.images,
+      videoUrl: formVideoUrl.trim() || undefined,
+      specifications: nextSpecs,
+      updatedAt: new Date().toISOString(),
+    };
+
+    setProducts((prev) =>
+      prev.map((p) => (p.id === target.id || p.sku === target.sku ? optimisticUpdated : p))
+    );
+    setEditingProduct(null);
+    showToast('success', `Publishing "${trimmedName}" — syncing live...`);
+
     setSaving(true);
     try {
-      const formData = new FormData();
-      formData.append('name', formName.trim());
-      formData.append('sku', formSku.trim().toUpperCase());
-      formData.append('categoryId', formCategoryId);
-      formData.append('categoryName', formCategoryName);
-      if (formSubcategoryName.trim()) {
-        formData.append('subcategoryId', formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-        formData.append('subcategoryName', formSubcategoryName.trim());
-      }
-      formData.append('brandName', formBrand.trim());
-      formData.append('packSize', formPackSize.trim());
-      formData.append('description', formDescription.trim());
-      formData.append('publishStatus', formPublishStatus);
-      formData.append('videoUrl', formVideoUrl.trim());
-      formData.append('specifications', JSON.stringify(buildSpecificationsObject()));
-      if (formPrice.trim()) formData.append('price', formPrice.trim());
-      if (formImageFile) {
-        formData.append('imageFile', formImageFile);
-        formData.append('autoRemoveBackground', String(autoRemoveBg));
-      } else if (formImageUrl.trim()) {
-        formData.append('imageUrl', formImageUrl.trim());
-      }
-      if (formBackImageFile) {
-        formData.append('backImageFile', formBackImageFile);
-      } else {
-        formData.append('backImageUrl', formBackImageUrl.trim());
-      }
-      const cleanExtras = formExtraImageUrls.map((u) => u.trim()).filter(Boolean);
-      formData.append('extraImageUrls', JSON.stringify(cleanExtras));
-      for (const ef of formExtraImageFiles) {
-        formData.append('extraImageFiles', ef);
-      }
-
-      const res = await fetch(`/api/product-admin/products/${editingProduct.id}`, {
+      const res = await fetch(`/api/product-admin/products/${target.id}`, {
         method: 'PUT',
         body: formData,
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        showToast('error', data.error || 'Failed to update product in Zoho CRM.');
-        setSaving(false);
+        // Roll back only if server rejects
+        setProducts((prev) =>
+          prev.map((p) => (p.id === target.id || p.sku === target.sku ? target : p))
+        );
+        showToast('error', data.error || `Failed to update "${trimmedName}". Reverted.`);
         return;
       }
 
       setProducts((prev) =>
-        prev.map((p) => (p.id === editingProduct.id || p.sku === editingProduct.sku ? data.product : p))
+        prev.map((p) => (p.id === target.id || p.sku === target.sku ? data.product : p))
       );
-      setEditingProduct(null);
       const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
-      showToast(
-        'success',
-        `Product "${formName}" saved & published live${imgNote}!`
-      );
+      showToast('success', `Product "${trimmedName}" saved & published live${imgNote}!`);
     } catch {
-      showToast('error', 'Network error updating product.');
+      setProducts((prev) =>
+        prev.map((p) => (p.id === target.id || p.sku === target.sku ? target : p))
+      );
+      showToast('error', `Network error updating "${trimmedName}". Reverted.`);
     } finally {
       setSaving(false);
     }
@@ -1786,7 +1868,147 @@ export default function ProductAdminDashboardClient({
                     </div>
                   </div>
 
-                  {/* Additional Angles (images[2+]) */}
+                  {/* View 3 Slot (images[2]) */}
+                  <div className="pt-3 border-t border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        View 3 — Side / Detail Image (Optional)
+                      </span>
+                      {(formView3Preview || formView3Url) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormView3File(null);
+                            setFormView3Url('');
+                            setFormView3Preview(null);
+                          }}
+                          className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Remove View 3
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-3">
+                      {formView3Preview && (
+                        <div className="w-14 h-14 rounded-lg bg-[#AFC5DC] border border-slate-200 overflow-hidden shrink-0 p-1 flex items-center justify-center">
+                          <Image
+                            src={formView3Preview}
+                            alt="View 3 Preview"
+                            width={56}
+                            height={56}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 w-full flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="file"
+                          id="productView3ImageInput"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setFormView3File(f);
+                              setFormView3Url('');
+                              setFormView3Preview(URL.createObjectURL(f));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="productView3ImageInput"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 cursor-pointer shrink-0"
+                        >
+                          <UploadCloud className="w-3.5 h-3.5 text-[#004b87]" />
+                          <span>Upload View 3</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formView3Url}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setFormView3File(null);
+                            setFormView3Url(v);
+                            setFormView3Preview(v.trim() || null);
+                          }}
+                          placeholder="Or paste View 3 image URL (https://...)"
+                          className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* View 4 Slot (images[3]) */}
+                  <div className="pt-3 border-t border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        View 4 — Pack / Angle Image (Optional)
+                      </span>
+                      {(formView4Preview || formView4Url) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFormView4File(null);
+                            setFormView4Url('');
+                            setFormView4Preview(null);
+                          }}
+                          className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                        >
+                          Remove View 4
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-center gap-3">
+                      {formView4Preview && (
+                        <div className="w-14 h-14 rounded-lg bg-[#AFC5DC] border border-slate-200 overflow-hidden shrink-0 p-1 flex items-center justify-center">
+                          <Image
+                            src={formView4Preview}
+                            alt="View 4 Preview"
+                            width={56}
+                            height={56}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      )}
+                      <div className="flex-1 w-full flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="file"
+                          id="productView4ImageInput"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) {
+                              setFormView4File(f);
+                              setFormView4Url('');
+                              setFormView4Preview(URL.createObjectURL(f));
+                            }
+                          }}
+                          className="hidden"
+                        />
+                        <label
+                          htmlFor="productView4ImageInput"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 cursor-pointer shrink-0"
+                        >
+                          <UploadCloud className="w-3.5 h-3.5 text-[#004b87]" />
+                          <span>Upload View 4</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={formView4Url}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setFormView4File(null);
+                            setFormView4Url(v);
+                            setFormView4Preview(v.trim() || null);
+                          }}
+                          placeholder="Or paste View 4 image URL (https://...)"
+                          className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#ea580c]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Additional Angles (images[4+]) */}
                   <div className="pt-3 border-t border-slate-200 space-y-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">

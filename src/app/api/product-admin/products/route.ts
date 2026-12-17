@@ -144,6 +144,10 @@ export async function POST(request: NextRequest) {
       const imageUrlInput = formData.get('imageUrl') as string | null;
       const backImageFile = formData.get('backImageFile') as File | null;
       const backImageUrlInput = formData.get('backImageUrl') as string | null;
+      const view3ImageFile = formData.get('view3ImageFile') as File | null;
+      const view3ImageUrlInput = formData.get('view3ImageUrl') as string | null;
+      const view4ImageFile = formData.get('view4ImageFile') as File | null;
+      const view4ImageUrlInput = formData.get('view4ImageUrl') as string | null;
       const extraImageUrlsRaw = formData.get('extraImageUrls') as string | null;
       const extraImageFiles = formData
         .getAll('extraImageFiles')
@@ -177,65 +181,64 @@ export async function POST(request: NextRequest) {
       }
 
       const cleanSku = sku.replace(/[^a-zA-Z0-9-_]/g, '_').toUpperCase();
-      const imagesList: string[] = [];
 
-      // Slot 1: Front View (Primary Canonical Image)
-      if (file && file.size > 0) {
-        if (file.size > 5 * 1024 * 1024) {
-          return NextResponse.json(
-            {
-              error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 5MB limit. Please upload an image under 5MB.`,
-            },
-            { status: 400 }
-          );
-        }
-        try {
-          const bytes = await file.arrayBuffer();
-          const buffer = Buffer.from(bytes);
-          const stored = await saveProductImage({
-            filename: file.name,
-            buffer,
-            mimeType: file.type,
-            sku: cleanSku,
-            autoRemoveBackground,
-          });
-          imagesList.push(stored.publicUrl);
-          imageProcessing = {
-            badgeText: stored.badgeText,
-            isTransparent: stored.isTransparent,
-            sizeKb: stored.sizeKb,
-            isCloudinary: stored.isCloudinary,
-          };
-        } catch (uploadErr) {
-          console.error('[Product Admin] Image upload persistence error:', uploadErr);
-        }
-      } else if (imageUrlInput && imageUrlInput.trim()) {
-        imagesList.push(imageUrlInput.trim());
+      if (file && file.size > 5 * 1024 * 1024) {
+        return NextResponse.json(
+          {
+            error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 5MB limit. Please upload an image under 5MB.`,
+          },
+          { status: 400 }
+        );
       }
 
-      // Slot 2: Back View (optional)
-      if (backImageFile && backImageFile.size > 0 && backImageFile.size <= 5 * 1024 * 1024) {
-        try {
-          const bytes = await backImageFile.arrayBuffer();
-          const storedBack = await saveProductImage({
-            filename: backImageFile.name,
-            buffer: Buffer.from(bytes),
-            mimeType: backImageFile.type,
-            sku: `${cleanSku}_BACK`,
-            autoRemoveBackground,
-          });
-          if (storedBack.publicUrl && !imagesList.includes(storedBack.publicUrl)) {
-            imagesList.push(storedBack.publicUrl);
+      // Upload all 4 ordered image slots concurrently (Front, Back, View 3, View 4) for 1-2s publish speed
+      const resolveSlot = async (
+        slotFile: File | null,
+        slotUrl: string | null,
+        slotSku: string,
+        isPrimary = false
+      ): Promise<string | null> => {
+        if (slotFile && slotFile.size > 0 && slotFile.size <= 5 * 1024 * 1024) {
+          try {
+            const bytes = await slotFile.arrayBuffer();
+            const stored = await saveProductImage({
+              filename: slotFile.name,
+              buffer: Buffer.from(bytes),
+              mimeType: slotFile.type,
+              sku: slotSku,
+              autoRemoveBackground,
+            });
+            if (isPrimary) {
+              imageProcessing = {
+                badgeText: stored.badgeText,
+                isTransparent: stored.isTransparent,
+                sizeKb: stored.sizeKb,
+                isCloudinary: stored.isCloudinary,
+              };
+            }
+            return stored.publicUrl;
+          } catch (uploadErr) {
+            console.warn(`[Product Admin] Slot ${slotSku} upload notice:`, uploadErr);
+            return null;
           }
-        } catch (backErr) {
-          console.warn('[Product Admin] Back image upload notice:', backErr);
         }
-      } else if (backImageUrlInput && backImageUrlInput.trim()) {
-        const cleanBack = backImageUrlInput.trim();
-        if (!imagesList.includes(cleanBack)) imagesList.push(cleanBack);
-      }
+        return slotUrl && slotUrl.trim() ? slotUrl.trim() : null;
+      };
 
-      // Slot 3+: Additional Gallery Views (URLs + optional uploaded files)
+      const [frontResolved, backResolved, view3Resolved, view4Resolved, ...extraFileUrls] = await Promise.all([
+        resolveSlot(file, imageUrlInput, cleanSku, true),
+        resolveSlot(backImageFile, backImageUrlInput, `${cleanSku}_BACK`),
+        resolveSlot(view3ImageFile, view3ImageUrlInput, `${cleanSku}_VIEW3`),
+        resolveSlot(view4ImageFile, view4ImageUrlInput, `${cleanSku}_VIEW4`),
+        ...extraImageFiles.slice(0, 2).map((ef, idx) =>
+          resolveSlot(ef, null, `${cleanSku}_EXTRA${idx + 1}`)
+        ),
+      ]);
+
+      const imagesList: string[] = [];
+      for (const u of [frontResolved, backResolved, view3Resolved, view4Resolved, ...extraFileUrls]) {
+        if (u && !imagesList.includes(u)) imagesList.push(u);
+      }
       if (extraImageUrlsRaw && extraImageUrlsRaw.trim()) {
         try {
           const parsedExtras = JSON.parse(extraImageUrlsRaw);
@@ -251,25 +254,6 @@ export async function POST(request: NextRequest) {
             const u = line.trim();
             if (u && !imagesList.includes(u)) imagesList.push(u);
           }
-        }
-      }
-      for (let i = 0; i < Math.min(extraImageFiles.length, 6); i++) {
-        const ef = extraImageFiles[i];
-        if (ef.size > 5 * 1024 * 1024) continue;
-        try {
-          const bytes = await ef.arrayBuffer();
-          const storedExtra = await saveProductImage({
-            filename: ef.name,
-            buffer: Buffer.from(bytes),
-            mimeType: ef.type,
-            sku: `${cleanSku}_VIEW${i + 3}`,
-            autoRemoveBackground,
-          });
-          if (storedExtra.publicUrl && !imagesList.includes(storedExtra.publicUrl)) {
-            imagesList.push(storedExtra.publicUrl);
-          }
-        } catch (extraErr) {
-          console.warn('[Product Admin] Extra image upload notice:', extraErr);
         }
       }
 

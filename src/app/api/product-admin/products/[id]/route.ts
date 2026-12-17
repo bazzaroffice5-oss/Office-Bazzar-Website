@@ -76,6 +76,10 @@ export async function PUT(
       const imageUrlInput = formData.get('imageUrl') as string | null;
       const backImageFile = formData.get('backImageFile') as File | null;
       const backImageUrlInput = formData.get('backImageUrl') as string | null;
+      const view3ImageFile = formData.get('view3ImageFile') as File | null;
+      const view3ImageUrlInput = formData.get('view3ImageUrl') as string | null;
+      const view4ImageFile = formData.get('view4ImageFile') as File | null;
+      const view4ImageUrlInput = formData.get('view4ImageUrl') as string | null;
       const extraImageUrlsRaw = formData.get('extraImageUrls') as string | null;
       const extraImageFiles = formData
         .getAll('extraImageFiles')
@@ -83,6 +87,10 @@ export async function PUT(
       const hasGalleryFields =
         backImageFile !== null ||
         backImageUrlInput !== null ||
+        view3ImageFile !== null ||
+        view3ImageUrlInput !== null ||
+        view4ImageFile !== null ||
+        view4ImageUrlInput !== null ||
         extraImageUrlsRaw !== null ||
         extraImageFiles.length > 0;
       const videoUrlInput = formData.get('videoUrl') as string | null;
@@ -135,80 +143,98 @@ export async function PUT(
       }
       updates.updatedAt = new Date().toISOString();
 
-      // Handle Multi-Image Gallery Replacement:
-      // Slot 1 (images[0]): Front View — Primary Canonical Image
-      // Slot 2 (images[1]): Back View (optional)
-      // Slot 3+ (images[2+]): Additional Views (optional)
+      // Handle 4-Slot Multi-Image Gallery Replacement Concurrently (Front, Back, View 3, View 4)
       const cleanSku = (updates.sku || existing.sku).replace(/[^a-zA-Z0-9-_]/g, '_').toUpperCase();
+      if (file && file.size > 5 * 1024 * 1024) {
+        return NextResponse.json(
+          {
+            error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 5MB limit. Please upload an image under 5MB.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      const resolveOptionalSlot = async (
+        slotFile: File | null,
+        slotUrl: string | null,
+        slotSku: string
+      ): Promise<string | null> => {
+        if (slotFile && slotFile.size > 0 && slotFile.size <= 5 * 1024 * 1024) {
+          try {
+            const bytes = await slotFile.arrayBuffer();
+            const stored = await saveProductImage({
+              filename: slotFile.name,
+              buffer: Buffer.from(bytes),
+              mimeType: slotFile.type,
+              sku: slotSku,
+              autoRemoveBackground,
+            });
+            return stored.publicUrl;
+          } catch (slotErr) {
+            console.warn(`[Product Admin] Slot ${slotSku} upload notice:`, slotErr);
+            return null;
+          }
+        }
+        return slotUrl && slotUrl.trim() ? slotUrl.trim() : null;
+      };
+
+      const frontPromise: Promise<string | null> =
+        file && file.size > 0
+          ? (async () => {
+              const bytes = await file.arrayBuffer();
+              const stored = await saveProductImage({
+                filename: file.name,
+                buffer: Buffer.from(bytes),
+                mimeType: file.type,
+                sku: cleanSku,
+                autoRemoveBackground,
+              });
+              imageProcessing = {
+                badgeText: stored.badgeText,
+                isTransparent: stored.isTransparent,
+                sizeKb: stored.sizeKb,
+                isCloudinary: stored.isCloudinary,
+              };
+              return stored.publicUrl;
+            })()
+          : Promise.resolve(
+              imageUrlInput && imageUrlInput.trim()
+                ? imageUrlInput.trim()
+                : hasGalleryFields && Array.isArray(existing.images) && existing.images[0]
+                  ? existing.images[0]
+                  : null
+            );
+
       let frontUrl: string | null = null;
-      if (file && file.size > 0) {
-        if (file.size > 5 * 1024 * 1024) {
-          return NextResponse.json(
-            {
-              error: `Image file "${file.name}" (${(file.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 5MB limit. Please upload an image under 5MB.`,
-            },
-            { status: 400 }
-          );
-        }
-        try {
-          const bytes = await file.arrayBuffer();
-          const buffer = Buffer.from(bytes);
-          const stored = await saveProductImage({
-            filename: file.name,
-            buffer,
-            mimeType: file.type,
-            sku: cleanSku,
-            autoRemoveBackground,
-          });
-          frontUrl = stored.publicUrl;
-          imageProcessing = {
-            badgeText: stored.badgeText,
-            isTransparent: stored.isTransparent,
-            sizeKb: stored.sizeKb,
-            isCloudinary: stored.isCloudinary,
-          };
-        } catch (uploadErr) {
-          console.error('[Product Admin] Image replacement persistence error:', uploadErr);
-          return NextResponse.json(
-            {
-              error: `Failed to save the replacement image "${file.name}". Please retry uploading the image.`,
-            },
-            { status: 500, headers: NO_CACHE_HEADERS }
-          );
-        }
-      } else if (imageUrlInput && imageUrlInput.trim()) {
-        frontUrl = imageUrlInput.trim();
-      } else if (hasGalleryFields && Array.isArray(existing.images) && existing.images[0]) {
-        frontUrl = existing.images[0];
+      let backUrl: string | null = null;
+      let view3Url: string | null = null;
+      let view4Url: string | null = null;
+      let extraUploadedUrls: Array<string | null> = [];
+      try {
+        [frontUrl, backUrl, view3Url, view4Url, ...extraUploadedUrls] = await Promise.all([
+          frontPromise,
+          hasGalleryFields ? resolveOptionalSlot(backImageFile, backImageUrlInput, `${cleanSku}_BACK`) : Promise.resolve(null),
+          hasGalleryFields ? resolveOptionalSlot(view3ImageFile, view3ImageUrlInput, `${cleanSku}_VIEW3`) : Promise.resolve(null),
+          hasGalleryFields ? resolveOptionalSlot(view4ImageFile, view4ImageUrlInput, `${cleanSku}_VIEW4`) : Promise.resolve(null),
+          ...extraImageFiles.slice(0, 2).map((ef, idx) =>
+            resolveOptionalSlot(ef, null, `${cleanSku}_EXTRA${idx + 1}`)
+          ),
+        ]);
+      } catch (uploadErr) {
+        console.error('[Product Admin] Image replacement persistence error:', uploadErr);
+        return NextResponse.json(
+          {
+            error: `Failed to save the replacement image "${file?.name || 'upload'}". Please retry uploading the image.`,
+          },
+          { status: 500, headers: NO_CACHE_HEADERS }
+        );
       }
 
       if (frontUrl || hasGalleryFields) {
         const nextGallery: string[] = [];
-        if (frontUrl) nextGallery.push(frontUrl);
-
-        // Slot 2: Back View
-        if (backImageFile && backImageFile.size > 0 && backImageFile.size <= 5 * 1024 * 1024) {
-          try {
-            const bytes = await backImageFile.arrayBuffer();
-            const storedBack = await saveProductImage({
-              filename: backImageFile.name,
-              buffer: Buffer.from(bytes),
-              mimeType: backImageFile.type,
-              sku: `${cleanSku}_BACK`,
-              autoRemoveBackground,
-            });
-            if (storedBack.publicUrl && !nextGallery.includes(storedBack.publicUrl)) {
-              nextGallery.push(storedBack.publicUrl);
-            }
-          } catch (backErr) {
-            console.warn('[Product Admin] Back image upload notice:', backErr);
-          }
-        } else if (backImageUrlInput && backImageUrlInput.trim()) {
-          const cleanBack = backImageUrlInput.trim();
-          if (!nextGallery.includes(cleanBack)) nextGallery.push(cleanBack);
+        for (const u of [frontUrl, backUrl, view3Url, view4Url, ...extraUploadedUrls]) {
+          if (u && !nextGallery.includes(u)) nextGallery.push(u);
         }
-
-        // Slot 3+: Additional Views (URLs + optional files)
         if (extraImageUrlsRaw && extraImageUrlsRaw.trim()) {
           try {
             const parsedExtras = JSON.parse(extraImageUrlsRaw);
@@ -224,25 +250,6 @@ export async function PUT(
               const u = line.trim();
               if (u && !nextGallery.includes(u)) nextGallery.push(u);
             }
-          }
-        }
-        for (let i = 0; i < Math.min(extraImageFiles.length, 6); i++) {
-          const ef = extraImageFiles[i];
-          if (ef.size > 5 * 1024 * 1024) continue;
-          try {
-            const bytes = await ef.arrayBuffer();
-            const storedExtra = await saveProductImage({
-              filename: ef.name,
-              buffer: Buffer.from(bytes),
-              mimeType: ef.type,
-              sku: `${cleanSku}_VIEW${i + 3}`,
-              autoRemoveBackground,
-            });
-            if (storedExtra.publicUrl && !nextGallery.includes(storedExtra.publicUrl)) {
-              nextGallery.push(storedExtra.publicUrl);
-            }
-          } catch (extraErr) {
-            console.warn('[Product Admin] Extra image upload notice:', extraErr);
           }
         }
 
