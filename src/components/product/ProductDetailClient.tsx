@@ -27,12 +27,19 @@ function getGalleryViewLabel(index: number): string {
 
 function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | 'video'; src: string } | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
-  const trimmed = rawUrl.trim();
-  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+  let trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (!/^https?:\/\//i.test(trimmed)) {
+    if (/^(?:www\.|youtube\.com|youtu\.be|vimeo\.com|player\.vimeo\.com|res\.cloudinary\.com)/i.test(trimmed)) {
+      trimmed = `https://${trimmed}`;
+    } else {
+      return null;
+    }
+  }
 
-  // YouTube (watch, youtu.be, shorts, embed)
+  // YouTube (watch, youtu.be, shorts, live, embed)
   const ytMatch = trimmed.match(
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
+    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i
   );
   if (ytMatch && ytMatch[1]) {
     return {

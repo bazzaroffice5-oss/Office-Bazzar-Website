@@ -970,18 +970,18 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
       : p;
   };
 
-  // 2. Instant O(1) in-memory index from authoritative Zoho CRM catalog
-  const cached = getCachedProductBySlug(cleanSlug);
-  if (cached && isPublicActive(cached)) {
-    if (cached.sku && (await isProductDeletedDurable(cached.sku))) return null;
-    return normalizeDesc(cached);
-  }
-
-  // 3. Fallback: Active in-memory pool (includes synced Cloudinary & custom products)
-  const warmMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p));
+  // 2. Authoritative in-memory pool FIRST (includes synced custom_products.json, Cloud KV, & Cloudinary Front/Back/Video/Specs overrides)
+  const warmMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p) && !isLocallyDeleted(p));
   if (warmMatch) {
     if (warmMatch.sku && (await isProductDeletedDurable(warmMatch.sku))) return null;
     return normalizeDesc(warmMatch);
+  }
+
+  // 3. Fallback: O(1) in-memory index from Zoho CRM catalog
+  const cached = getCachedProductBySlug(cleanSlug);
+  if (cached && isPublicActive(cached) && !isLocallyDeleted(cached)) {
+    if (cached.sku && (await isProductDeletedDurable(cached.sku))) return null;
+    return normalizeDesc(cached);
   }
 
   // 4. Fallback: Durable custom product lookup (~15ms directly from KV)

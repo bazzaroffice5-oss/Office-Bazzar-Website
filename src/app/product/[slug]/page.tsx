@@ -12,7 +12,7 @@ import {
   formatProductSeoDescription,
 } from '@/lib/seo/config';
 
-export const revalidate = 3600; // Hybrid ISR: 1 hour stale fallback with instant on-demand revalidation
+export const revalidate = 60; // Fast 60s ISR + instant on-demand revalidatePath on Admin Publish
 export const dynamicParams = true; // Always allow newly published / custom product slugs on-demand
 
 const DUPLICATE_PRODUCT_REDIRECTS: Record<string, string> = {

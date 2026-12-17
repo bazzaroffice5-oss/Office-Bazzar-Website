@@ -1011,6 +1011,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
             images: finalImages,
             image: finalImages[0] || '',
             imageUrl: finalImages[0] || '',
+            videoUrl: (sanitizedNote as any).videoUrl || undefined,
             isActive: noteActive,
             publishStatus: sanitizedNote.publishStatus || (noteActive ? 'published' : 'draft'),
             zohoProductId: item.noteId,
