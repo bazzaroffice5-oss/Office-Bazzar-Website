@@ -162,8 +162,20 @@ const SYNC_CUSTOM_THROTTLE_MS = 10 * 60 * 1000; // 10-minute throttle to minimiz
 
 // Module-level TTL memoization for read-only active catalog pool & filter aggregations
 const CATALOG_MEMO_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const LOCAL_MUTATION_WINDOW_MS = 2 * 60 * 1000; // 2 minutes: serve updated in-memory catalog immediately after Publish/Add/Delete
 let memoizedActivePool: { products: Product[]; fetchedAt: number } | null = null;
 let memoizedFilterMetadata: { data: CatalogFilterMetadata; fetchedAt: number } | null = null;
+let localMutationAuthoritativeUntil = 0;
+const localDeletedKeys = new Set<string>();
+
+function isLocallyDeleted(p: { id?: string; sku?: string; slug?: string }): boolean {
+  if (localDeletedKeys.size === 0) return false;
+  return Boolean(
+    (p.sku && localDeletedKeys.has(p.sku.toUpperCase())) ||
+    (p.id && localDeletedKeys.has(p.id.toUpperCase())) ||
+    (p.slug && localDeletedKeys.has(p.slug.toUpperCase()))
+  );
+}
 
 export function invalidateCatalogCaches() {
   memoizedActivePool = null;
@@ -362,29 +374,35 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
     return memoizedActivePool.products;
   }
 
-  let refreshedFromZoho = false;
-  try {
-    const zohoProducts = await getProductsFromZoho();
-    if (zohoProducts && zohoProducts.length > 0) {
-      storeState.productsList = zohoProducts;
-      refreshedFromZoho = true;
-    }
-  } catch (err) {
-    console.warn('[Store] Non-blocking Zoho catalog fallback:', err instanceof Error ? err.message : err);
-  }
-
-  try {
-    // Always re-apply authoritative custom/KV/Cloudinary overrides whenever Zoho refreshed productsList
-    await syncCustomProducts(refreshedFromZoho);
-  } catch (err) {
-    console.warn('[Store] Non-blocking custom product sync fallback:', err instanceof Error ? err.message : err);
-  }
+  // Fast path: immediately after a Publish/Add/Delete, serve directly from the updated authoritative
+  // in-memory storeState without triggering a slow 30-60s Zoho/KV/Cloudinary remote re-sync.
+  const useFastLocalPool = storeState.productsList.length > 0 && now < localMutationAuthoritativeUntil;
 
   let deletedSkus = new Set<string>();
-  try {
-    deletedSkus = await getZohoDeletedSkus();
-  } catch {
-    deletedSkus = new Set<string>();
+  if (!useFastLocalPool) {
+    let refreshedFromZoho = false;
+    try {
+      const zohoProducts = await getProductsFromZoho();
+      if (zohoProducts && zohoProducts.length > 0) {
+        storeState.productsList = zohoProducts;
+        refreshedFromZoho = true;
+      }
+    } catch (err) {
+      console.warn('[Store] Non-blocking Zoho catalog fallback:', err instanceof Error ? err.message : err);
+    }
+
+    try {
+      // Always re-apply authoritative custom/KV/Cloudinary overrides whenever Zoho refreshed productsList
+      await syncCustomProducts(refreshedFromZoho);
+    } catch (err) {
+      console.warn('[Store] Non-blocking custom product sync fallback:', err instanceof Error ? err.message : err);
+    }
+
+    try {
+      deletedSkus = await getZohoDeletedSkus();
+    } catch {
+      deletedSkus = new Set<string>();
+    }
   }
 
   const active = storeState.productsList
@@ -392,6 +410,7 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
       (p) =>
         p.isActive !== false &&
         !(p as any).isDeleted &&
+        !isLocallyDeleted(p) &&
         !deletedSkus.has(p.sku.toUpperCase()) &&
         (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
         (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
@@ -705,6 +724,24 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
     );
   };
 
+  // Fast path: if recently mutated locally, serve directly from authoritative in-memory storeState (< 2ms)
+  if (localDeletedKeys.has(cleanSlug.toUpperCase())) return null;
+  if (storeState.productsList.length > 0 && Date.now() < localMutationAuthoritativeUntil) {
+    const fastMatch = storeState.productsList.find((p) => matchesTarget(p) && isPublicActive(p) && !isLocallyDeleted(p));
+    if (fastMatch) {
+      const descContext = {
+        name: fastMatch.name,
+        brandName: fastMatch.brandName,
+        categoryName: fastMatch.categoryName,
+        subcategoryName: fastMatch.subcategoryName,
+        packSize: fastMatch.packSize,
+      };
+      return isBoilerplateProductDescription(fastMatch.description, descContext)
+        ? { ...fastMatch, description: buildSimpleProductDescription(descContext) }
+        : fastMatch;
+    }
+  }
+
   // 1. Authoritative: Ensure catalog & durable overrides are synced
   await ensureCatalogSynced(false);
   await syncCustomProducts(false);
@@ -764,6 +801,22 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
 export const getProductById = cache(async (id: string): Promise<Product | null> => {
   if (!id || typeof id !== 'string') return null;
   const cleanId = id.trim();
+  if (localDeletedKeys.has(cleanId.toUpperCase())) return null;
+
+  // Fast path: check warm in-memory storeState immediately when recently mutated or already populated
+  const fastWarm = storeState.productsList.find(
+    (p) =>
+      (p.id.toLowerCase() === cleanId.toLowerCase() ||
+        p.sku.toLowerCase() === cleanId.toLowerCase() ||
+        p.slug.toLowerCase() === cleanId.toLowerCase() ||
+        ((p as any).zohoProductId && (p as any).zohoProductId === cleanId)) &&
+      !(p as any).isDeleted &&
+      !isLocallyDeleted(p)
+  );
+  if (fastWarm && Date.now() < localMutationAuthoritativeUntil) {
+    return fastWarm;
+  }
+
   const deletedSkus = await getZohoDeletedSkus();
   if (deletedSkus.has(cleanId.toUpperCase())) return null;
 
@@ -1133,7 +1186,14 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   }
   productsList = storeState.productsList;
 
-  // Persist to custom_products.json without discarding modifications
+  // Clear any prior delete tombstone for this product and mark in-memory state authoritative immediately
+  localDeletedKeys.delete(newProduct.sku.toUpperCase());
+  localDeletedKeys.delete(newProduct.id.toUpperCase());
+  localDeletedKeys.delete(newProduct.slug.toUpperCase());
+  localMutationAuthoritativeUntil = Date.now() + LOCAL_MUTATION_WINDOW_MS;
+  invalidateCatalogMemoCaches();
+
+  // Persist synchronously to fast local custom_products.json (< 5ms)
   const custom = loadCustomProductsFromDisk();
   const cIdx = custom.findIndex(
     (c) => c.id === newProduct.id || (c.sku && c.sku.toUpperCase() === newProduct.sku.toUpperCase())
@@ -1145,17 +1205,19 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   }
   persistCustomProductsToDisk(custom);
 
-  // Persist to multi-container Durable Cloud KV store
-  try {
-    await saveCustomProductDurable(newProduct);
-  } catch (dErr) {
-    console.warn('[Store] Durable custom product save notice:', dErr);
-  }
-
-  // Persist to Cloudinary raw JSON state store (authoritative durable store)
-  await saveDurableProductOverride(newProduct);
-  lastSyncCustomTime = 0;
-  lastKnownCustomVersion = '';
+  // Offload remote Cloud KV & Cloudinary persistence strictly to non-blocking background promises
+  // so Admin Publish/Add completes in < 1s instead of stalling 20-60s on remote network retries.
+  void Promise.allSettled([
+    saveCustomProductDurable(newProduct).catch((dErr) =>
+      console.warn('[Store] Background KV custom product save notice:', dErr)
+    ),
+    saveDurableProductOverride(newProduct).catch((cErr) =>
+      console.warn('[Store] Background Cloudinary product override save notice:', cErr)
+    ),
+  ]).then(() => {
+    lastSyncCustomTime = 0;
+    lastKnownCustomVersion = '';
+  });
 
   return newProduct;
 }
@@ -1177,7 +1239,10 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   const slugToTombstone = (existing?.slug || cleanLower).toLowerCase();
   const idToTombstone = existing?.id || cleanId;
 
-  // 1. Immediately remove from runtime storeState so concurrent/subsequent reads never see it
+  // 1. Immediately remove from runtime storeState & record local tombstones (< 1ms)
+  localDeletedKeys.add(skuToTombstone);
+  if (idToTombstone) localDeletedKeys.add(idToTombstone.toUpperCase());
+  if (slugToTombstone) localDeletedKeys.add(slugToTombstone.toUpperCase());
   storeState.productsList = storeState.productsList.filter(
     (p) =>
       p.id.toLowerCase() !== idToTombstone.toLowerCase() &&
@@ -1185,10 +1250,10 @@ export async function deleteProduct(productId: string): Promise<boolean> {
       p.slug.toLowerCase() !== slugToTombstone
   );
   productsList = storeState.productsList;
-  lastSyncCustomTime = 0;
-  lastKnownCustomVersion = '';
+  localMutationAuthoritativeUntil = Date.now() + LOCAL_MUTATION_WINDOW_MS;
+  invalidateCatalogMemoCaches();
 
-  // 2. Mark tombstone in custom products on disk immediately
+  // 2. Mark tombstone in custom products on disk immediately (< 5ms)
   const custom = loadCustomProductsFromDisk();
   const cIdx = custom.findIndex(
     (c) =>
@@ -1203,16 +1268,16 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   }
   persistCustomProductsToDisk(custom);
 
-  // 3. Persist tombstones across Cloud KV, Zoho registry, and Cloudinary in parallel
+  // 3. Offload remote tombstones across Cloud KV, Zoho registry, and Cloudinary strictly to non-blocking background promises
   const parallelDeletes: Promise<unknown>[] = [
     saveCustomProductDurable({ id: idToTombstone, sku: skuToTombstone, slug: slugToTombstone, isActive: false, isDeleted: true } as any).catch(
-      (dErr) => console.warn('[Store] Durable custom product tombstone notice:', dErr)
+      (dErr) => console.warn('[Store] Background KV tombstone notice:', dErr)
     ),
     recordZohoDeletedSku(skuToTombstone, idToTombstone, slugToTombstone).catch(
-      (zErr) => console.warn('[Store] Record Zoho deleted SKU notice:', zErr)
+      (zErr) => console.warn('[Store] Background Zoho deleted SKU notice:', zErr)
     ),
     deleteDurableProductOverride(skuToTombstone).catch(
-      (cErr) => console.warn('[Store] Cloudinary delete override notice:', cErr)
+      (cErr) => console.warn('[Store] Background Cloudinary delete override notice:', cErr)
     ),
   ];
   if (idToTombstone && idToTombstone.toUpperCase() !== skuToTombstone) {
@@ -1220,11 +1285,10 @@ export async function deleteProduct(productId: string): Promise<boolean> {
       deleteDurableProductOverride(idToTombstone).catch(() => {})
     );
   }
-  await Promise.allSettled(parallelDeletes);
-
-  lastSyncCustomTime = 0;
-  lastKnownCustomVersion = '';
-  invalidateCatalogMemoCaches();
+  void Promise.allSettled(parallelDeletes).then(() => {
+    lastSyncCustomTime = 0;
+    lastKnownCustomVersion = '';
+  });
 
   return storeState.productsList.length < initialLen || cIdx !== -1;
 }

@@ -287,9 +287,8 @@ export async function POST(request: NextRequest) {
       (saved as any).zohoProductId = zohoId;
     }
 
-    // 3. Immediately update the live in-memory cache and invalidate module-level catalog memo caches
+    // 3. Immediately update live in-memory cache and invalidate memo caches (keep warm Zoho cache intact so next read is instant)
     updateProductInLiveCache(saved);
-    invalidateZohoProductCache();
     invalidateCatalogCaches();
 
     // 4. Targeted Live Next.js Cache Invalidation

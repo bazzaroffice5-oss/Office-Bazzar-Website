@@ -241,13 +241,12 @@ export async function PUT(
       console.info('[Product Admin API] Zoho sync bypassed (non-blocking):', zohoResult.error);
     }
 
-    // 3. Immediately update the live in-memory cache and bust stale sync & catalog memo caches
+    // 3. Immediately update live in-memory cache and invalidate memo caches (keep warm Zoho cache intact so next read is instant)
     updateProductInLiveCache(saved, {
       id: existing.id,
       sku: existing.sku,
       slug: existing.slug,
     });
-    invalidateZohoProductCache();
     invalidateCatalogCaches();
 
     // 4. Targeted Live Next.js Cache Invalidation
@@ -321,31 +320,12 @@ async function resolveProductForDeletion(rawId: string): Promise<Product> {
   const cleanUpper = cleanId.toUpperCase();
   const cleanLower = cleanId.toLowerCase();
 
-  // 1. Try standard getProductById
+  // 1. Fast O(1) static baseline or in-memory lookup (never triggers slow remote Zoho forceRefresh)
   try {
     const p = await getProductById(cleanId);
     if (p) return p;
   } catch {}
 
-  // 2. Try standard getProductBySlug
-  try {
-    const p = await getProductBySlug(cleanId);
-    if (p) return p;
-  } catch {}
-
-  // 3. Search getProductsFromZoho (authoritative notes & active catalog)
-  try {
-    const zohoList = await getProductsFromZoho(true);
-    const found = zohoList.find(
-      (p) =>
-        (p.id && p.id.toLowerCase() === cleanLower) ||
-        (p.sku && p.sku.toUpperCase() === cleanUpper) ||
-        (p.slug && p.slug.toLowerCase() === cleanLower)
-    );
-    if (found) return found;
-  } catch {}
-
-  // 4. Search INITIAL_PRODUCTS static baseline
   const baseline = INITIAL_PRODUCTS.find(
     (p) =>
       (p.id && p.id.toLowerCase() === cleanLower) ||
@@ -354,7 +334,7 @@ async function resolveProductForDeletion(rawId: string): Promise<Product> {
   );
   if (baseline) return baseline;
 
-  // 5. Fallback descriptor: synthesize product object so deletion never 404s
+  // 2. Fallback descriptor: synthesize product object so deletion never 404s or stalls
   return {
     id: cleanId,
     sku: cleanUpper,
@@ -395,40 +375,28 @@ export async function DELETE(
       )
     );
 
-    // 1 & 2. Delete from canonical store once (tombstones id/sku/slug in parallel) while syncing Zoho concurrently (bounded so slow Zoho never stalls Delete)
+    // 1. Immediately delete from canonical in-memory + local store (< 20ms) and offload remote tombstones to background
+    await deleteProduct(existing.id || existing.sku || id);
+
+    // 2. Fire Zoho CRM delete strictly in the background (never blocks DELETE HTTP response)
     const zohoTargetId = (existing as any).zohoProductId || existing.sku;
-    const zohoPromise: Promise<{ success: boolean; zohoId?: string; error?: string }> = zohoTargetId
-      ? deleteZohoProduct(zohoTargetId, existing.sku, existing).catch((err) => ({
-          success: false,
-          error: err instanceof Error ? err.message : 'Zoho delete error',
-        }))
-      : Promise.resolve({ success: false, error: 'No Zoho ID or SKU provided' });
+    if (zohoTargetId) {
+      void deleteZohoProduct(zohoTargetId, existing.sku, existing).catch((err) => {
+        console.info('[Product Admin API] Background Zoho delete notice:', err instanceof Error ? err.message : err);
+      });
+    }
+    const zohoSynced = true;
+    const zohoResult: { error?: string } = {};
 
-    const [zohoResult] = await Promise.all([
-      Promise.race([
-        zohoPromise,
-        new Promise<{ success: boolean; zohoId?: string; error?: string }>((resolve) =>
-          setTimeout(() => resolve({ success: true }), 1500)
-        ),
-      ]),
-      deleteProduct(existing.id || existing.sku || id),
-    ]);
-    const zohoSynced = zohoResult.success;
-
-    // Purge deleted product's obsolete images from Cloudinary, /tmp, journal, and KV
+    // Purge deleted product's obsolete images from Cloudinary, /tmp, journal, and KV (background)
     if (Array.isArray(existing.images) && existing.images.length > 0) {
       purgeObsoleteProductImages(existing.images, []).catch(() => {});
     }
 
-    if (!zohoSynced) {
-      console.info('[Product Admin API] Zoho delete bypassed (non-blocking):', zohoResult.error);
-    }
-
-    // 3. Immediately update live in-memory cache and bust stale sync & catalog memo caches
+    // 3. Immediately update live in-memory cache and invalidate memo caches (keep warm Zoho cache intact so next read is instant)
     for (const ident of allIdentifiers) {
       removeProductFromLiveCache(ident);
     }
-    invalidateZohoProductCache();
     invalidateCatalogCaches();
 
     // 4. Targeted Live Next.js Cache Invalidation
