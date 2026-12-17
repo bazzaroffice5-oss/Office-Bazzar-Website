@@ -110,6 +110,11 @@ export default async function ProductPage({
     notFound();
   }
 
+  // If resolved via legacy slug, PID, SKU, ID, or renamed alias, permanently redirect to the canonical /product/<slug> URL
+  if (product.slug && product.slug.toLowerCase() !== decodeURIComponent(slug).toLowerCase().trim()) {
+    permanentRedirect(`/product/${product.slug}`);
+  }
+
   const [rawRelatedProducts, brands] = await Promise.all([
     getRelatedProducts(product.id, 8).catch(() => []),
     getBrands().catch(() => []),

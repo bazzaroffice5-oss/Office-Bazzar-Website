@@ -169,6 +169,71 @@ let localMutationAuthoritativeUntil = 0;
 const localDeletedKeys = new Set<string>();
 const localPublishOverrides = new Map<string, 'published' | 'draft' | 'unpublished'>();
 
+// Legacy & dynamic slug/PID alias registry so renamed or Google-indexed legacy URLs never 404
+const LEGACY_PRODUCT_ALIASES: Record<string, string> = {
+  'pid-2005016299': 'kent-ks-12-lamination-machine',
+  '2005016299': 'kent-ks-12-lamination-machine',
+  'kent-kl320-lamination-machine': 'kent-ks-12-lamination-machine',
+  'kent-kl320-lamination': 'kent-ks-12-lamination-machine',
+  'kent-kl-320-lamination-machine': 'kent-ks-12-lamination-machine',
+  'kent-ks12-lamination-machine': 'kent-ks-12-lamination-machine',
+};
+const dynamicSlugAliasMap = new Map<string, string>();
+
+const SLUG_STOP_WORDS = new Set([
+  'buy', 'online', 'wholesale', 'bulk', 'price', 'india', 'chennai', 'best',
+  'corporate', 'b2b', 'for', 'with', 'and', 'the', 'of', 'in', 'pid', 'product', 'products',
+]);
+
+function extractSlugTokens(raw: string): string[] {
+  return raw
+    .toLowerCase()
+    .replace(/pid-\d+/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((t) => t.length >= 2 && !SLUG_STOP_WORDS.has(t) && !/^\d{6,}$/.test(t));
+}
+
+function findBestFuzzyProductMatch(rawSlug: string, pool: Product[], isEligible: (p: Product) => boolean): Product | null {
+  const queryTokens = extractSlugTokens(rawSlug);
+  if (queryTokens.length < 2) return null;
+
+  let bestProduct: Product | null = null;
+  let bestScore = 0;
+
+  for (const p of pool) {
+    if (!isEligible(p)) continue;
+    const candidateTokens = new Set(extractSlugTokens(`${p.slug || ''} ${p.name || ''} ${p.brandName || ''} ${p.sku || ''}`));
+    if (candidateTokens.size === 0) continue;
+
+    let overlap = 0;
+    for (const qt of queryTokens) {
+      if (candidateTokens.has(qt)) {
+        overlap++;
+      } else if (qt.length >= 4) {
+        for (const ct of candidateTokens) {
+          if (ct.length >= 4 && (ct.startsWith(qt.slice(0, 5)) || qt.startsWith(ct.slice(0, 5)))) {
+            overlap += 0.75;
+            break;
+          }
+        }
+      }
+    }
+
+    const queryCoverage = overlap / queryTokens.length;
+    if (overlap >= 2 && queryCoverage >= 0.55) {
+      const score = overlap * 10 + queryCoverage * 5;
+      if (score > bestScore) {
+        bestScore = score;
+        bestProduct = p;
+      }
+    }
+  }
+
+  return bestProduct;
+}
+
 function isLocallyDeleted(p: { id?: string; sku?: string; slug?: string }): boolean {
   if (localDeletedKeys.size === 0) return false;
   return Boolean(
@@ -790,7 +855,15 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
   try {
     decoded = decodeURIComponent(slug);
   } catch {}
-  const cleanSlug = decoded.toLowerCase().trim();
+  const rawLower = decoded.toLowerCase().trim();
+  const strippedPid = rawLower.replace(/(?:\/|-)?pid-[a-z0-9_-]+$/i, '').trim() || rawLower;
+  const aliasedSlug =
+    dynamicSlugAliasMap.get(rawLower) ||
+    dynamicSlugAliasMap.get(strippedPid) ||
+    LEGACY_PRODUCT_ALIASES[rawLower] ||
+    LEGACY_PRODUCT_ALIASES[strippedPid] ||
+    strippedPid;
+  const cleanSlug = aliasedSlug.toLowerCase().trim();
   const normalizedTarget = normalizeProductSlug(cleanSlug);
   const deletedSkus = await getZohoDeletedSkus().catch(() => new Set<string>());
   if (deletedSkus.has(cleanSlug.toUpperCase())) return null;
@@ -889,6 +962,18 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
     }
   } catch {
     // ignore
+  }
+
+  // 6. Smart high-confidence fuzzy/model match for legacy Google-indexed slugs (e.g. kent-kl320-lamination -> kent-ks-12-lamination-machine)
+  const fuzzyMatch = findBestFuzzyProductMatch(
+    cleanSlug,
+    storeState.productsList,
+    (p) => isPublicActive(p) && !isLocallyDeleted(p)
+  );
+  if (fuzzyMatch) {
+    if (fuzzyMatch.sku && (await isProductDeletedDurable(fuzzyMatch.sku))) return null;
+    dynamicSlugAliasMap.set(rawLower, fuzzyMatch.slug.toLowerCase());
+    return normalizeDesc(fuzzyMatch);
   }
 
   return null;
@@ -1345,6 +1430,17 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     storeState.productsList.unshift(newProduct);
   }
   productsList = storeState.productsList;
+
+  // Preserve old slug -> new slug alias whenever an existing product's slug or name changes so indexed URLs never 404
+  if (existingInStore?.slug && existingInStore.slug.toLowerCase() !== newProduct.slug.toLowerCase()) {
+    dynamicSlugAliasMap.set(existingInStore.slug.toLowerCase(), newProduct.slug.toLowerCase());
+  }
+  if (existingInStore?.name) {
+    const oldNameSlug = normalizeProductSlug(existingInStore.name);
+    if (oldNameSlug && oldNameSlug !== newProduct.slug.toLowerCase()) {
+      dynamicSlugAliasMap.set(oldNameSlug, newProduct.slug.toLowerCase());
+    }
+  }
 
   // Clear any prior delete tombstone, record authoritative in-memory publish state, and mark state authoritative immediately
   localDeletedKeys.delete(newProduct.sku.toUpperCase());

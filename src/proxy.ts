@@ -22,6 +22,32 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const method = request.method.toUpperCase();
 
+  // 1b. Legacy Google-Indexed Product URLs (e.g. /kent-kl320-lamination-machine/pid-2005016299 or /foo-pid-12345)
+  // Permanently redirect (HTTP 301) to /product/<slug> so old indexed URLs never 404.
+  if (method === 'GET' || method === 'HEAD') {
+    const legacyPidSlashMatch = pathname.match(/^\/([^/]+)\/pid-([a-zA-Z0-9_-]+)\/?$/i);
+    const legacyPidInlineMatch = !legacyPidSlashMatch
+      ? pathname.match(/^\/([^/]+)-pid-([a-zA-Z0-9_-]+)\/?$/i)
+      : null;
+    const legacyPidOnlyMatch = !legacyPidSlashMatch && !legacyPidInlineMatch
+      ? pathname.match(/^\/pid-([a-zA-Z0-9_-]+)\/?$/i)
+      : null;
+
+    if (legacyPidSlashMatch || legacyPidInlineMatch || legacyPidOnlyMatch) {
+      const KNOWN_PID_SLUGS: Record<string, string> = {
+        '2005016299': 'kent-ks-12-lamination-machine',
+      };
+      const rawSlug = (legacyPidSlashMatch?.[1] || legacyPidInlineMatch?.[1] || '').toLowerCase().trim();
+      const rawPid = (legacyPidSlashMatch?.[2] || legacyPidInlineMatch?.[2] || legacyPidOnlyMatch?.[1] || '').toLowerCase().trim();
+      const targetSlug = KNOWN_PID_SLUGS[rawPid] || rawSlug || `pid-${rawPid}`;
+
+      const redirectUrl = request.nextUrl.clone();
+      redirectUrl.pathname = `/product/${encodeURIComponent(targetSlug)}`;
+      redirectUrl.search = '';
+      return NextResponse.redirect(redirectUrl, 301);
+    }
+  }
+
   // 2. Cross-Instance Distributed Rate Limiting for Sensitive Endpoints
   if (pathname === '/api/auth/send-otp') {
     const rate = await checkDistributedRateLimit(`otp-send:${ip}`, 3, 300);
