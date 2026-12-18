@@ -8,7 +8,7 @@ import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { getBrandLogoUrl } from '@/lib/utils/brandLogos';
-import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs } from '@/lib/utils/image';
+import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, cleanProductName, getStandardizedProductSpecs, getAboutThisItemBullets } from '@/lib/utils/image';
 import ProductCard from './ProductCard';
 
 interface ProductDetailClientProps {
@@ -292,28 +292,44 @@ export default function ProductDetailClient({
             })()}
           </h1>
 
-          {/* Product Overview — Clean 2-Line Product-Specific Description */}
+          {/* About this item — Amazon-Style Scannable Bullet List */}
           {(() => {
-            const descContext = {
+            const aboutBullets = getAboutThisItemBullets({
               name: cleanProductName(product.name) || product.name,
               brandName: product.brandName,
+              categoryId: product.categoryId,
               categoryName: product.categoryName,
               subcategoryName: product.subcategoryName,
               packSize: product.packSize,
-            };
-            const overviewText = !isBoilerplateProductDescription(product.description, descContext)
-              ? (product.description || '').trim()
-              : buildSimpleProductDescription(descContext);
+              description: product.description,
+              highlights: product.highlights,
+              specifications: product.specifications,
+            });
 
-            if (!overviewText) return null;
+            if (aboutBullets.length === 0) return null;
 
             return (
-              <div className="pt-1 text-sm text-[#526174] leading-relaxed space-y-1.5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-[#111827]">
-                  Product Overview
+              <section className="pt-1 space-y-2">
+                <h2 className="text-sm font-bold text-[#111827] tracking-tight">
+                  About this item
                 </h2>
-                <p className="whitespace-pre-line">{overviewText}</p>
-              </div>
+                <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#374151] leading-relaxed marker:text-[#163A5F]">
+                  {aboutBullets.map((bullet, idx) => (
+                    <li key={`${bullet.highlight || 'item'}-${idx}`}>
+                      {bullet.highlight ? (
+                        <>
+                          <span className="font-semibold text-[#111827]">
+                            {bullet.highlight} :-{' '}
+                          </span>
+                          <span>{bullet.text}</span>
+                        </>
+                      ) : (
+                        <span>{bullet.text}</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             );
           })()}
 

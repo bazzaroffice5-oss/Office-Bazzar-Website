@@ -1089,3 +1089,159 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     'Pack Size / UOM': pack,
   };
 }
+
+export interface AboutThisItemBullet {
+  highlight: string;
+  text: string;
+}
+
+export interface AboutThisItemInput extends StandardizedSpecInput {
+  description?: string | null;
+  highlights?: string[] | null;
+  subcategoryName?: string;
+}
+
+function sanitizeBulletText(raw: string): string {
+  return raw
+    .replace(/\s*[\(\[]\s*(?:sku\s*[:#-]?\s*)?ob-[a-z0-9_-]+\s*[\)\]]/gi, '')
+    .replace(/\bOB-[A-Z0-9-]+\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function isClutterBulletLine(line: string): boolean {
+  return /\b(unit\s+in\s+business|hsn\s*code|gst\s*%?)\b/i.test(line);
+}
+
+function parseExplicitBulletLine(rawLine: string): AboutThisItemBullet | null {
+  const stripped = sanitizeBulletText(rawLine.replace(/^[\s•\-\*▪▸]+/, '').trim());
+  if (!stripped || stripped.length < 8 || isClutterBulletLine(stripped)) return null;
+
+  const sepMatch = stripped.match(/^([A-Za-z0-9 &/+()-]{2,42}?)\s*(?::[-–—]|[-–—]:|:)\s+(.+)$/);
+  if (sepMatch) {
+    const highlight = sepMatch[1].trim().toUpperCase();
+    const text = sepMatch[2].trim();
+    if (highlight && text && !isClutterBulletLine(highlight)) {
+      return { highlight, text };
+    }
+  }
+  return { highlight: '', text: stripped };
+}
+
+/**
+ * Produces 4–5 scannable Amazon-style "About this item" bullets formatted as
+ * `HIGHLIGHT :- concise explanation`.
+ *
+ * - Preserves explicit Admin-saved bullets (`product.highlights` or bulleted lines
+ *   in `product.description`) while filtering out internal OB-... / GST / HSN /
+ *   "Unit in Business" clutter.
+ * - Automatically generates accurate, product-specific B2B bullets from the
+ *   product's cleaned title, standardized 5 specifications, and category when
+ *   explicit bullets are not provided.
+ */
+export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisItemBullet[] {
+  // 1. Preserve explicit `highlights` array if provided
+  if (Array.isArray(input.highlights) && input.highlights.length > 0) {
+    const parsed = input.highlights
+      .map((line) => (typeof line === 'string' ? parseExplicitBulletLine(line) : null))
+      .filter((b): b is AboutThisItemBullet => Boolean(b));
+    if (parsed.length > 0) return parsed.slice(0, 6);
+  }
+
+  // 2. Preserve explicit Admin-saved bulleted lines in `description` (lines starting with •, -, * or `LABEL :- ...`)
+  const rawDesc = typeof input.description === 'string' ? input.description.trim() : '';
+  if (rawDesc) {
+    const lines = rawDesc
+      .split(/\r?\n+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const looksExplicitlyBulleted =
+      lines.length >= 2 &&
+      lines.some((l) => /^[\s]*[•\-\*▪▸]\s+/.test(l) || /^[A-Za-z0-9 &/+()-]{2,40}\s*:-\s+/.test(l));
+    if (looksExplicitlyBulleted) {
+      const parsed = lines
+        .map((l) => parseExplicitBulletLine(l))
+        .filter((b): b is AboutThisItemBullet => Boolean(b));
+      if (parsed.length >= 2) return parsed.slice(0, 6);
+    }
+  }
+
+  // 3. Auto-generate 5 clean, product-specific Amazon-style bullets
+  const displayName = cleanProductName(input.name || '') || String(input.name || '').trim() || 'This product';
+  const specs = getStandardizedProductSpecs(input);
+  const catLower = String(input.categoryId || input.categoryName || '').toLowerCase();
+  const descContext = {
+    name: displayName,
+    brandName: specs.Brand,
+    categoryName: input.categoryName,
+    subcategoryName: input.subcategoryName,
+    packSize: specs['Pack Size / UOM'],
+  };
+
+  const cleanDesc = !isBoilerplateProductDescription(rawDesc, descContext)
+    ? sanitizeBulletText(rawDesc)
+    : buildSimpleProductDescription(descContext);
+
+  const descSentences = cleanDesc
+    .split(/\r?\n+|(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 16 && !isClutterBulletLine(s));
+
+  const primaryHighlightLabel = catLower.includes('housekeeping') || catLower.includes('hygiene')
+    ? 'HYGIENE & PERFORMANCE'
+    : catLower.includes('printer') || catLower.includes('tech')
+      ? 'RELIABLE OUTPUT'
+      : catLower.includes('packaging')
+        ? 'SECURE PACKAGING'
+        : 'DAILY OFFICE UTILITY';
+
+  const applicationBullet: AboutThisItemBullet =
+    catLower.includes('housekeeping') || catLower.includes('hygiene')
+      ? {
+          highlight: 'IDEAL FOR FACILITIES',
+          text: `Well suited for offices, pantries, washrooms, hospitality spaces, and commercial housekeeping routines.`,
+        }
+      : catLower.includes('printer') || catLower.includes('tech')
+        ? {
+            highlight: 'WORKPLACE COMPATIBILITY',
+            text: `Built for steady commercial output across office workstations, print rooms, and administrative desks.`,
+          }
+        : catLower.includes('packaging')
+          ? {
+              highlight: 'DISPATCH & STORAGE READY',
+              text: `Designed for clean carton sealing, warehouse staging, and secure transit handling.`,
+            }
+          : {
+              highlight: 'WORKPLACE READY',
+              text: `Practical for everyday desk work, document filing, meeting rooms, and organized department supply.`,
+            };
+
+  const bullets: AboutThisItemBullet[] = [
+    {
+      highlight: primaryHighlightLabel,
+      text:
+        descSentences[0] ||
+        `${displayName} is designed for consistent, dependable day-to-day commercial performance.`,
+    },
+    {
+      highlight: 'MATERIAL & BUILD',
+      text: `Constructed with ${specs['Material / Build']} for reliable durability under regular workplace use.`,
+    },
+    {
+      highlight: 'SIZE & CAPACITY',
+      text: `Sized at ${specs['Size / Capacity']} (${specs['Model / Variant']}) for convenient handling and standard fit.`,
+    },
+    {
+      highlight: 'PACK & SUPPLY',
+      text: `Supplied by ${specs.Brand} in ${specs['Pack Size / UOM']} format for easy stock control and bulk replenishment.`,
+    },
+    descSentences[1]
+      ? {
+          highlight: 'PRACTICAL APPLICATION',
+          text: descSentences[1],
+        }
+      : applicationBullet,
+  ];
+
+  return bullets;
+}

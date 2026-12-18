@@ -48,6 +48,7 @@ export interface Product {
   brandName: string;
   description: string;
   shortDescription?: string;
+  highlights?: string[];
   specifications: ProductSpecification;
   price?: number | null; // Nullable for B2B RFQ products where pricing is provided on quotation
   mrp?: number | null;
