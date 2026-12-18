@@ -750,6 +750,8 @@ export interface StandardizedSpecInput {
   categoryId?: string;
   categoryName?: string;
   packSize?: string;
+  description?: string | null;
+  zohoName?: string | null;
   specifications?: Record<string, string | number> | null;
 }
 
@@ -780,6 +782,98 @@ function isDisallowedSpecValue(val: string): boolean {
   if (/\bOB-[A-Z0-9-]+\b/i.test(trimmed)) return true;
   if (/unit\s+in\s+business|\bgst\b|\bhsn\b/i.test(trimmed)) return true;
   return false;
+}
+
+/**
+ * Returns true if a specification value is a generic placeholder fallback rather than
+ * a concrete product-specific measurement or material grade. Used so stale generic
+ * values never block real extracted dimensions/capacities or updated Admin overrides.
+ */
+export function isGenericSpecPlaceholder(val: string | number | null | undefined): boolean {
+  if (val === null || val === undefined) return true;
+  const s = String(val).trim().toLowerCase();
+  if (!s) return true;
+  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|n\/a|na|-)$/.test(
+    s
+  );
+}
+
+/**
+ * Keeps Material / Build strictly focused on material grade & construction by
+ * removing stray sheet/page/pull counts (which belong in Size / Capacity or Pack Size).
+ */
+function sanitizeMaterialBuild(val: string): string {
+  return val
+    .replace(/,?\s*\b\d+\s*(?:sheets?|pages?|leaves|pulls?|pcs|pieces|rolls?)\b/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s*,\s*,+/g, ', ')
+    .replace(/^[\s,/-]+|[\s,/-]+$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function normalizeSizeToken(raw: string): string {
+  let val = raw.trim().replace(/\s+/g, ' ');
+  if (/^f\/s$/i.test(val)) return 'Foolscap (F/S)';
+  if (/^a[345]$/i.test(val)) return val.toUpperCase();
+  // Normalize multiplication symbol to crisp ×
+  val = val.replace(/\s*(?:x|\*|×)\s*/gi, ' × ');
+  // Normalize common units cleanly
+  val = val
+    .replace(/\b(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 ml')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:ltr|ltrs|litre|litres|liter|liters|l)\b/gi, '$1 L')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b/gi, '$1 g')
+    .replace(/\b(\d+(?:\.\d+)?)\s*kg\b/gi, '$1 kg')
+    .replace(/\b(\d+(?:\/\d+)?)\s*gsm\b/gi, '$1 GSM')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:inches?|in|")\b/gi, '$1 in')
+    .replace(/\b(\d+(?:\.\d+)?)\s*cm\b/gi, '$1 cm')
+    .replace(/\b(\d+(?:\.\d+)?)\s*mm\b/gi, '$1 mm')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:feet|ft)\b/gi, '$1 ft');
+  return val.trim();
+}
+
+function extractDimensionsAndCapacities(text: string): string[] {
+  if (!text) return [];
+  const matches: string[] = [];
+  const regexes = [
+    // Explicit 2D dimensions with units (e.g., 10.5 x 7 cm, 18 x 20 in, 48mm x 50m, 8x24)
+    /\b\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|in)?\s*(?:x|\*|×)\s*\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|feet|inch|inches|in|")?(?=\s|$|[,;.)\]])/gi,
+    // Volume / liquid capacity (e.g., 500 ml, 1.8 Ltr, 5 L)
+    /\b\d+(?:\.\d+)?\s*(?:ml|ltrs?|litres?|liters?|l)\b/gi,
+    // Weight
+    /\b\d+(?:\.\d+)?\s*(?:kg|gms?|grams?)\b/gi,
+    // Paper GSM (e.g., 80/100 GSM, 120 gsm)
+    /\b\d+(?:\/\d+)?\s*gsm\b/gi,
+    // Paper sizes
+    /\b(?:a3|a4|a5|f\/s|foolscap|legal)\b/gi,
+    // Single linear dimension (e.g., 12 inch, 30 cm, 50 mm)
+    /\b\d+(?:\.\d+)?\s*(?:mm|cm|inches?|in|ft|feet|metres?|meters?)\b/gi,
+    // Storage capacity
+    /\b\d+\s*(?:gb|tb|mb)\b/gi,
+    // Sheet / page / ply / pull count
+    /\b\d+\s*(?:ply|sheets?|pages?|pulls?|rolls?|pockets?)\b/gi,
+    // Size descriptors
+    /\b(small|medium|large|xl|xxl|jumbo|mini|single|double)\b/gi,
+  ];
+
+  for (const re of regexes) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      const normalized = normalizeSizeToken(m[0]);
+      if (!normalized || normalized.length < 2) continue;
+      // Avoid duplicate or substring noise (e.g. "7 cm" when "10.5 × 7 cm" already captured)
+      const lower = normalized.toLowerCase();
+      const alreadyCovered = matches.some(
+        (existing) => existing.toLowerCase() === lower || existing.toLowerCase().includes(lower)
+      );
+      if (!alreadyCovered) {
+        matches.push(normalized);
+      }
+      if (matches.length >= 3) break;
+    }
+    if (matches.length >= 3) break;
+  }
+  return matches;
 }
 
 /**
@@ -876,10 +970,30 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     }
   }
 
-  // 3. Material / Build
-  let material = pickSpec('material / build', 'material', 'build', 'body material', 'finish');
+  // 3. Material / Build (strictly material grade & construction — never mixed with sheet/page counts)
+  const rawExplicitMaterial = pickSpec('material / build', 'material', 'build', 'body material', 'finish');
+  const cleanedExplicitMaterial = rawExplicitMaterial ? sanitizeMaterialBuild(rawExplicitMaterial) : '';
+  let material = cleanedExplicitMaterial && !isGenericSpecPlaceholder(cleanedExplicitMaterial)
+    ? cleanedExplicitMaterial
+    : '';
   if (!material) {
-    if (/\bdispenser\b/.test(n)) {
+    if (/\b(wirebound|wire-o|wire o|spiral)\b/.test(n) && /\b(notepad|notebook|pad|diary|book)\b/.test(n)) {
+      material = '80 GSM Paper, Wire-O Binding';
+    } else if (/\bhardbound\b/.test(n) && /\b(diary|register|notebook)\b/.test(n)) {
+      material = '70–80 GSM Ruled Paper, Hardbound Cover';
+    } else if (/\b(inkjet|photo|picture)\s+paper\b/.test(n)) {
+      material = 'High-Gloss Coated Inkjet Photo Paper';
+    } else if (/\b(sharpener|paper cutter|cutter)\b/.test(n)) {
+      material = 'Hardened Steel Blade with ABS Body';
+    } else if (/\b(paper clip|binder clip|clips)\b/.test(n)) {
+      material = n.includes('plastic') ? 'Plastic-Coated Steel Wire' : 'Tempered Steel Wire';
+    } else if (/\brubber band/.test(n)) {
+      material = n.includes('nylon') ? 'High-Elasticity Nylon Rubber' : 'High-Elasticity Natural Rubber';
+    } else if (/\benvelope\b/.test(n)) {
+      material = n.includes('cloth') ? 'Cloth-Lined Heavy Kraft Paper' : 'Heavy-Duty Kraft Paper';
+    } else if (/\bface mask\b/.test(n)) {
+      material = n.includes('cotton') ? 'Breathable Multi-Layer Cotton Fabric' : 'Non-Woven Protective Filter Fabric';
+    } else if (/\bdispenser\b/.test(n)) {
       material = /\b(stainless steel|ss)\b/.test(n) ? 'Stainless Steel (Commercial Grade)' : 'Heavy-Duty Virgin ABS Plastic';
     } else if (/\bkeyboard tray\b/.test(n)) {
       material = n.includes('metal') ? 'Powder-Coated Steel Frame' : 'Heavy-Duty ABS & Steel Runner';
@@ -918,7 +1032,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         ? 'Durable Polypropylene (PP) Plastic'
         : 'Rigid Cardboard & Metal Clip';
     } else if (/\b(notebook|register|diary|writing pad|notepad|sticky note)\b/.test(n)) {
-      material = '70–80 GSM Ruled Writing Paper & Laminated Cover';
+      material = '70–80 GSM Wood-Free Paper, Laminated Cover';
     } else if (/\b(pen|pens|marker|highlighter)\b/.test(n) && !/\bpen drive\b/.test(n)) {
       material = 'ABS Barrel with Smooth-Flow Ink Tip';
     } else if (/\b(stapler|staplers|punching machine|punch machine|paper punch)\b/.test(n)) {
@@ -965,6 +1079,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       material = 'Protective Nitrile / Latex / Rubber';
     } else if (/\b(cup|cups|plate|plates|spoon|stirrer)\b/.test(n)) {
       material = 'Food-Grade Disposable Paper / Wood';
+    } else if (cleanedExplicitMaterial) {
+      material = cleanedExplicitMaterial;
     } else if (cat.includes('stationery')) {
       material = 'Commercial Office-Grade Material';
     } else if (cat.includes('housekeeping') || cat.includes('hygiene')) {
@@ -978,40 +1094,31 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     }
   }
 
-  // 4. Size / Capacity
-  let size = pickSpec('size / capacity', 'size', 'capacity', 'dimensions', 'weight', 'volume');
+  // 4. Size / Capacity (prefer concrete explicit spec, otherwise extract from title, Zoho name, and description)
+  const rawExplicitSize = pickSpec('size / capacity', 'size', 'capacity', 'dimensions', 'weight', 'volume');
+  const normalizedExplicitSize = rawExplicitSize ? normalizeSizeToken(rawExplicitSize) : '';
+  let size = normalizedExplicitSize && !isGenericSpecPlaceholder(normalizedExplicitSize)
+    ? normalizedExplicitSize
+    : '';
   if (!size) {
     if (/\bkeyboard tray\b/.test(n)) {
       size = 'Standard Under-Desk Fit';
     } else {
-      const matches: string[] = [];
-      const regexes = [
-        /\b\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters)\b/i,
-        /\b\d+(?:\.\d+)?\s*(?:kg|gm|g|grams)\b/i,
-        /\b\d+(?:\/\d+)?\s*gsm\b/i,
-        /\b(?:a3|a4|a5|f\/s|foolscap|legal)\b/i,
-        /\b\d+(?:\.\d+)?\s*(?:x|\*)\s*\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|feet|inch|in)?\b/i,
-        /\b\d+(?:\.\d+)?\s*(?:mm|cm|inch|inches|ft|feet|meter|metre|m)\b/i,
-        /\b\d+\s*(?:gb|tb|mb)\b/i,
-        /\b\d+\s*(?:ply|sheets|pulls|rolls|pcs|pieces|pocket|pockets)\b/i,
-        /\b(small|medium|large|xl|xxl|jumbo|mini|single|double)\b/i,
-      ];
-      for (const re of regexes) {
-        const m = displayName.match(re);
-        if (m) {
-          let val = m[0].trim();
-          if (/^f\/s$/i.test(val)) val = 'Foolscap (F/S)';
-          else if (/^a[345]$/i.test(val)) val = val.toUpperCase();
-          else if (/^\d+\s*ml$/i.test(val)) val = val.replace(/\s*ml/i, ' ml');
-          if (!matches.some((x) => x.toLowerCase() === val.toLowerCase())) {
-            matches.push(val);
-          }
-        }
-      }
-      if (matches.length > 0) {
-        size = matches.slice(0, 2).join(', ');
+      const searchCorpus = [
+        displayName,
+        input.zohoName ? String(input.zohoName) : '',
+        input.description ? String(input.description) : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      const extracted = extractDimensionsAndCapacities(searchCorpus);
+
+      if (extracted.length > 0) {
+        size = extracted.slice(0, 2).join(', ');
+      } else if (/\b(wirebound|spiral)\b/.test(n) && /\bnotepad\b/.test(n)) {
+        size = '10.5 × 7 cm (Pocket Spiral Notepad)';
       } else if (/\bcopier paper\b/.test(n)) {
-        size = 'A4 (210 x 297 mm)';
+        size = 'A4 (210 × 297 mm)';
       } else if (/\b(file|folder)\b/.test(n)) {
         size = 'A4 / Foolscap Standard';
       } else if (/\bvisiting card\b/.test(n)) {
@@ -1027,21 +1134,23 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\bgarbage bag\b/.test(n)) {
         size = 'Standard Commercial Bin Size';
       } else if (/\b(wringer|trolley)\b/.test(n)) {
-        size = '20–36 Litre Commercial Capacity';
+        size = '20–36 L Commercial Capacity';
       } else if (/\b(dustbin|bin)\b/.test(n)) {
         size = 'Standard Commercial Capacity';
       } else if (/\b(phenyl|cleaner|dish wash|dishwash|handwash|sanitizer|chemical|chemicals|taski)\b/.test(n)) {
-        size = '500 ml / 1 Litre / 5 Litre';
+        size = '500 ml / 1 L / 5 L';
       } else if (/\b(spray|freshener)\b/.test(n)) {
         size = '250 ml – 400 ml Can';
       } else if (/\b(cello tape|tape)\b/.test(n)) {
-        size = '48 mm x 50 m Standard Roll';
+        size = '48 mm × 50 m Standard Roll';
       } else if (/\b(toner|cartridge)\b/.test(n)) {
         size = 'Standard OEM Page Yield';
       } else if (/\b(stapler|punch)\b/.test(n)) {
         size = 'Standard Desktop Size';
       } else if (/\b(pin\s*up|notice board|white ?board|pin board|display board|stand)\b/.test(n)) {
         size = 'Standard Commercial Display Size';
+      } else if (normalizedExplicitSize) {
+        size = normalizedExplicitSize;
       } else {
         size = 'Standard Commercial Size';
       }

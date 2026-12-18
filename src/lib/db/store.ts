@@ -59,7 +59,13 @@ import {
   getDurableProductState,
   getDurableQuotationById,
 } from '@/lib/durable-store';
-import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName } from '@/lib/utils/image';
+import {
+  isBoilerplateProductDescription,
+  buildSimpleProductDescription,
+  cleanProductName,
+  isGenericSpecPlaceholder,
+  getStandardizedProductSpecs,
+} from '@/lib/utils/image';
 
 // Shared store state attached to globalThis to prevent process/worker boundary divergence in Next.js
 interface GlobalStoreState {
@@ -297,7 +303,15 @@ function normalizeProductSlug(raw: string): string {
 
 function mergeProductSpecifications(
   baseSpecs?: Record<string, string | number>,
-  overrideSpecs?: Record<string, string | number>
+  overrideSpecs?: Record<string, string | number>,
+  productContext?: {
+    name?: string;
+    brandName?: string;
+    categoryId?: string;
+    categoryName?: string;
+    packSize?: string;
+    description?: string | null;
+  }
 ): Record<string, string> {
   const merged: Record<string, string> = {};
   if (baseSpecs && typeof baseSpecs === 'object') {
@@ -310,10 +324,39 @@ function mergeProductSpecifications(
   if (overrideSpecs && typeof overrideSpecs === 'object') {
     for (const [k, v] of Object.entries(overrideSpecs)) {
       if (v !== undefined && v !== null && String(v).trim() !== '') {
-        merged[k] = String(v).trim();
+        const nextVal = String(v).trim();
+        const existingVal = merged[k];
+        // Never let a stale generic placeholder overwrite a concrete product-specific value
+        if (existingVal && !isGenericSpecPlaceholder(existingVal) && isGenericSpecPlaceholder(nextVal)) {
+          continue;
+        }
+        merged[k] = nextVal;
       }
     }
   }
+
+  // Re-derive any missing or generic standardized spec from the updated product context
+  // without wiping explicit non-generic Admin-saved specifications.
+  if (productContext) {
+    const derived = getStandardizedProductSpecs({
+      ...productContext,
+      specifications: merged,
+    });
+    for (const key of [
+      'Brand',
+      'Model / Variant',
+      'Material / Build',
+      'Size / Capacity',
+      'Pack Size / UOM',
+    ] as const) {
+      const current = merged[key];
+      const next = derived[key];
+      if (!current || isGenericSpecPlaceholder(current) || (key === 'Material / Build' && /\b\d+\s*(?:sheets?|pages?)\b/i.test(current))) {
+        if (next) merged[key] = next;
+      }
+    }
+  }
+
   return merged;
 }
 
@@ -430,7 +473,15 @@ async function syncCustomProducts(force = false) {
 
         const mergedSpecs = mergeProductSpecifications(
           storeState.productsList[exIdx].specifications,
-          resolved.specifications
+          resolved.specifications,
+          {
+            name: resolved.name || storeState.productsList[exIdx].name,
+            brandName: resolved.brandName || storeState.productsList[exIdx].brandName,
+            categoryId: resolved.categoryId || storeState.productsList[exIdx].categoryId,
+            categoryName: resolved.categoryName || storeState.productsList[exIdx].categoryName,
+            packSize: resolved.packSize || storeState.productsList[exIdx].packSize,
+            description: resolved.description || storeState.productsList[exIdx].description,
+          }
         );
 
         storeState.productsList[exIdx] = {
@@ -540,7 +591,15 @@ async function syncCustomProducts(force = false) {
 
       const mergedSpecs = mergeProductSpecifications(
         existingEntry.specifications,
-        sanitizedDp.specifications
+        sanitizedDp.specifications,
+        {
+          name: cleanProductName(sanitizedDp.name || existingEntry.name),
+          brandName: sanitizedDp.brandName || existingEntry.brandName,
+          categoryId: sanitizedDp.categoryId || existingEntry.categoryId,
+          categoryName: sanitizedDp.categoryName || existingEntry.categoryName,
+          packSize: sanitizedDp.packSize || existingEntry.packSize,
+          description: sanitizedDp.description || existingEntry.description,
+        }
       );
 
       storeState.productsList[idx] = {
