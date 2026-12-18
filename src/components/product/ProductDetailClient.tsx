@@ -73,27 +73,55 @@ function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | '
 
 function renderAboutBulletIcon(highlight: string, text: string) {
   const combined = `${highlight} ${text}`.toLowerCase();
-  const iconClass = 'w-3.5 h-3.5 text-[#163A5F]';
+  const baseTile = 'mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0';
 
   if (/\b(material|build|durab|steel|plastic|aluminum|aluminium|cotton|fabric|metal|protect|heavy[- ]?duty|sturdy)\b/.test(combined)) {
-    return <Layers className={iconClass} aria-hidden="true" />;
+    return (
+      <span className={`${baseTile} bg-[#F0FDFA] border-[#CCFBF1] text-[#0F766E]`}>
+        <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
+    );
   }
   if (/\b(size|capacity|dimension|fit|gsm|litre|liter|ml|compact|a4|foolscap|volume|weight)\b/.test(combined)) {
-    return <Ruler className={iconClass} aria-hidden="true" />;
+    return (
+      <span className={`${baseTile} bg-[#FFFBEB] border-[#FEF3C7] text-[#B45309]`}>
+        <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
+    );
   }
   if (/\b(pack|supply|uom|bulk|replenish|box|carton|dispatch|packaging|refill|storage|stock|roll|ream)\b/.test(combined)) {
-    return <Package className={iconClass} aria-hidden="true" />;
+    return (
+      <span className={`${baseTile} bg-[#F0F9FF] border-[#E0F2FE] text-[#0369A1]`}>
+        <Package className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
+    );
   }
-  if (/\b(hygiene|clean|sanitiz|fresh|wash|disinfect|stain|surface|germ)\b/.test(combined)) {
-    return <Sparkles className={iconClass} aria-hidden="true" />;
+  if (/\b(hygiene|clean|sanitiz|fresh|wash|disinfect|stain|surface|germ|highlight)\b/.test(combined)) {
+    return (
+      <span className={`${baseTile} bg-[#EEF2FF] border-[#E0E7FF] text-[#4F46E5]`}>
+        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
+    );
   }
   if (/\b(output|speed|performance|print|toner|ink|power|tech|compatib|fast|smooth|sharp)\b/.test(combined)) {
-    return <Zap className={iconClass} aria-hidden="true" />;
+    return (
+      <span className={`${baseTile} bg-[#F0FDF4] border-[#DCFCE7] text-[#15803D]`}>
+        <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
+    );
   }
   if (/\b(facilit|workplace|office|application|utility|desk|commercial|pantry|washroom|department)\b/.test(combined)) {
-    return <Building2 className={iconClass} aria-hidden="true" />;
+    return (
+      <span className={`${baseTile} bg-[#F5F3FF] border-[#EDE9FE] text-[#6D28D9]`}>
+        <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+      </span>
+    );
   }
-  return <CheckCircle2 className={iconClass} aria-hidden="true" />;
+  return (
+    <span className={`${baseTile} bg-[#F5F3FF] border-[#EDE9FE] text-[#6D28D9]`}>
+      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+    </span>
+  );
 }
 
 export default function ProductDetailClient({
@@ -357,9 +385,7 @@ export default function ProductDetailClient({
                       key={`${bullet.highlight || 'item'}-${idx}`}
                       className="flex items-start gap-2.5"
                     >
-                      <span className="mt-0.5 w-5 h-5 rounded-md bg-[#EFF6F0] border border-[#DCE8DF] flex items-center justify-center shrink-0">
-                        {renderAboutBulletIcon(bullet.highlight, bullet.text)}
-                      </span>
+                      {renderAboutBulletIcon(bullet.highlight, bullet.text)}
                       <span className="min-w-0">
                         {bullet.highlight ? (
                           <>
