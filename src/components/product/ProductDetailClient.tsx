@@ -3,7 +3,20 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShoppingCart, Check, Heart, ShieldCheck, Play } from 'lucide-react';
+import {
+  ShoppingCart,
+  Check,
+  Heart,
+  ShieldCheck,
+  Play,
+  Layers,
+  Ruler,
+  Package,
+  Sparkles,
+  Zap,
+  Building2,
+  CheckCircle2,
+} from 'lucide-react';
 import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -56,6 +69,31 @@ function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | '
     type: 'video',
     src: trimmed,
   };
+}
+
+function renderAboutBulletIcon(highlight: string, text: string) {
+  const combined = `${highlight} ${text}`.toLowerCase();
+  const iconClass = 'w-3.5 h-3.5 text-[#163A5F]';
+
+  if (/\b(material|build|durab|steel|plastic|aluminum|aluminium|cotton|fabric|metal|protect|heavy[- ]?duty|sturdy)\b/.test(combined)) {
+    return <Layers className={iconClass} aria-hidden="true" />;
+  }
+  if (/\b(size|capacity|dimension|fit|gsm|litre|liter|ml|compact|a4|foolscap|volume|weight)\b/.test(combined)) {
+    return <Ruler className={iconClass} aria-hidden="true" />;
+  }
+  if (/\b(pack|supply|uom|bulk|replenish|box|carton|dispatch|packaging|refill|storage|stock|roll|ream)\b/.test(combined)) {
+    return <Package className={iconClass} aria-hidden="true" />;
+  }
+  if (/\b(hygiene|clean|sanitiz|fresh|wash|disinfect|stain|surface|germ)\b/.test(combined)) {
+    return <Sparkles className={iconClass} aria-hidden="true" />;
+  }
+  if (/\b(output|speed|performance|print|toner|ink|power|tech|compatib|fast|smooth|sharp)\b/.test(combined)) {
+    return <Zap className={iconClass} aria-hidden="true" />;
+  }
+  if (/\b(facilit|workplace|office|application|utility|desk|commercial|pantry|washroom|department)\b/.test(combined)) {
+    return <Building2 className={iconClass} aria-hidden="true" />;
+  }
+  return <CheckCircle2 className={iconClass} aria-hidden="true" />;
 }
 
 export default function ProductDetailClient({
@@ -309,23 +347,31 @@ export default function ProductDetailClient({
             if (aboutBullets.length === 0) return null;
 
             return (
-              <section className="pt-1 space-y-2">
+              <section className="pt-1 space-y-2.5">
                 <h2 className="text-sm font-bold text-[#111827] tracking-tight">
                   About this item
                 </h2>
-                <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#374151] leading-relaxed marker:text-[#163A5F]">
+                <ul className="space-y-2 text-sm text-[#374151] leading-relaxed">
                   {aboutBullets.map((bullet, idx) => (
-                    <li key={`${bullet.highlight || 'item'}-${idx}`}>
-                      {bullet.highlight ? (
-                        <>
-                          <span className="font-semibold text-[#111827]">
-                            {bullet.highlight} :-{' '}
-                          </span>
+                    <li
+                      key={`${bullet.highlight || 'item'}-${idx}`}
+                      className="flex items-start gap-2.5"
+                    >
+                      <span className="mt-0.5 w-5 h-5 rounded-md bg-[#EFF6F0] border border-[#DCE8DF] flex items-center justify-center shrink-0">
+                        {renderAboutBulletIcon(bullet.highlight, bullet.text)}
+                      </span>
+                      <span className="min-w-0">
+                        {bullet.highlight ? (
+                          <>
+                            <span className="font-semibold text-[#111827]">
+                              {bullet.highlight} :-{' '}
+                            </span>
+                            <span>{bullet.text}</span>
+                          </>
+                        ) : (
                           <span>{bullet.text}</span>
-                        </>
-                      ) : (
-                        <span>{bullet.text}</span>
-                      )}
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ul>
