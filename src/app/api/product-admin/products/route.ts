@@ -156,6 +156,7 @@ export async function POST(request: NextRequest) {
       const autoRemoveBgInput = formData.get('autoRemoveBackground') as string | null;
       const autoRemoveBackground = autoRemoveBgInput !== 'false';
       const specificationsStr = formData.get('specifications') as string | null;
+      const highlightsStr = formData.get('highlights') as string | null;
 
       if (!name || !sku) {
         return NextResponse.json(
@@ -177,6 +178,19 @@ export async function POST(request: NextRequest) {
           }
         } catch {
           // ignore invalid specifications JSON
+        }
+      }
+
+      let parsedHighlights: string[] | undefined = undefined;
+      if (highlightsStr) {
+        try {
+          const rawH = JSON.parse(highlightsStr);
+          if (Array.isArray(rawH)) {
+            const cleanH = rawH.map((h) => String(h ?? '').trim()).filter(Boolean).slice(0, 6);
+            if (cleanH.length > 0) parsedHighlights = cleanH;
+          }
+        } catch {
+          // ignore invalid highlights JSON
         }
       }
 
@@ -268,7 +282,8 @@ export async function POST(request: NextRequest) {
         subcategoryName: subcategoryName || undefined,
         brandName: brandName?.trim() || 'OfficeBazzar',
         packSize: packSize?.trim() || '1 Unit',
-        description: description?.trim() || '',
+        description: description?.trim() || (parsedHighlights ? parsedHighlights.join('\n') : ''),
+        highlights: parsedHighlights,
         price: price || 0,
         isActive,
         publishStatus: publishStatus as 'published' | 'draft' | 'unpublished',

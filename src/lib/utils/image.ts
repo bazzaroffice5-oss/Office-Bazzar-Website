@@ -752,6 +752,7 @@ export interface StandardizedSpecInput {
   packSize?: string;
   description?: string | null;
   zohoName?: string | null;
+  imageHints?: string[] | null;
   specifications?: Record<string, string | number> | null;
 }
 
@@ -1152,9 +1153,19 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     if (/\bkeyboard tray\b/.test(n)) {
       size = 'Under-Desk Slide-Out Format';
     } else {
+      const imageHintText = Array.isArray(input.imageHints)
+        ? input.imageHints
+            .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+            .map((h) => {
+              const base = h.split('/').pop() || h;
+              return base.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+            })
+            .join(' | ')
+        : '';
       const searchCorpus = [
         displayName,
         input.zohoName ? String(input.zohoName) : '',
+        imageHintText,
         input.description ? String(input.description) : '',
       ]
         .filter(Boolean)
@@ -1306,6 +1317,8 @@ export interface AboutThisItemInput extends StandardizedSpecInput {
   description?: string | null;
   highlights?: string[] | null;
   subcategoryName?: string;
+  toneIndex?: number;
+  forceRegenerate?: boolean;
 }
 
 function sanitizeBulletText(raw: string): string {
@@ -1347,8 +1360,8 @@ function parseExplicitBulletLine(rawLine: string): AboutThisItemBullet | null {
  *   explicit bullets are not provided.
  */
 export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisItemBullet[] {
-  // 1. Preserve explicit `highlights` array if provided
-  if (Array.isArray(input.highlights) && input.highlights.length > 0) {
+  // 1. Preserve explicit `highlights` array if provided (unless Admin explicitly requested tone regeneration)
+  if (!input.forceRegenerate && Array.isArray(input.highlights) && input.highlights.length > 0) {
     const parsed = input.highlights
       .map((line) => (typeof line === 'string' ? parseExplicitBulletLine(line) : null))
       .filter((b): b is AboutThisItemBullet => Boolean(b));
@@ -1357,7 +1370,7 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
 
   // 2. Preserve explicit Admin-saved bulleted lines in `description` (lines starting with •, -, * or `LABEL :- ...`)
   const rawDesc = typeof input.description === 'string' ? input.description.trim() : '';
-  if (rawDesc) {
+  if (!input.forceRegenerate && rawDesc) {
     const lines = rawDesc
       .split(/\r?\n+/)
       .map((l) => l.trim())
@@ -1373,21 +1386,25 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
     }
   }
 
-  // 3. Auto-generate 5 clean, product-specific Amazon-style bullets
+  // 3. Auto-generate 5 clean, product-specific Amazon-style bullets (with tone variation + image/topic awareness)
   const displayName = cleanProductName(input.name || '') || String(input.name || '').trim() || 'This product';
   const specs = getStandardizedProductSpecs(input);
   const catLower = String(input.categoryId || input.categoryName || '').toLowerCase();
+  const tone = Math.abs(Math.floor(input.toneIndex ?? 0)) % 4;
+
   const descContext = {
     name: displayName,
     brandName: specs.Brand,
     categoryName: input.categoryName,
     subcategoryName: input.subcategoryName,
     packSize: specs['Pack Size / UOM'],
+    variationIndex: tone,
   };
 
-  const cleanDesc = !isBoilerplateProductDescription(rawDesc, descContext)
-    ? sanitizeBulletText(rawDesc)
-    : buildSimpleProductDescription(descContext);
+  const cleanDesc =
+    !input.forceRegenerate && rawDesc && !isBoilerplateProductDescription(rawDesc, descContext)
+      ? sanitizeBulletText(rawDesc)
+      : buildSimpleProductDescription(descContext);
 
   const descSentences = cleanDesc
     .split(/\r?\n+|(?<=[.!?])\s+/)
@@ -1395,32 +1412,73 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
     .filter((s) => s.length >= 16 && !isClutterBulletLine(s));
 
   const primaryHighlightLabel = catLower.includes('housekeeping') || catLower.includes('hygiene')
-    ? 'HYGIENE & PERFORMANCE'
+    ? ['HYGIENE & PERFORMANCE', 'COMMERCIAL CLEANING', 'FACILITY CARE', 'SURFACE HYGIENE'][tone]
     : catLower.includes('printer') || catLower.includes('tech')
-      ? 'RELIABLE OUTPUT'
+      ? ['RELIABLE OUTPUT', 'WORKSTATION PERFORMANCE', 'CONSISTENT PRECISION', 'OFFICE TECH READY'][tone]
       : catLower.includes('packaging')
-        ? 'SECURE PACKAGING'
-        : 'DAILY OFFICE UTILITY';
+        ? ['SECURE PACKAGING', 'TRANSIT PROTECTION', 'DISPATCH EFFICIENCY', 'HEAVY-DUTY SEALING'][tone]
+        : ['DAILY OFFICE UTILITY', 'ORGANIZED WORKFLOW', 'WORKPLACE ESSENTIAL', 'RELIABLE STATIONERY'][tone];
+
+  const materialVariants = [
+    `Constructed with ${specs['Material / Build']} for reliable durability under regular workplace use.`,
+    `Engineered using ${specs['Material / Build']} to withstand frequent day-to-day commercial handling.`,
+    `Built from ${specs['Material / Build']} for consistent quality and reduced replacement frequency.`,
+    `Features ${specs['Material / Build']} chosen for dependable longevity across busy office teams.`,
+  ];
+
+  const sizeVariants = [
+    `Sized at ${specs['Size / Capacity']} (${specs['Model / Variant']}) for convenient handling and standard fit.`,
+    `Configured in ${specs['Size / Capacity']} format (${specs['Model / Variant']}) to fit standard workplace setups.`,
+    `Practical ${specs['Size / Capacity']} specification (${specs['Model / Variant']}) simplifies storage and daily issue.`,
+    `Designed in ${specs['Size / Capacity']} (${specs['Model / Variant']}) for balanced capacity and effortless desk or floor use.`,
+  ];
+
+  const packVariants = [
+    `Supplied by ${specs.Brand} in ${specs['Pack Size / UOM']} format for easy stock control and bulk replenishment.`,
+    `Authentic ${specs.Brand} supply packaged as ${specs['Pack Size / UOM']} to streamline recurring procurement.`,
+    `Delivered in ${specs['Pack Size / UOM']} from ${specs.Brand} for clean inventory tracking across departments.`,
+    `Ready-to-issue ${specs['Pack Size / UOM']} unit by ${specs.Brand}, suited for scheduled office restocking.`,
+  ];
 
   const applicationBullet: AboutThisItemBullet =
     catLower.includes('housekeeping') || catLower.includes('hygiene')
       ? {
           highlight: 'IDEAL FOR FACILITIES',
-          text: `Well suited for offices, pantries, washrooms, hospitality spaces, and commercial housekeeping routines.`,
+          text: [
+            `Well suited for offices, pantries, washrooms, hospitality spaces, and commercial housekeeping routines.`,
+            `Trusted across corporate buildings, clinics, campuses, and high-footfall commercial restrooms.`,
+            `Supports consistent sanitation standards for daily facility maintenance crews.`,
+            `Practical for reception areas, breakrooms, and scheduled institutional cleaning rounds.`,
+          ][tone],
         }
       : catLower.includes('printer') || catLower.includes('tech')
         ? {
             highlight: 'WORKPLACE COMPATIBILITY',
-            text: `Built for steady commercial output across office workstations, print rooms, and administrative desks.`,
+            text: [
+              `Built for steady commercial output across office workstations, print rooms, and administrative desks.`,
+              `Designed to keep shared office equipment running smoothly with minimal downtime.`,
+              `Ideal for high-volume administrative hubs, billing counters, and back-office desks.`,
+              `Supports dependable daily operation for teams handling continuous documentation tasks.`,
+            ][tone],
           }
         : catLower.includes('packaging')
           ? {
               highlight: 'DISPATCH & STORAGE READY',
-              text: `Designed for clean carton sealing, warehouse staging, and secure transit handling.`,
+              text: [
+                `Designed for clean carton sealing, warehouse staging, and secure transit handling.`,
+                `Built to protect outgoing shipments, courier parcels, and bulk warehouse inventory.`,
+                `Keeps packing stations fast, tidy, and dependable during peak dispatch cycles.`,
+                `Suited for e-commerce fulfillment, storerooms, and inter-branch material transfers.`,
+              ][tone],
             }
           : {
               highlight: 'WORKPLACE READY',
-              text: `Practical for everyday desk work, document filing, meeting rooms, and organized department supply.`,
+              text: [
+                `Practical for everyday desk work, document filing, meeting rooms, and organized department supply.`,
+                `Ideal for executive desks, conference rooms, HR filing, and daily administrative workflows.`,
+                `Keeps team workspaces neat, standardized, and ready for routine office documentation.`,
+                `Suited for corporate offices, schools, institutions, and multi-desk team replenishment.`,
+              ][tone],
             };
 
   const bullets: AboutThisItemBullet[] = [
@@ -1432,17 +1490,17 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
     },
     {
       highlight: 'MATERIAL & BUILD',
-      text: `Constructed with ${specs['Material / Build']} for reliable durability under regular workplace use.`,
+      text: materialVariants[tone],
     },
     {
       highlight: 'SIZE & CAPACITY',
-      text: `Sized at ${specs['Size / Capacity']} (${specs['Model / Variant']}) for convenient handling and standard fit.`,
+      text: sizeVariants[tone],
     },
     {
       highlight: 'PACK & SUPPLY',
-      text: `Supplied by ${specs.Brand} in ${specs['Pack Size / UOM']} format for easy stock control and bulk replenishment.`,
+      text: packVariants[tone],
     },
-    descSentences[1]
+    descSentences[1] && tone % 2 === 0
       ? {
           highlight: 'PRACTICAL APPLICATION',
           text: descSentences[1],

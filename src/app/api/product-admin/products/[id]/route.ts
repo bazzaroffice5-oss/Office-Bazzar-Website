@@ -97,6 +97,7 @@ export async function PUT(
       const autoRemoveBgInput = formData.get('autoRemoveBackground') as string | null;
       const autoRemoveBackground = autoRemoveBgInput !== 'false';
       const specificationsStr = formData.get('specifications') as string | null;
+      const highlightsStr = formData.get('highlights') as string | null;
 
       let determinedActive = existing.isActive;
       if (publishStatus) {
@@ -114,6 +115,18 @@ export async function PUT(
         }
       }
 
+      let parsedHighlights: string[] | undefined = undefined;
+      if (highlightsStr !== null) {
+        try {
+          const rawH = JSON.parse(highlightsStr);
+          if (Array.isArray(rawH)) {
+            parsedHighlights = rawH.map((h) => String(h ?? '').trim()).filter(Boolean).slice(0, 6);
+          }
+        } catch {
+          // ignore invalid highlights JSON
+        }
+      }
+
       updates = {
         name: name ? name.trim() : existing.name,
         sku: sku ? sku.trim().toUpperCase() : existing.sku,
@@ -123,7 +136,13 @@ export async function PUT(
         subcategoryName: subcategoryName !== null ? subcategoryName : existing.subcategoryName,
         brandName: brandName ? brandName.trim() : existing.brandName,
         packSize: packSize ? packSize.trim() : existing.packSize,
-        description: description !== null ? description.trim() : existing.description,
+        description:
+          description !== null
+            ? description.trim()
+            : parsedHighlights && parsedHighlights.length > 0
+              ? parsedHighlights.join('\n')
+              : existing.description,
+        highlights: parsedHighlights !== undefined ? parsedHighlights : existing.highlights,
         isActive: determinedActive,
         specifications: parsedSpecs || existing.specifications,
       };

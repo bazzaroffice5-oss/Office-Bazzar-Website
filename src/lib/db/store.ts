@@ -1545,6 +1545,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     brandName: productData.brandName || existingInStore?.brandName || 'OfficeBazzar',
     description: productData.description !== undefined ? productData.description : (existingInStore?.description || ''),
     shortDescription: productData.shortDescription !== undefined ? productData.shortDescription : existingInStore?.shortDescription,
+    highlights: productData.highlights !== undefined ? productData.highlights : existingInStore?.highlights,
     specifications: productData.specifications || existingInStore?.specifications || {},
     price: productData.price !== undefined ? productData.price : (existingInStore?.price !== undefined ? existingInStore.price : null),
     mrp: productData.mrp !== undefined ? productData.mrp : (existingInStore?.mrp !== undefined ? existingInStore.mrp : null),
