@@ -978,26 +978,54 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     ? cleanedExplicitMaterial
     : '';
   if (!material) {
-    if (/\b(wirebound|wire-o|wire o|spiral)\b/.test(n) && /\b(notepads?|notebooks?|pads?|diar(?:y|ies)|books?)\b/.test(n)) {
+    if (/\b(document paper tray|document tray|paper tray|tier set)\b/.test(n)) {
+      material = /\b(plastic|abs|acrylic|polystyrene)\b/.test(n)
+        ? 'Heavy-Duty Polystyrene / ABS'
+        : 'Powder-Coated Steel / Wire Mesh';
+    } else if (/\b(wirebound|wire-o|wire o|spiral)\b/.test(n) && /\b(notepads?|notebooks?|note\s*books?|pads?|diar(?:y|ies)|books?)\b/.test(n)) {
       material = '80 GSM Paper, Wire-O Binding';
-    } else if (/\bclassmate\b/.test(n) || (/\b(notebooks?|long note|register|registers|diar(?:y|ies))\b/.test(n) && /\b(hard|hardbound|corporate|long|ruled)\b/.test(n))) {
+    } else if (/\bclassmate\b/.test(n) || (/\b(notebooks?|note\s*books?|long note|register|registers|diar(?:y|ies))\b/.test(n) && /\b(hard|hardbound|corporate|long|ruled)\b/.test(n))) {
       material = /\bhard(?:bound)?\b/.test(n)
-        ? '70–80 GSM Elemental Chlorine-Free Paper, Hardbound Cover'
-        : '70–80 GSM Elemental Chlorine-Free Paper, Laminated Soft Cover';
-    } else if (/\b(notebooks?|notepads?|writing pads?|sticky notes?|registers?|diar(?:y|ies))\b/.test(n)) {
+        ? '70–80 GSM Paper, Hardbound Cover'
+        : '70–80 GSM Paper, Bound Cover';
+    } else if (/\b(notebooks?|note\s*books?|notepads?|writing pads?|scribbling|sticky notes?|registers?|diar(?:y|ies))\b/.test(n)) {
       material = '70–80 GSM Wood-Free Paper, Laminated Cover';
-    } else if (/\b(inkjet|photo|picture)\s+paper\b/.test(n)) {
-      material = 'High-Gloss Coated Inkjet Photo Paper';
+    } else if (/\b(multipurpose|color|colour|inkjet|photo|picture)\s+paper\b/.test(n) || /\ba4\s+color\s+paper\b/.test(n)) {
+      material = /\b(inkjet|photo|picture)\b/.test(n)
+        ? 'High-Gloss Coated Inkjet Photo Paper'
+        : 'Wood-Free Virgin Paper';
+    } else if (/\b(sheet protector|clear sheet)\b/.test(n)) {
+      material = 'Clear Archival Polypropylene (PP) Film';
+    } else if (/\bcarbon paper\b/.test(n)) {
+      material = 'Wax-Coated Transfer Carbon Paper';
+    } else if (/\berasers?\b/.test(n)) {
+      material = 'Dust-Free Soft PVC / Rubber Compound';
+    } else if (/\bstamp pad\b/.test(n)) {
+      material = n.includes('ink') ? 'Water-Based Refill Stamp Ink' : 'Absorbent Felt Pad in Hinged Case';
+    } else if (/\b(paper pins?|gem clips?|paper clips?|binder clips?|clips)\b/.test(n)) {
+      material = n.includes('plastic') ? 'Plastic-Coated Steel Wire' : 'Nickel-Plated Tempered Steel Wire';
+    } else if (/\bvisiting card\b/.test(n)) {
+      material = 'Durable Polypropylene (PP) Cover with Clear PVC Sleeves';
+    } else if (/\bcalculator\b/.test(n)) {
+      material = 'ABS Housing with Dual Solar & Battery Digital Display';
+    } else if (/\bprojector\b/.test(n)) {
+      material = 'Commercial ABS Chassis with HD Optical Lens Assembly';
+    } else if (/\blamination machine\b/.test(n)) {
+      material = 'Metal Chassis with Thermal Silicone Rollers';
+    } else if (/\b(thinner|nc thinner)\b/.test(n)) {
+      material = 'Industrial Nitrocellulose Solvent Formulation';
+    } else if (/\b(pulse oximeter|oximeter)\b/.test(n)) {
+      material = 'Medical-Grade ABS Housing with OLED Digital Sensor';
+    } else if (/\b(coverall|ppe)\b/.test(n)) {
+      material = 'Breathable Laminated Non-Woven SMS Polypropylene';
+    } else if (/\b(n95|respirator|protective mask|face masks?)\b/.test(n)) {
+      material = n.includes('cotton') ? 'Breathable Multi-Layer Cotton Fabric' : 'Multi-Layer Melt-Blown Non-Woven Filter Fabric';
     } else if (/\b(sharpener|paper cutter|cutter|scraper)\b/.test(n)) {
       material = 'Hardened Steel Blade with Ergonomic ABS Body';
-    } else if (/\b(paper clips?|binder clips?|clips)\b/.test(n)) {
-      material = n.includes('plastic') ? 'Plastic-Coated Steel Wire' : 'Tempered Steel Wire';
     } else if (/\brubber bands?\b/.test(n)) {
       material = n.includes('nylon') ? 'High-Elasticity Nylon Rubber' : 'High-Elasticity Natural Rubber';
     } else if (/\benvelopes?\b/.test(n)) {
       material = n.includes('cloth') ? 'Cloth-Lined Heavy Kraft Paper' : 'Heavy-Duty Kraft Paper';
-    } else if (/\bface masks?\b/.test(n)) {
-      material = n.includes('cotton') ? 'Breathable Multi-Layer Cotton Fabric' : 'Non-Woven Protective Filter Fabric';
     } else if (/\bcopper\b/.test(n) && /\bbottle\b/.test(n)) {
       material = 'Food-Grade Pure Copper with Leak-Proof Cap';
     } else if (/\b(hand dryer|jet hand dryer)\b/.test(n)) {
@@ -1174,10 +1202,18 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
 
       if (extracted.length > 0) {
         size = extracted.slice(0, 2).join(', ');
+      } else if (/\b(document paper tray|document tray|paper tray|tier set)\b/.test(n)) {
+        size = 'A4 / FC Tier Stack (2–4 Tier)';
       } else if (/\b(wirebound|spiral)\b/.test(n) && /\bnotepads?\b/.test(n)) {
         size = '10.5 × 7 cm (Pocket Spiral Notepad)';
-      } else if (/\bclassmate\b/.test(n) || /\b(notebooks?|long note)\b/.test(n)) {
-        size = /\blong\b/.test(n) ? 'Long Book Format (A4 / King Size)' : 'A4 / A5 / Long Book Format';
+      } else if (/\bclassmate\b/.test(n) || /\b(notebooks?|note\s*books?|long note)\b/.test(n)) {
+        size = /\blong\b/.test(n) ? 'Long Book Format (A4 / King Size)' : 'A4 / A5 / Long Size';
+      } else if (/\b(scribbling|writing pad)\b/.test(n)) {
+        size = 'A5 / A4 Writing Pad Format';
+      } else if (/\bsticky notes?\b/.test(n)) {
+        size = '76 × 76 mm (3 × 3 in) Pad';
+      } else if (/\bcarbon paper\b/.test(n)) {
+        size = 'A4 / Foolscap (F/S) Sheets';
       } else if (/\b(diar(?:y|ies)|registers?)\b/.test(n)) {
         size = 'A5 / B5 Executive Format';
       } else if (/\bcopier paper\b/.test(n)) {
@@ -1190,20 +1226,52 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = 'No. 10 / 24/6 Pin Capacity (Up to 20 Sheets)';
       } else if (/\b(punching machine|paper punch|punch machine)\b/.test(n)) {
         size = '2-Hole Standard (80 mm Pitch)';
+      } else if (/\b(pencils?)\b/.test(n)) {
+        size = 'HB Full-Length Wooden Pencil';
+      } else if (/\berasers?\b/.test(n)) {
+        size = 'Dust-Free Pocket Block';
+      } else if (/\bstamp pad\b/.test(n)) {
+        size = n.includes('ink') ? '15 ml – 50 ml Refill Bottle' : 'Medium / Large Ink Pad';
+      } else if (/\b(binder clips?)\b/.test(n)) {
+        size = '15 mm – 51 mm Assorted Clips';
+      } else if (/\b(gem clips?|paper clips?)\b/.test(n)) {
+        size = '28 mm / 35 mm Standard Clips';
+      } else if (/\b(paper pins?)\b/.test(n)) {
+        size = '26 mm Office Pins Box';
       } else if (/\b(pens?|ballpoint|gel pen)\b/.test(n) && !/\bpen drive\b/.test(n)) {
         size = '0.5 – 0.7 mm Fine Writing Tip';
       } else if (/\b(markers?|highlighters?)\b/.test(n)) {
         size = n.includes('chisel') ? 'Chisel Tip (1 – 5 mm Line Width)' : 'Bullet / Chisel Tip';
-      } else if (/\b(paper cutter|cutter)\b/.test(n)) {
-        size = '9 mm / 18 mm Snap-Off Blade';
+      } else if (/\b(paper cutter|cutter|scraper)\b/.test(n)) {
+        size = '9 mm / 18 mm Replaceable Blade';
       } else if (/\b(ruler|measuring scale)\b/.test(n)) {
         size = '30 cm (12 in) Metric & Imperial Scale';
       } else if (/\b(sharpener)\b/.test(n)) {
         size = 'Standard 8 mm Pencil Bore';
-      } else if (/\b(paper clips?|rubber bands?)\b/.test(n)) {
-        size = 'Assorted Office Sizes';
+      } else if (/\brubber bands?\b/.test(n)) {
+        size = 'Assorted Office Band Sizes';
       } else if (/\benvelopes?\b/.test(n)) {
         size = 'A4 / C4 / Foolscap Document Size';
+      } else if (/\b(name plate|id card|badge holder)\b/.test(n)) {
+        size = 'Standard Desk / Badge Size (85 × 54 mm)';
+      } else if (/\bcalculator\b/.test(n)) {
+        size = '12-Digit Large Display Desktop Unit';
+      } else if (/\bprojector\b/.test(n)) {
+        size = 'Full HD 1080p Wide-Throw Projection';
+      } else if (/\b(currency|counting machine)\b/.test(n)) {
+        size = 'Up to 1000 Notes / Min Counting Speed';
+      } else if (/\bshoe polish machine\b/.test(n)) {
+        size = 'Compact Floor-Standing Dual-Brush Unit';
+      } else if (/\b(insect killer|fly catcher)\b/.test(n)) {
+        size = 'Wall-Mount / Hanging UV Coverage Unit';
+      } else if (/\b(mosquito|repellent)\b/.test(n)) {
+        size = 'Plug-In Vaporizer + 45 ml Refill';
+      } else if (/\b(pulse oximeter|oximeter)\b/.test(n)) {
+        size = 'Compact Fingertip Clip-On Unit';
+      } else if (/\b(coverall|ppe)\b/.test(n)) {
+        size = 'Universal Free Size (L / XL)';
+      } else if (/\b(n95|respirator|protective mask|face masks?)\b/.test(n)) {
+        size = 'Universal Fit with Ear Loops / Headband';
       } else if (/\bcopper\b/.test(n) && /\bbottle\b/.test(n)) {
         size = '750 ml – 1 L Capacity';
       } else if (/\b(shredder|shredding machine|binding machine)\b/.test(n)) {
@@ -1230,38 +1298,60 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = 'Small / Medium / Large Bin Fit';
       } else if (/\b(wringers?|trolleys?)\b/.test(n)) {
         size = '20–36 L Commercial Capacity';
+      } else if (/\b(drum|barrel)\b/.test(n)) {
+        size = '50 L – 200 L Industrial Drum Range';
       } else if (/\b(dustbins?|bins?)\b/.test(n)) {
         size = '10 L – 120 L Commercial Range';
-      } else if (/\b(caddy|storage box)\b/.test(n)) {
-        size = 'Multi-Compartment Carry Format';
+      } else if (/\b(dust ?pans?)\b/.test(n)) {
+        size = 'Wide-Mouth Commercial Dustpan Format';
+      } else if (/\b(caddy|storage box|cleaning kit)\b/.test(n)) {
+        size = 'Multi-Tool / Compartment Carry Format';
+      } else if (/\b(extension pole|telescopic)\b/.test(n)) {
+        size = 'Extendable Reach (Up to 3 – 6 m)';
+      } else if (/\b(wet floor|caution)\b/.test(n)) {
+        size = 'Foldable A-Frame Floor Standing (60 cm)';
+      } else if (/\burinal screen\b/.test(n)) {
+        size = 'Universal Urinal Bowl Fit';
+      } else if (/\b(anti-fatigue|mat roll)\b/.test(n)) {
+        size = 'Roll / Cut-to-Length Floor Matting';
+      } else if (/\b(welcome mat|door mat|mats?)\b/.test(n)) {
+        size = 'Entrance Commercial Mat Format';
       } else if (/\b(gloves?)\b/.test(n)) {
         size = 'Medium / Large Hand Fit';
-      } else if (/\b(face masks?)\b/.test(n)) {
-        size = 'Free Size with Elastic Ear Loops';
       } else if (/\b(cloth|duster|banian)\b/.test(n)) {
         size = 'Commercial Cleaning Cloth Format';
       } else if (/\b(wipers?|squeegees?)\b/.test(n)) {
         size = '12 – 18 in Cleaning Blade Width';
-      } else if (/\b(scrub|scrubber|sponge|brushes?|brooms?|mops?)\b/.test(n)) {
+      } else if (/\b(scrub|scrubbing|scrubber|sponge|brush|brushes|broom|brooms|mop|mops|cobweb|cob web)\b/.test(n)) {
         size = 'Full-Length / Handheld Ergonomic Format';
-      } else if (/\b(phenyl|cleaner|dish wash|dishwash|handwash|sanitizer|chemicals?|taski|degreaser)\b/.test(n)) {
+      } else if (/\b(exo|round bar|dishwash bar)\b/.test(n)) {
+        size = '200 g – 500 g Tub / Bar';
+      } else if (/\b(caustic soda|naphthalene)\b/.test(n)) {
+        size = '500 g / 1 kg / Bulk Pack';
+      } else if (/\b(gum paste|fevicol|adhesive)\b/.test(n)) {
+        size = '50 g – 700 ml Tube / Bottle';
+      } else if (/\bbutter paper\b/.test(n)) {
+        size = 'Roll / Sheet Pack Format';
+      } else if (/\b(phenyl|cleaner|dish wash|dishwash|handwash|hand wash|sanitizer|chemicals?|taski|degreaser|thinner|humic acid|soap oil|polish|liquid)\b/.test(n)) {
         size = '500 ml / 1 L / 5 L';
       } else if (/\b(spray|freshener)\b/.test(n)) {
         size = '250 ml – 400 ml Can';
       } else if (/\b(cello tapes?|floor marking tapes?|tapes?)\b/.test(n)) {
         size = '48 mm × 50 m Roll';
-      } else if (/\b(bubble sheet|stretch|thermocol|packing patti)\b/.test(n)) {
+      } else if (/\b(strapping roll|packing patti)\b/.test(n)) {
+        size = '12 mm / 15 mm Industrial Strapping Roll';
+      } else if (/\b(bubble sheet|stretch|thermocol)\b/.test(n)) {
         size = 'Industrial Roll / Sheet Format';
       } else if (/\b(toners?|cartridges?)\b/.test(n)) {
         size = 'OEM Standard Page Yield';
-      } else if (/\b(pin\s*up|notice boards?|white ?boards?|pin boards?|display boards?|pegboard|sliding board|stands?|magazine rack)\b/.test(n)) {
+      } else if (/\b(pin\s*up|notice boards?|white ?boards?|pin boards?|display boards?|welcome board|up down boards?|pegboard|sliding board|stands?|magazine rack)\b/.test(n)) {
         size = '2 × 3 ft / 3 × 4 ft / 4 × 6 ft Format';
       } else if (/\bqueue manager\b/.test(n)) {
         size = '2 m Retractable Belt Length';
       } else if (normalizedExplicitSize) {
         size = normalizedExplicitSize;
       } else {
-        size = 'Commercial Format';
+        size = 'Commercial Workplace Format';
       }
     }
   }

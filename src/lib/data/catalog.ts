@@ -1830,7 +1830,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Scrubbing Pad",
       "Material / Build": "Abrasive Nylon Scouring Fiber / Foam",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Pack"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
@@ -1991,7 +1991,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Toilet Cleaning Brush",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "cloths-scrubbers-brushes",
@@ -2806,7 +2806,7 @@ const RAW_PRODUCTS: any[] = [
     "specifications": {
       "Brand": "Kent",
       "Model / Variant": "KS 12",
-      "Material / Build": "Commercial Electronic / OEM-Grade Build",
+      "Material / Build": "Metal Chassis with Thermal Silicone Rollers",
       "Size / Capacity": "Up to A3 / 12 in Lamination Width",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
@@ -3055,7 +3055,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Golden Letter for Welcome Board",
       "Material / Build": "Molded Acrylic / ABS Embossed Lettering",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "2 × 3 ft / 3 × 4 ft / 4 × 6 ft Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "boards-visual-display",
@@ -3090,7 +3090,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Alkosign",
       "Model / Variant": "Motorized Dependent Up Down Boards",
       "Material / Build": "Anodized Aluminum Frame with Commercial Display Surface",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "2 × 3 ft / 3 × 4 ft / 4 × 6 ft Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "writing-instruments",
@@ -3641,7 +3641,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Gum Paste",
       "Material / Build": "Non-Toxic Water-Based Paper Adhesive Paste",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "50 g – 700 ml Tube / Bottle",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "adhesives-packaging-tools",
@@ -3781,7 +3781,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Innofitt",
       "Model / Variant": "Name Plate Plain -",
       "Material / Build": "Food-Grade Disposable Paper / Wood",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Standard Desk / Badge Size (85 × 54 mm)",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "boards-visual-display",
@@ -3997,7 +3997,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Gobbler",
       "Model / Variant": "PX9900",
       "Material / Build": "Metal Chassis with Heavy-Duty ABS Housing",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Up to 1000 Notes / Min Counting Speed",
       "Pack Size / UOM": "1 Unit (Piece)"
     },
     "subcategoryId": "currency-counting-machines",
@@ -4147,7 +4147,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Butter Paper",
       "Material / Build": "Food-Grade Translucent Greaseproof Paper",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Roll / Sheet Pack Format",
       "Pack Size / UOM": "1 Roll"
     },
     "subcategoryId": "office-pantry-essentials",
@@ -4754,7 +4754,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Humic Acid Liquid",
       "Material / Build": "Commercial Liquid Cleaning Formulation",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "500 ml / 1 L / 5 L",
       "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
@@ -4948,7 +4948,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Hi Clean Liquid Soap Oil",
       "Material / Build": "Liquid / Gel Surfactant Formulation",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "500 ml / 1 L / 5 L",
       "Pack Size / UOM": "1 Bottle / Can"
     },
     "subcategoryId": "cleaning-chemicals",
@@ -5424,7 +5424,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Shoe Polish Machine",
       "Material / Build": "Powder-Coated Metal Chassis with Motorized Polishing Buffers",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Compact Floor-Standing Dual-Brush Unit",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -6993,7 +6993,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Exo",
       "Model / Variant": "Round Bar",
       "Material / Build": "Anti-Bacterial Surfactant Scouring Bar",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "200 g – 500 g Tub / Bar",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -7281,7 +7281,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Toilet Brush Round",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -7326,7 +7326,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Carpet Brush",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -7375,7 +7375,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Road Cleaning Brush",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -7469,7 +7469,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Washbasin Brush",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -7515,7 +7515,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Cobweb Stick Sunflower",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -7561,7 +7561,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Dust Pan with Brush Set",
       "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Wide-Mouth Commercial Dustpan Format",
       "Pack Size / UOM": "1 Set"
     }
   },
@@ -8265,7 +8265,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Cob Web Brush Curved",
       "Material / Build": "Polypropylene Bristles / Yarn with Durable Handle",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Full-Length / Handheld Ergonomic Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -8453,7 +8453,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Rubber Welcome Mat",
       "Material / Build": "Heavy-Duty Industrial Rubber",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Entrance Commercial Mat Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -8502,7 +8502,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Cotton Door Mat",
       "Material / Build": "100% Cotton Fabric",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "14 × 22 inch",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -8548,7 +8548,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Plastic Handheld Dustpan",
       "Material / Build": "Heavy-Duty Virgin ABS / HDPE Plastic",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Wide-Mouth Commercial Dustpan Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -8957,7 +8957,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Telescopic Aluminum Extension Pole",
       "Material / Build": "Anodized Aluminum Alloy",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "E × tendable Reach (Up to 3 – 6 m)",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -9003,7 +9003,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Caution Wet Floor Sign Board",
       "Material / Build": "High-Visibility Injection-Molded Polypropylene (PP)",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Foldable A-Frame Floor Standing (60 cm)",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -9093,7 +9093,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Professional Glass Cleaning Kit Box",
       "Material / Build": "Aluminum T-Bar, Rubber Squeegee & Microfiber Sleeve",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Multi-Tool / Compartment Carry Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -9138,7 +9138,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Commercial Insect Killer Fly Catcher Machine",
       "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Wall-Mount / Hanging UV Coverage Unit",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -9274,7 +9274,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Floor and Glass Scraper Tool",
       "Material / Build": "Hardened Steel Blade with Ergonomic ABS Body",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "9 mm / 18 mm Replaceable Blade",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -9367,7 +9367,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Goodknight",
       "Model / Variant": "Mosquito Repellent Machine Set",
       "Material / Build": "Heat-Resistant ABS Vaporizer with Liquid Refill",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Plug-In Vaporizer + 45 ml Refill",
       "Pack Size / UOM": "1 Set"
     }
   },
@@ -9457,7 +9457,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Caustic Soda Flakes",
       "Material / Build": "Industrial-Grade Sodium Hydroxide Flakes",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "500 g / 1 kg / Bulk Pack",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -9594,7 +9594,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "All Out",
       "Model / Variant": "Mosquito Repellent Machine Set",
       "Material / Build": "Heat-Resistant ABS Vaporizer with Liquid Refill",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Plug-In Vaporizer + 45 ml Refill",
       "Pack Size / UOM": "1 Set"
     }
   },
@@ -10187,8 +10187,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Cleaning Thinner NC Thinner",
-      "Material / Build": "Commercial Housekeeping-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Industrial Nitrocellulose Solvent Formulation",
+      "Size / Capacity": "500 ml / 1 L / 5 L",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -10234,7 +10234,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Urinal Screen Anti-Splash Mats",
       "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Universal Urinal Bowl Fit",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -10324,7 +10324,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Industrial Rubber Anti-Fatigue Mat Roll",
       "Material / Build": "Heavy-Duty Industrial Rubber",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Roll / Cut-to-Length Floor Matting",
       "Pack Size / UOM": "1 Roll"
     }
   },
@@ -10465,7 +10465,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Pure White Naphthalene Balls",
       "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "500 g / 1 kg / Bulk Pack",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -11120,7 +11120,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Industrial Plastic Storage Drum Barrel",
       "Material / Build": "OEM Precision Toner / Ink Assembly",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "50 L – 200 L Industrial Drum Range",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -11444,7 +11444,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Diversey",
       "Model / Variant": "Suma Inox D7.1 Stainless Steel Polish",
       "Material / Build": "Stainless Steel (Commercial Grade)",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "5 L",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -11763,7 +11763,7 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "JK Paper",
       "Model / Variant": "JK Sparkle Multipurpose Paper A4",
-      "Material / Build": "Commercial Office-Grade Material",
+      "Material / Build": "Wood-Free Virgin Paper",
       "Size / Capacity": "75/80 GSM / A4",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
@@ -12131,7 +12131,7 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Compu",
       "Model / Variant": "Color A4 Color Paper 200 GSM",
-      "Material / Build": "Commercial Office-Grade Material",
+      "Material / Build": "Wood-Free Virgin Paper",
       "Size / Capacity": "200 GSM / A4",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
@@ -12223,7 +12223,7 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "A4 Sheet Protector Clear Sheet",
-      "Material / Build": "Commercial Office-Grade Material",
+      "Material / Build": "Clear Archival Polypropylene (PP) Film",
       "Size / Capacity": "A4",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
@@ -13218,7 +13218,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Nataraj",
       "Model / Variant": "HB Wooden Pencils Pack",
       "Material / Build": "Seasoned Hardwood",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "HB Full-Length Wooden Pencil",
       "Pack Size / UOM": "1 Pack"
     }
   },
@@ -13262,8 +13262,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Apsara",
       "Model / Variant": "Dust Free / Nataraj Plasto Eraser Pack",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Dust-Free Soft PVC / Rubber Compound",
+      "Size / Capacity": "Dust-Free Pocket Block",
       "Pack Size / UOM": "1 Pack"
     }
   },
@@ -13353,7 +13353,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Fevicol",
       "Model / Variant": "MR Adhesive Tube",
       "Material / Build": "Non-Toxic Water-Based Paper Adhesive Paste",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "50 g – 700 ml Tube / Bottle",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -13583,7 +13583,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Box Packaging Strapping Roll",
       "Material / Build": "Multi-Ply Corrugated Kraft Board",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "12 mm / 15 mm Industrial Strapping Roll",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -13672,8 +13672,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Faber-Castell",
       "Model / Variant": "Office Stamp Pad",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Absorbent Felt Pad in Hinged Case",
+      "Size / Capacity": "Medium / Large Ink Pad",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -13718,7 +13718,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Stamp Pad Ink Bottle",
       "Material / Build": "OEM Precision Toner / Ink Assembly",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "15 ml – 50 ml Refill Bottle",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -13808,7 +13808,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Metal Binder Clips",
       "Material / Build": "Tempered Steel Wire",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "15 mm – 51 mm Assorted Clips",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -13899,7 +13899,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Steel Wire Gem Clips Pack",
       "Material / Build": "Tempered Steel Wire",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "28 mm / 35 mm Standard Clips",
       "Pack Size / UOM": "1 Pack"
     }
   },
@@ -13944,8 +13944,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Kores",
       "Model / Variant": "Sapphire Carbon Paper Pack",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Wax-Coated Transfer Carbon Paper",
+      "Size / Capacity": "A4 / Foolscap (F/S) Sheets",
       "Pack Size / UOM": "1 Pack"
     }
   },
@@ -14040,7 +14040,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "3M Post-it",
       "Model / Variant": "Post-it Self Adhesive Sticky Notes Pad",
       "Material / Build": "70–80 GSM Wood-Free Paper, Laminated Cover",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "76 × 76 mm (3 × 3 in) Pad",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14084,8 +14084,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Office Steel Paper Pins Box",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Nickel-Plated Tempered Steel Wire",
+      "Size / Capacity": "26 mm Office Pins Bo ×",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14131,8 +14131,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Casio",
       "Model / Variant": "Electronic Desk Calculator",
-      "Material / Build": "Commercial Electronic / OEM-Grade Build",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "ABS Housing with Dual Solar & Battery Digital Display",
+      "Size / Capacity": "12-Digit Large Display Desktop Unit",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14177,8 +14177,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Document Paper Tray Tier Set",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Powder-Coated Steel / Wire Mesh",
+      "Size / Capacity": "A4 / FC Tier Stack (2–4 Tier)",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14267,8 +14267,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Office Hardbound Note Book",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "70–80 GSM Paper, Hardbound Cover",
+      "Size / Capacity": "A4 / A5 / Long Size",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14493,7 +14493,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Marshal",
       "Model / Variant": "Quality Scribbling Writing Pad",
       "Material / Build": "70–80 GSM Wood-Free Paper, Laminated Cover",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "A5 / A4 Writing Pad Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14583,7 +14583,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Corporate Accounts Entry Register",
       "Material / Build": "70–80 GSM Wood-Free Paper, Laminated Cover",
-      "Size / Capacity": "A5 / B5 Executive Format",
+      "Size / Capacity": "A5 / B5 E × ecutive Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14627,7 +14627,7 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Desk Visiting Card Holder Book",
-      "Material / Build": "Commercial Office-Grade Material",
+      "Material / Build": "Durable Polypropylene (PP) Cover with Clear PVC Sleeves",
       "Size / Capacity": "120–240 Card Capacity",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
@@ -14673,7 +14673,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Executive Hardbound Daily Diary",
       "Material / Build": "70–80 GSM Ruled Paper, Hardbound Cover",
-      "Size / Capacity": "A5 / B5 Executive Format",
+      "Size / Capacity": "A5 / B5 E × ecutive Format",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14717,8 +14717,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "High Definition Conference Projector",
-      "Material / Build": "Commercial Electronic / OEM-Grade Build",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Commercial ABS Chassis with HD Optical Lens Assembly",
+      "Size / Capacity": "Full HD 1080p Wide-Throw Projection",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14763,7 +14763,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "OfficeBazzar",
       "Model / Variant": "Acrylic ID Card Badge Holder with Lanyard",
       "Material / Build": "Clear Cast Acrylic",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "Standard Desk / Badge Size (85 × 54 mm)",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -14858,8 +14858,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Venus",
       "Model / Variant": "V4400 N95 Protective Respirator Mask",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Multi-Layer Melt-Blown Non-Woven Filter Fabric",
+      "Size / Capacity": "Universal Fit with Ear Loops / Headband",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -15002,8 +15002,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Yellow Disposable Protective Mask",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Multi-Layer Melt-Blown Non-Woven Filter Fabric",
+      "Size / Capacity": "Universal Fit with Ear Loops / Headband",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -15188,8 +15188,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Full Body Coverall PPE Safety Kit",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Breathable Laminated Non-Woven SMS Polypropylene",
+      "Size / Capacity": "Universal Free Size (L / × L)",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -15280,8 +15280,8 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Jziki",
       "Model / Variant": "Digital Fingertip Pulse Oximeter",
-      "Material / Build": "Commercial Office-Grade Material",
-      "Size / Capacity": "Standard Commercial Size",
+      "Material / Build": "Medical-Grade ABS Housing with OLED Digital Sensor",
+      "Size / Capacity": "Compact Fingertip Clip-On Unit",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -15372,7 +15372,7 @@ const RAW_PRODUCTS: any[] = [
       "Brand": "Lifebuoy",
       "Model / Variant": "Germ Protection Liquid Hand Wash",
       "Material / Build": "Liquid / Gel Surfactant Formulation",
-      "Size / Capacity": "Standard Commercial Size",
+      "Size / Capacity": "500 ml / 1 L / 5 L",
       "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
@@ -23354,7 +23354,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Verified Supplier Photography",
       "availability": "Available on Quotation / RFQ",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Verified Supplier Photo Asset"
+      "stockVerification": "Verified Supplier Photo Asset",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Mesh Document Tray Desk Organizer",
+      "Material / Build": "Powder-Coated Steel / Wire Mesh",
+      "Size / Capacity": "A4 / FC Tier Stack (2–4 Tier)",
+      "Pack Size / UOM": "Standard Commercial Pack"
     }
   },
   {
