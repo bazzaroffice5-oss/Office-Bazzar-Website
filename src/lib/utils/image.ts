@@ -910,7 +910,10 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   if (val === null || val === undefined) return true;
   const s = String(val).trim().toLowerCase();
   if (!s) return true;
-  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|commercial( workplace)? format|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
+  if (/\b(commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format)\b/.test(s)) {
+    return true;
+  }
+  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
     s
   );
 }
@@ -1196,6 +1199,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       material = 'Aluminum T-Bar, Rubber Squeegee & Microfiber Sleeve';
     } else if (/\bplastic storage box\b/.test(n)) {
       material = 'Virgin Polypropylene (PP) with Locking Lid';
+    } else if (/\bpaper cup dispenser\b|\bcup dispenser\b/.test(n)) {
+      material = 'Transparent Polycarbonate Tube, ABS Wall Mount';
     } else if (/\bdispenser\b/.test(n)) {
       material = /\b(stainless steel|ss)\b/.test(n) ? 'Stainless Steel (Commercial Grade)' : 'Heavy-Duty Virgin ABS Plastic';
     } else if (/\bkeyboard tray\b/.test(n)) {
@@ -1409,14 +1414,26 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = '1.5 m – 3 m Standard Length';
       } else if (/\b(hand dryer)\b/.test(n)) {
         size = 'Wall-Mount Compact Unit';
+      } else if (/\bpaper cup dispenser\b|\bcup dispenser\b/.test(n)) {
+        size = '50–80 Cups (150–250 ml / 5–7 oz)';
       } else if (/\bsoap dispenser\b/.test(n)) {
         size = '500 ml – 1000 ml Tank Capacity';
-      } else if (/\bdispenser\b/.test(n)) {
-        size = 'Wall-Mount Commercial Format';
+      } else if (/\bair freshener dispenser\b/.test(n)) {
+        size = '300 ml Aerosol Refill Compatible';
+      } else if (/\bshoe cover dispenser\b/.test(n)) {
+        size = '30–50 Shoe Covers Capacity';
+      } else if (/\bhrt\b/.test(n) && /\bdispenser\b/.test(n)) {
+        size = 'Up to 200 mm Roll Diameter';
+      } else if (/\b(m-fold|c-fold|c\/m fold|tissue)\b/.test(n) && /\bdispenser\b/.test(n)) {
+        size = '200–300 Folded Sheets Capacity';
+      } else if (/\btoilet roll dispenser\b/.test(n)) {
+        size = '1 Standard / Jumbo Toilet Roll';
+      } else if (/\bkitchen roll dispenser\b/.test(n)) {
+        size = '1 Standard Kitchen Roll';
       } else if (/\btoilet rolls?\b/.test(n)) {
         size = '2-Ply Commercial Roll';
       } else if (/\b(napkins?|tissues?|paper towels?|kitchen towel|towels?)\b/.test(n)) {
-        size = '2-Ply Folded / Roll Format';
+        size = '2-Ply Folded / Roll';
       } else if (/\b(garbage bags?|trash bags?)\b/.test(n)) {
         size = 'Small / Medium / Large Bin Fit';
       } else if (/\b(wringers?|trolleys?)\b/.test(n)) {
@@ -1425,10 +1442,6 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = '50 L – 200 L Industrial Drum Range';
       } else if (/\b(dustbins?|bins?)\b/.test(n)) {
         size = '10 L – 120 L Commercial Range';
-      } else if (/\b(dust ?pans?)\b/.test(n)) {
-        size = 'Wide-Mouth Commercial Dustpan Format';
-      } else if (/\b(caddy|storage box|cleaning kit)\b/.test(n)) {
-        size = 'Multi-Tool / Compartment Carry Format';
       } else if (/\b(extension pole|telescopic)\b/.test(n)) {
         size = 'Extendable Reach (Up to 3 – 6 m)';
       } else if (/\b(wet floor|caution)\b/.test(n)) {
@@ -1437,24 +1450,16 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = 'Universal Urinal Bowl Fit';
       } else if (/\b(anti-fatigue|mat roll)\b/.test(n)) {
         size = 'Roll / Cut-to-Length Floor Matting';
-      } else if (/\b(welcome mat|door mat|mats?)\b/.test(n)) {
-        size = 'Entrance Commercial Mat Format';
       } else if (/\b(gloves?)\b/.test(n)) {
         size = 'Medium / Large Hand Fit';
-      } else if (/\b(cloth|duster|banian)\b/.test(n)) {
-        size = 'Commercial Cleaning Cloth Format';
       } else if (/\b(wipers?|squeegees?)\b/.test(n)) {
         size = '12 – 18 in Cleaning Blade Width';
-      } else if (/\b(scrub|scrubbing|scrubber|sponge|brush|brushes|broom|brooms|mop|mops|cobweb|cob web)\b/.test(n)) {
-        size = 'Full-Length / Handheld Ergonomic Format';
       } else if (/\b(exo|round bar|dishwash bar)\b/.test(n)) {
         size = '200 g – 500 g Tub / Bar';
       } else if (/\b(caustic soda|naphthalene)\b/.test(n)) {
         size = '500 g / 1 kg / Bulk Pack';
       } else if (/\b(gum paste|fevicol|adhesive)\b/.test(n)) {
         size = '50 g – 700 ml Tube / Bottle';
-      } else if (/\bbutter paper\b/.test(n)) {
-        size = 'Roll / Sheet Pack Format';
       } else if (/\bvacuum cleaner\b/.test(n)) {
         size = '15 L – 30 L Tank Capacity';
       } else if (/\b(phenyl|cleaner|dish wash|dishwash|handwash|hand wash|sanitizer|chemicals?|taski|degreaser|thinner|humic acid|soap oil|polish|liquid)\b/.test(n)) {
