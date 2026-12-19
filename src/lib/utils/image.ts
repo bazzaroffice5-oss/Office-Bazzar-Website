@@ -1258,6 +1258,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       material = 'ABS Housing with Solid-State Electronics';
     } else if (/\b(soap|handwash|hand wash|sanitizer|dish wash|dishwash)\b/.test(n)) {
       material = 'Liquid / Gel Surfactant Formulation';
+    } else if (/\bvacuum cleaner\b/.test(n)) {
+      material = 'Stainless Steel / Heavy-Duty ABS Tank with High-Suction Motor';
     } else if (/\b(phenyl|cleaner|disinfectant|chemicals?|detergent|bleach|acid|harpic|lizol|colin|taski|dettol|degreaser)\b/.test(n)) {
       material = 'Commercial Liquid Cleaning Formulation';
     } else if (/\b(freshener|spray|insect|hit|odonil|aer|naphthalene)\b/.test(n)) {
@@ -1295,6 +1297,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
   if (!size) {
     if (/\bkeyboard tray\b/.test(n)) {
       size = 'Under-Desk Slide-Out Format';
+    } else if (/\bvacuum cleaner\b/.test(n)) {
+      size = '15 L – 30 L Tank Capacity';
     } else {
       const imageHintText = Array.isArray(input.imageHints)
         ? input.imageHints
@@ -1451,6 +1455,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = '50 g – 700 ml Tube / Bottle';
       } else if (/\bbutter paper\b/.test(n)) {
         size = 'Roll / Sheet Pack Format';
+      } else if (/\bvacuum cleaner\b/.test(n)) {
+        size = '15 L – 30 L Tank Capacity';
       } else if (/\b(phenyl|cleaner|dish wash|dishwash|handwash|hand wash|sanitizer|chemicals?|taski|degreaser|thinner|humic acid|soap oil|polish|liquid)\b/.test(n)) {
         size = '500 ml / 1 L / 5 L';
       } else if (/\b(spray|freshener)\b/.test(n)) {
@@ -1509,14 +1515,30 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       pack = '1 Ream (500 Sheets)';
     } else if (/\b(set|with brush|kit)\b/.test(n)) {
       pack = '1 Set';
-    } else if (/\b(dispenser|trolley|dustbin|bin|shredder|shredding machine|laminat|counting|toner|cartridge|cable|adaptor|adapter|stand|pin\s*up|notice board|white ?board|pin board|display board|pegboard|sliding board|pole|punching|stapler|keyboard tray|bucket|mop|broom|wiper|brush|duster|stanchion|queue manager|queue barrier|calculator|projector|printer|hard disk|pen drive|hand dryer|shoe polish|oximeter|bottle)\b/.test(n)) {
+    } else if (/\b(vacuum cleaner|dispenser|trolley|dustbin|bin|shredder|shredding machine|laminat|counting|toner|cartridge|cable|adaptor|adapter|stand|pin\s*up|notice board|white ?board|pin board|display board|pegboard|sliding board|pole|punching|stapler|keyboard tray|bucket|mop|broom|wiper|brush|duster|stanchion|queue manager|queue barrier|calculator|projector|printer|hard disk|pen drive|hand dryer|shoe polish|oximeter|bottle)\b/.test(n)) {
       pack = '1 Unit (Piece)';
     } else if (/\b(tapes?|toilet rolls?|mat roll|strapping roll|packing patti|stretch|bubble|butter paper)\b/.test(n)) {
       pack = '1 Roll';
     } else if (/\b(spray|freshener|hit)\b/.test(n)) {
-      pack = '1 Spray Can';
+      const singleVol = size.match(/^(\d+(?:\.\d+)?)\s*(ml|L)$/i);
+      if (singleVol) {
+        const qty = parseFloat(singleVol[1]);
+        const unit = singleVol[2];
+        const container = unit.toLowerCase() === 'l' && qty >= 2 ? 'Can' : /\bliquid\b/.test(n) ? 'Bottle' : 'Spray Can';
+        pack = `1 ${container} (${singleVol[1]} ${unit})`;
+      } else {
+        pack = /\bliquid\b/.test(n) ? '1 Bottle / Can' : '1 Spray Can';
+      }
     } else if (/\b(cleaner|phenyl|dish wash|dishwash|handwash|hand wash|sanitizer|liquid|gel|taski|dettol|harpic|lizol|colin|thinner|degreaser|polish|ink bottle)\b/.test(n)) {
-      pack = '1 Bottle / Can';
+      const singleVol = size.match(/^(\d+(?:\.\d+)?)\s*(ml|L)$/i);
+      if (singleVol) {
+        const qty = parseFloat(singleVol[1]);
+        const unit = singleVol[2];
+        const container = unit.toLowerCase() === 'l' && qty >= 2 ? 'Can' : 'Bottle';
+        pack = `1 ${container} (${singleVol[1]} ${unit})`;
+      } else {
+        pack = '1 Bottle / Can';
+      }
     } else if (/\bcarton\b/.test(n)) {
       pack = '1 Carton';
     } else if (/\b(box)\b/.test(n) && !/\bbox file\b/.test(n)) {

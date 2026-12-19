@@ -1431,7 +1431,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1001.webp"
     ],
@@ -1469,7 +1469,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1002.webp"
     ],
@@ -1507,7 +1507,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1003.webp"
     ],
@@ -1545,7 +1545,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1004.webp"
     ],
@@ -1583,7 +1583,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1005.webp"
     ],
@@ -1621,7 +1621,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1006.webp",
       "/assets/products/catalog_2026/OB-STA-1006_alt1.webp"
@@ -1660,7 +1660,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1007.webp"
     ],
@@ -1698,7 +1698,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1008.webp",
       "/assets/products/catalog_2026/OB-STA-1008-alt-1.webp"
@@ -1737,7 +1737,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-STA-1009.webp"
     ],
@@ -1775,7 +1775,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1010.webp"
     ],
@@ -1813,7 +1813,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1011.webp",
       "/assets/products/catalog_2026/OB-HOU-1011_alt1.webp"
@@ -1852,7 +1852,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1012.webp",
       "/assets/products/catalog_2026/OB-HOU-1012_alt1.webp",
@@ -1889,7 +1889,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1013.webp",
       "/assets/products/catalog_2026/OB-HOU-1013-alt-1.webp",
@@ -1931,7 +1931,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1014.webp",
       "/assets/product/wiper/mini-table-window-squeegee-wiper-6-piece-hexagonal-assorted-display.webp",
@@ -1971,7 +1971,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1015.webp",
       "/assets/products/catalog_2026/OB-HOU-1015-alt-1.webp",
@@ -2013,7 +2013,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1016.webp"
     ],
@@ -2051,7 +2051,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1017.webp",
       "/assets/product/collage/victor-rubber-household-gloves.webp",
@@ -2093,7 +2093,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1018.webp"
     ],
@@ -2128,7 +2128,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1019.webp",
       "/assets/product/wiper/window-glass-wiper-with-sponge-squeegee-blue-and-green-long-handle-pair.webp"
@@ -2167,7 +2167,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1020.webp",
       "/assets/products/catalog_2026/OB-HOU-1020-alt-1.webp",
@@ -2209,7 +2209,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1021.webp",
       "/assets/products/catalog_2026/OB-HOU-1021-alt-1.webp",
@@ -2251,7 +2251,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1022.webp",
       "/assets/products/catalog_2026/OB-HOU-1022-alt-1.webp"
@@ -2290,7 +2290,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1023.webp",
       "/assets/products/catalog_2026/OB-HOU-1023-alt-1.webp"
@@ -2329,7 +2329,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1024.webp"
     ],
@@ -2367,7 +2367,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1025.webp",
       "/assets/products/catalog_2026/OB-HOU-1025-alt-1.webp",
@@ -2409,7 +2409,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1026.webp",
       "/assets/products/catalog_2026/OB-HOU-1026_alt1.webp",
@@ -2446,7 +2446,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1027.webp",
       "/assets/product/collage/apple-paper-napkins-and-toilet-roll.webp",
@@ -2490,7 +2490,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-GAR-1028.webp",
       "/assets/products/catalog_2026/OB-GAR-1028-alt-1.webp",
@@ -2533,7 +2533,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-GAR-1029.webp"
     ],
@@ -2571,7 +2571,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-GAR-1030.webp",
       "/assets/product/garbage-bag/lazzo-biodegradable-bio-hazard-garbage-bag-above-75-micron-black-flat-view.webp",
@@ -2613,7 +2613,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-GAR-1031.webp"
     ],
@@ -2651,7 +2651,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-GAR-1032.webp"
     ],
@@ -2689,7 +2689,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-GAR-1033.webp"
     ],
@@ -2724,7 +2724,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1034.webp"
     ],
@@ -2759,7 +2759,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1035.webp"
     ],
@@ -2794,7 +2794,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1036.webp"
     ],
@@ -2829,7 +2829,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1037.webp"
     ],
@@ -2864,7 +2864,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1038.webp"
     ],
@@ -2899,7 +2899,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1039.webp",
       "/assets/products/catalog_2026/OB-COM-1039-alt-1.webp",
@@ -2937,7 +2937,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1040.webp"
     ],
@@ -2972,7 +2972,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COM-1041.webp"
     ],
@@ -3007,7 +3007,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1042.webp"
     ],
@@ -3042,7 +3042,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1043.webp"
     ],
@@ -3077,7 +3077,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1044.webp"
     ],
@@ -3112,7 +3112,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1045.webp"
     ],
@@ -3147,7 +3147,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1046.webp"
     ],
@@ -3182,7 +3182,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1047.webp"
     ],
@@ -3217,7 +3217,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1048.webp"
     ],
@@ -3252,7 +3252,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1049.webp",
       "/assets/products/catalog_2026/OB-BOA-1049-alt-1.webp",
@@ -3290,7 +3290,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-BOA-1050.webp"
     ],
@@ -3325,7 +3325,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Roll",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1051.webp",
       "/assets/products/catalog_2026/OB-PAC-1051-alt-1.webp"
@@ -3364,7 +3364,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Roll",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1052.webp"
     ],
@@ -3402,7 +3402,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1053.webp"
     ],
@@ -3440,7 +3440,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Roll",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1054.webp"
     ],
@@ -3478,7 +3478,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1055.webp"
     ],
@@ -3513,7 +3513,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1056.webp"
     ],
@@ -3548,7 +3548,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1057.webp",
       "/assets/product/packing-product/handheld-carton-tape-dispenser-gun-yellow-front-angle-view.webp",
@@ -3587,7 +3587,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1058.webp"
     ],
@@ -3625,7 +3625,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAC-1059.webp"
     ],
@@ -3663,7 +3663,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DIS-1060.webp"
     ],
@@ -3698,7 +3698,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DIS-1061.webp"
     ],
@@ -3733,7 +3733,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DIS-1062.webp"
     ],
@@ -3768,7 +3768,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DIS-1063.webp"
     ],
@@ -3803,7 +3803,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-SHR-1064.webp"
     ],
@@ -3841,7 +3841,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-SHR-1065.webp"
     ],
@@ -3876,7 +3876,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-SHR-1066.webp"
     ],
@@ -3911,7 +3911,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-SHR-1067.webp"
     ],
@@ -3946,7 +3946,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-SHR-1068.webp"
     ],
@@ -3981,7 +3981,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-SHR-1069-v2.webp"
     ],
@@ -4019,7 +4019,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1070.webp",
       "/assets/products/catalog_2026/OB-HOU-1070-alt-1.webp",
@@ -4058,7 +4058,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle (500 ml)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1071.webp"
     ],
@@ -4075,7 +4075,7 @@ const RAW_PRODUCTS: any[] = [
       "Model / Variant": "Glass Cleaner 500 Ml",
       "Material / Build": "Commercial Liquid Cleaning Formulation",
       "Size / Capacity": "500 ml",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Pack Size / UOM": "1 Bottle (500 ml)"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -4096,7 +4096,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1072.webp",
       "/assets/product/mix/modular-plastic-storage-drawer-3-tier-white-with-castors-side-open.webp",
@@ -4134,7 +4134,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Roll",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1073.webp"
     ],
@@ -4169,7 +4169,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-HOU-1074.webp",
       "/assets/product/hit-and-disinfectant-spray/dettol-disinfectant-spray-original-pine-225-ml-front-and-back-view.webp"
@@ -4205,7 +4205,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1075.webp"
     ],
@@ -4240,7 +4240,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1076.webp"
     ],
@@ -4275,7 +4275,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1077.webp"
     ],
@@ -4310,7 +4310,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1078.webp"
     ],
@@ -4345,7 +4345,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1079.webp"
     ],
@@ -4380,7 +4380,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1080.webp"
     ],
@@ -4415,7 +4415,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1081.webp"
     ],
@@ -4450,7 +4450,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1082.webp"
     ],
@@ -4485,7 +4485,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1083.webp"
     ],
@@ -4520,7 +4520,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1084.webp"
     ],
@@ -4555,7 +4555,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1085.webp"
     ],
@@ -4590,7 +4590,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PRI-1086.webp"
     ],
@@ -4625,7 +4625,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1087.webp",
       "/assets/product/chemical-product/diversey-taski-r4-shine-up-furniture-maintainer-5-litre-can-front-view.webp"
@@ -4664,7 +4664,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1088.webp",
       "/assets/product/chemical-product/diversey-taski-r6-toilet-bowl-cleaner-5-litre-can-front-view.webp",
@@ -4706,7 +4706,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1089.webp"
     ],
@@ -4741,7 +4741,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1090.webp"
     ],
@@ -4776,7 +4776,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1091.webp",
       "/assets/products/catalog_2026/OB-CLE-1091-alt-1.webp"
@@ -4815,7 +4815,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1092.webp",
       "/assets/product/chemical-product/lizol-all-in-1-pine-disinfectant-surface-cleaner-500ml-bottles-pair-front-and-back.webp",
@@ -4857,7 +4857,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1093.webp",
       "/assets/product/chemical-product/domex-professional-disinfectant-toilet-bowl-cleaner-5-litre-can-front-view.webp",
@@ -4897,7 +4897,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Can (5 L)",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1094.webp",
       "/assets/product/chemical-product/hi-clean-hc-r-1-cleaning-and-sanitising-of-bathroom-and-floor-disinfectant-surface-cleaner-5-litre-can-front-and-back.webp",
@@ -4913,7 +4913,7 @@ const RAW_PRODUCTS: any[] = [
       "Model / Variant": "Hi Clean Floor Cleaner 5 ltr",
       "Material / Build": "Commercial Liquid Cleaning Formulation",
       "Size / Capacity": "5 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Pack Size / UOM": "1 Can (5 L)"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -4934,7 +4934,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1095.webp",
       "/assets/products/catalog_2026/OB-CLE-1095-alt-1.webp"
@@ -4970,7 +4970,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-TIS-1096.webp",
       "/assets/product/tissue-product/scott-essential-paper-napkin-01324-100-sheets-back-view.webp",
@@ -5012,7 +5012,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-TIS-1097.webp",
       "/assets/product/tissue-product/apple-soft-tissue-paper-napkins-and-toilet-roll-pair.webp",
@@ -5050,7 +5050,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-TIS-1098.webp",
       "/assets/product/tissue-product/hi-soft-tissue-multi-fold-hand-towel-carton-with-packs.webp"
@@ -5089,7 +5089,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-TIS-1099.webp"
     ],
@@ -5127,7 +5127,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-TIS-1100.webp",
       "/assets/products/catalog_2026/OB-TIS-1100-alt-1.webp"
@@ -5163,7 +5163,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "Standard Pack",
+    "packSize": "1 Roll",
     "images": [
       "/assets/products/catalog_2026/OB-TIS-1101.webp",
       "/assets/products/catalog_2026/OB-TIS-1101-alt-1.webp",
@@ -5208,7 +5208,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-003.webp",
       "/assets/products/catalog_2026/OB-003-alt-1.webp",
@@ -5257,7 +5257,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-004.webp",
       "/assets/products/catalog_2026/OB-004-alt-1.webp",
@@ -5304,7 +5304,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-005.webp",
       "/assets/product/collage/automatic-hand-dryer-black-and-white.webp",
@@ -5352,7 +5352,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-006.webp",
       "/assets/products/catalog_2026/OB-006-alt-1.webp",
@@ -5376,9 +5376,9 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "OfficeBazzar",
       "Model / Variant": "Commercial Vacuum Cleaner",
-      "Material / Build": "Commercial Liquid Cleaning Formulation",
-      "Size / Capacity": "500 ml / 1 L / 5 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Material / Build": "Stainless Steel / Heavy-Duty ABS Tank with High-Suction Motor",
+      "Size / Capacity": "15 L – 30 L Tank Capacity",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {
@@ -5400,7 +5400,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-007.webp",
       "/assets/products/catalog_2026/OB-007-alt-1.webp",
@@ -5447,7 +5447,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-008.webp"
     ],
@@ -5492,7 +5492,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-009.webp",
       "/assets/product/safety-items/queue-manager-ss-retractable-queue-post-detailed-specification-sheet.webp"
@@ -5538,7 +5538,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-011.webp",
       "/assets/product/dispenser/greenlime-soap-dispenser-abs-500-ml.webp",
@@ -5588,7 +5588,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-012.webp",
       "/assets/products/catalog_2026/OB-012-alt-1.webp",
@@ -5637,7 +5637,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-013.webp"
     ],
@@ -5682,7 +5682,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-014.webp",
       "/assets/product/dispenser/soap-dispenser-abs-500500-ml-6.webp",
@@ -5731,7 +5731,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-015.webp"
     ],
@@ -5776,7 +5776,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-016.webp",
       "/assets/product/collage/liquid-soap-dispenser-chrome-and-white.webp",
@@ -5827,7 +5827,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-017.webp",
       "/assets/product/collage/soap-dispenser-2.webp",
@@ -5876,7 +5876,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-018.webp",
       "/assets/product/dispenser/touch-soap-dispenser-cylindrical-white-with-box-2.webp",
@@ -5925,7 +5925,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-019.webp",
       "/assets/product/collage/wooden-top-tissue-box-dispenser.webp",
@@ -5974,7 +5974,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-020.webp"
     ],
@@ -6019,7 +6019,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-021.webp",
       "/assets/product/dispenser/jumbo-toilet-roll-dispenser-round-teardrop-window-white-front-view.webp",
@@ -6068,7 +6068,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-023.webp",
       "/assets/product/dispenser/autocut-roll-paper-towel-dispenser-white-front-view.webp",
@@ -6117,7 +6117,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-024.webp",
       "/assets/product/dispenser/jumbo-toilet-roll-dispenser-round-white.webp",
@@ -6166,7 +6166,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-025.webp",
       "/assets/products/catalog_2026/OB-025-alt-1.webp",
@@ -6217,7 +6217,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-026.webp",
       "/assets/products/catalog_2026/OB-026-alt-1.webp",
@@ -6266,7 +6266,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-027.webp",
       "/assets/product/dispenser/hrt-roll-towel-dispenser-white-front-view.webp",
@@ -6315,7 +6315,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-030.webp",
       "/assets/product/collage/premier-soft-face-tissues-200-pulls.webp",
@@ -6364,7 +6364,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-033.webp",
       "/assets/product/tissue-product/kosher-hrt-rolled-towels-8-inch-roll-175-meters-carton-with-rolls.webp",
@@ -6413,7 +6413,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-035.webp",
       "/assets/products/catalog_2026/OB-035-alt-1.webp",
@@ -6462,7 +6462,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-036.webp"
     ],
@@ -6507,7 +6507,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-038.webp"
     ],
@@ -6552,7 +6552,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-039.webp"
     ],
@@ -6597,7 +6597,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-041.webp",
       "/assets/products/catalog_2026/OB-041-alt-1.webp",
@@ -6645,7 +6645,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-042.webp"
     ],
@@ -6690,7 +6690,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-043.webp"
     ],
@@ -6735,7 +6735,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-044.webp"
     ],
@@ -6780,7 +6780,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-045.webp",
       "/assets/products/catalog_2026/OB-045_alt1.webp"
@@ -6826,7 +6826,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-047.webp",
       "/assets/product/collage/lazzo-nylon-scrub-sponge-pad.webp",
@@ -6875,7 +6875,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-048.webp",
       "/assets/product/scotch-bright-and-scrubber/nylon-scrubber-777-1.webp",
@@ -6923,7 +6923,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-049.webp",
       "/assets/products/catalog_2026/OB-049-alt-1.webp",
@@ -6971,7 +6971,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-050.webp"
     ],
@@ -7016,7 +7016,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-051.webp",
       "/assets/product/chemical-product/pril-kraft-mint-dishwashing-liquid-425ml-bottles-pair-front-and-back.webp",
@@ -7065,7 +7065,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-052.webp"
     ],
@@ -7110,7 +7110,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-053.webp",
       "/assets/product/chemical-product/hi-clean-liquid-hand-wash-5-ltr.webp",
@@ -7159,7 +7159,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-054.webp",
       "/assets/products/catalog_2026/OB-054_alt1.webp"
@@ -7205,7 +7205,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-055.webp",
       "/assets/product/cleaning-brush/double-sided-hockey-toilet-brush.webp",
@@ -7255,7 +7255,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-057.webp",
       "/assets/product/cleaning-brush/round-toilet-brush-2.webp",
@@ -7304,7 +7304,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-058.webp"
     ],
@@ -7349,7 +7349,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-059.webp",
       "/assets/product/cleaning-brush/bed-cleaning-brush-4.webp",
@@ -7398,7 +7398,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-060.webp",
       "/assets/product/cleaning-brush/cloth-washing-brush-2.webp",
@@ -7447,7 +7447,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-061.webp"
     ],
@@ -7492,7 +7492,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-062.webp",
       "/assets/products/catalog_2026/OB-062_alt1.webp"
@@ -7538,7 +7538,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Set",
     "images": [
       "/assets/products/catalog_2026/OB-063.webp",
       "/assets/products/catalog_2026/OB-063-alt-1.webp"
@@ -7584,7 +7584,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-065.webp",
       "/assets/product/dustbin/aristo-lazzo-bio-hazard-pedal-dustbin-blue-front-view.webp",
@@ -7633,7 +7633,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-066.webp",
       "/assets/product/dustbin/decoplast-round-swing-dustbin-30l-50l-80l-set-of-3.webp",
@@ -7682,7 +7682,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-067.webp"
     ],
@@ -7727,7 +7727,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-069.webp",
       "/assets/products/catalog_2026/OB-069-alt-1.webp",
@@ -7776,7 +7776,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-070.webp",
       "/assets/product/dustbin/stainless-steel-perforated-bin-and-pedal-dustbin-sizes-infographic.webp",
@@ -7825,7 +7825,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-071.webp",
       "/assets/products/catalog_2026/OB-071_alt1.webp"
@@ -7871,7 +7871,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-072.webp",
       "/assets/product/dustbin/aristo-utility-swing-dustbin-range-5l-to-28l-multicolor.webp",
@@ -7920,7 +7920,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-073.webp"
     ],
@@ -7965,7 +7965,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-074.webp"
     ],
@@ -8010,7 +8010,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-075.webp",
       "/assets/products/catalog_2026/OB-075-alt-1.webp",
@@ -8057,7 +8057,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-076.webp",
       "/assets/products/catalog_2026/OB-076_alt1.webp"
@@ -8103,7 +8103,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-077.webp",
       "/assets/product/wiper/floor-wiper-with-long-aluminum-handle-green-blue-red-yellow-4-piece-set.webp"
@@ -8149,7 +8149,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-078.webp"
     ],
@@ -8194,7 +8194,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-080.webp",
       "/assets/products/catalog_2026/OB-080-alt-1.webp",
@@ -8242,7 +8242,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-081.webp",
       "/assets/products/catalog_2026/OB-081-alt-1.webp"
@@ -8288,7 +8288,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-083.webp",
       "/assets/product/collage/mop-stick-handle.webp"
@@ -8334,7 +8334,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-084.webp",
       "/assets/product/mop/blue-wet-floor-mop-kentucky-refill-stitched-headband.webp",
@@ -8382,7 +8382,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-085.webp"
     ],
@@ -8427,7 +8427,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-086.webp",
       "/assets/product/mat/heavy-duty-hollow-ring-rubber-drainage-door-mat-black-stack-bundle-of-5.webp",
@@ -8476,7 +8476,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-087.webp",
       "/assets/products/catalog_2026/OB-087-alt-1.webp",
@@ -8525,7 +8525,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-089.webp",
       "/assets/products/catalog_2026/OB-089-alt-1.webp"
@@ -8571,7 +8571,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-090.webp"
     ],
@@ -8616,7 +8616,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-092.webp"
     ],
@@ -8661,7 +8661,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-094.webp"
     ],
@@ -8706,7 +8706,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-095.webp",
       "/assets/products/catalog_2026/OB-095_alt1.webp"
@@ -8752,7 +8752,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-096.webp"
     ],
@@ -8797,7 +8797,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-097.webp",
       "/assets/products/catalog_2026/OB-097-alt-1.webp",
@@ -8845,7 +8845,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Can (5 L)",
     "images": [
       "/assets/products/catalog_2026/OB-098.webp"
     ],
@@ -8868,7 +8868,7 @@ const RAW_PRODUCTS: any[] = [
       "Model / Variant": "Air Freshener Liquid",
       "Material / Build": "Fragrance / Deodorizing Commercial Formulation",
       "Size / Capacity": "5 L",
-      "Pack Size / UOM": "1 Spray Can"
+      "Pack Size / UOM": "1 Can (5 L)"
     }
   },
   {
@@ -8890,7 +8890,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-099.webp"
     ],
@@ -8935,7 +8935,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-100.webp"
     ],
@@ -8980,7 +8980,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-101.webp",
       "/assets/product/hygenic-tools-and-trolly/caution-wet-floor-foldable-sign-board-yellow-front-view.webp"
@@ -9026,7 +9026,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-102.webp"
     ],
@@ -9071,7 +9071,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-103.webp"
     ],
@@ -9116,7 +9116,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-104.webp"
     ],
@@ -9161,7 +9161,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-105.webp"
     ],
@@ -9206,7 +9206,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-106.webp",
       "/assets/products/catalog_2026/OB-106-alt-1.webp"
@@ -9252,7 +9252,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-107.webp"
     ],
@@ -9297,7 +9297,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-108.webp",
       "/assets/product/chemical-product/british-clean-british-lime-fragrance-300ml-trigger-spray-bottle-front-and-back.webp",
@@ -9345,7 +9345,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Set",
     "images": [
       "/assets/products/catalog_2026/OB-109.webp"
     ],
@@ -9390,7 +9390,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-110.webp"
     ],
@@ -9435,7 +9435,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-111.webp"
     ],
@@ -9480,7 +9480,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-112.webp",
       "/assets/products/catalog_2026/OB-112_alt1.webp"
@@ -9526,7 +9526,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-113.webp",
       "/assets/products/catalog_2026/OB-113-alt-1.webp"
@@ -9572,7 +9572,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Set",
     "images": [
       "/assets/products/catalog_2026/OB-114.webp"
     ],
@@ -9617,7 +9617,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-115.webp"
     ],
@@ -9662,7 +9662,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-116.webp",
       "/assets/product/brooms-and-sticks/dhoom-3-steel-handle-soft-broom.webp",
@@ -9711,7 +9711,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-117.webp",
       "/assets/product/brooms-and-sticks/gala-broom.webp",
@@ -9759,7 +9759,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-119.webp"
     ],
@@ -9804,7 +9804,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-120.webp"
     ],
@@ -9849,7 +9849,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-121.webp"
     ],
@@ -9894,7 +9894,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-122.webp"
     ],
@@ -9939,7 +9939,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-123.webp",
       "/assets/products/catalog_2026/OB-123-alt-1.webp"
@@ -9985,7 +9985,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-124.webp"
     ],
@@ -10030,7 +10030,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle (500 ml)",
     "images": [
       "/assets/products/catalog_2026/OB-125.webp"
     ],
@@ -10053,7 +10053,7 @@ const RAW_PRODUCTS: any[] = [
       "Model / Variant": "Bathroom Cleaner",
       "Material / Build": "Commercial Liquid Cleaning Formulation",
       "Size / Capacity": "500 ml",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Pack Size / UOM": "1 Bottle (500 ml)"
     }
   },
   {
@@ -10075,7 +10075,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-126.webp"
     ],
@@ -10120,7 +10120,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-128.webp",
       "/assets/product/collage/lifebuoy-handwash-5l-and-refills.webp"
@@ -10166,7 +10166,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-129.webp"
     ],
@@ -10211,7 +10211,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-130.webp",
       "/assets/products/catalog_2026/OB-130-alt-1.webp"
@@ -10257,7 +10257,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-131.webp"
     ],
@@ -10302,7 +10302,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Roll",
     "images": [
       "/assets/products/catalog_2026/OB-132.webp"
     ],
@@ -10347,7 +10347,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-133.webp",
       "/assets/product/gloves/heavy-duty-rubber-gloves-orange-long-size-l-pair-palm-view.webp",
@@ -10394,7 +10394,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-134.webp",
       "/assets/products/catalog_2026/OB-134-alt-1.webp",
@@ -10443,7 +10443,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-135.webp"
     ],
@@ -10488,7 +10488,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-137.webp",
       "/assets/product/hygenic-tools-and-trolly/double-bucket-mop-wringer-trolley-cart-grey-with-caddy-tray-rear-angled-view.webp",
@@ -10537,7 +10537,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-138.webp",
       "/assets/products/catalog_2026/OB-138-alt-1.webp",
@@ -10586,7 +10586,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-139.webp",
       "/assets/products/catalog_2026/OB-139-alt-1.webp"
@@ -10632,7 +10632,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-140.webp"
     ],
@@ -10677,7 +10677,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-141.webp",
       "/assets/products/catalog_2026/OB-141-alt-1.webp",
@@ -10725,7 +10725,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-142.webp",
       "/assets/products/catalog_2026/OB-142-alt-1.webp",
@@ -10774,7 +10774,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-143.webp",
       "/assets/products/catalog_2026/OB-143-alt-1.webp",
@@ -10823,7 +10823,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-144.webp"
     ],
@@ -10868,7 +10868,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Set",
     "images": [
       "/assets/products/catalog_2026/OB-145.webp"
     ],
@@ -10913,7 +10913,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-146.webp"
     ],
@@ -10958,7 +10958,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-147.webp"
     ],
@@ -11003,7 +11003,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-149.webp",
       "/assets/products/catalog_2026/OB-149-alt-1.webp",
@@ -11050,7 +11050,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-152.webp",
       "/assets/products/catalog_2026/OB-152-alt-1.webp",
@@ -11098,7 +11098,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-153.webp"
     ],
@@ -11143,7 +11143,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-203.webp",
       "/assets/product/chemical-product/diversey-taski-r1-super-bathroom-cleaner-concentrate-5-litre-can-front-and-back.webp",
@@ -11192,7 +11192,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-157.webp"
     ],
@@ -11237,7 +11237,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Spray Can",
     "images": [
       "/assets/products/catalog_2026/OB-158.webp",
       "/assets/product/chemical-product/diversey-taski-r5-air-freshener-5-litre-can-front-view.webp"
@@ -11283,7 +11283,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-159.webp"
     ],
@@ -11328,7 +11328,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-160.webp",
       "/assets/product/chemical-product/diversey-taski-r7-floor-cleaner-concentrate-5-litre-can-front-view.webp",
@@ -11375,7 +11375,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Bottle / Can",
     "images": [
       "/assets/products/catalog_2026/OB-161.webp"
     ],
@@ -11420,7 +11420,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-162.webp",
       "/assets/product/chemical-product/diversey-suma-inox-d71-stainless-steel-polish-5-litre-can-front-view.webp",
@@ -11467,7 +11467,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-01.webp"
     ],
@@ -11512,7 +11512,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-02.webp"
     ],
@@ -11557,7 +11557,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-03.webp",
       "/assets/products/catalog_2026/OB-PAP-03-alt-1.webp"
@@ -11603,7 +11603,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-04.webp",
       "/assets/products/catalog_2026/OB-PAP-04-alt-1.webp"
@@ -11649,7 +11649,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-05.webp",
       "/assets/products/catalog_2026/OB-PAP-05-alt-1.webp"
@@ -11695,7 +11695,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-06.webp",
       "/assets/products/catalog_2026/OB-PAP-06-alt-1.webp"
@@ -11741,7 +11741,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-07.webp",
       "/assets/products/catalog_2026/OB-PAP-07-alt-1.webp"
@@ -11787,7 +11787,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-08.webp",
       "/assets/products/catalog_2026/OB-PAP-08-alt-1.webp"
@@ -11833,7 +11833,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-09.webp",
       "/assets/products/catalog_2026/OB-PAP-09-alt-1.webp"
@@ -11879,7 +11879,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-10.webp",
       "/assets/products/catalog_2026/OB-PAP-10-alt-1.webp"
@@ -11925,7 +11925,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-11.webp",
       "/assets/products/catalog_2026/OB-PAP-11-alt-1.webp"
@@ -11971,7 +11971,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-12.webp",
       "/assets/products/catalog_2026/OB-PAP-12-alt-1.webp"
@@ -12017,7 +12017,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack / Ream",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-13.webp",
       "/assets/products/catalog_2026/OB-PAP-13-alt-1.webp"
@@ -12063,7 +12063,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Ream (500 Sheets)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-14.webp",
       "/assets/products/catalog_2026/OB-PAP-14-alt-1.webp"
@@ -12109,7 +12109,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-15.webp",
       "/assets/products/catalog_2026/OB-PAP-15-alt-1.webp"
@@ -12155,7 +12155,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack / Ream",
     "images": [
       "/assets/products/catalog_2026/OB-PAP-16.webp",
       "/assets/products/catalog_2026/OB-PAP-16-alt-1.webp"
@@ -12201,7 +12201,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-19.webp",
       "/assets/products/catalog_2026/OB-FIL-19-alt-1.webp"
@@ -12247,7 +12247,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-20.webp"
     ],
@@ -12292,7 +12292,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-24.webp"
     ],
@@ -12337,7 +12337,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-26.webp",
       "/assets/products/catalog_2026/OB-FIL-26-alt-1.webp"
@@ -12383,7 +12383,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-28.webp"
     ],
@@ -12428,7 +12428,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-29.webp"
     ],
@@ -12473,7 +12473,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-30.webp"
     ],
@@ -12518,7 +12518,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-31.webp"
     ],
@@ -12563,7 +12563,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Piece / Bulk Pack",
     "images": [
       "/assets/products/catalog_2026/OB-FIL-32.webp"
     ],
@@ -12608,7 +12608,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-33.webp"
     ],
@@ -12653,7 +12653,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-34.webp"
     ],
@@ -12698,7 +12698,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-35.webp",
       "/assets/products/catalog_2026/OB-PEN-35-alt-1.webp"
@@ -12744,7 +12744,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-36.webp"
     ],
@@ -12789,7 +12789,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-37.webp"
     ],
@@ -12834,7 +12834,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-38.webp"
     ],
@@ -12879,7 +12879,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-39.webp",
       "/assets/products/catalog_2026/OB-PEN-39-alt-1.webp"
@@ -12925,7 +12925,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-40.webp"
     ],
@@ -12970,7 +12970,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-41.webp",
       "/assets/products/catalog_2026/OB-PEN-41-alt-1.webp"
@@ -13016,7 +13016,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-42.webp"
     ],
@@ -13061,7 +13061,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-43.webp"
     ],
@@ -13106,7 +13106,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-44.webp"
     ],
@@ -13151,7 +13151,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-45.webp"
     ],
@@ -13196,7 +13196,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-46.webp"
     ],
@@ -13241,7 +13241,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-47.webp"
     ],
@@ -13286,7 +13286,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-PEN-48.webp"
     ],
@@ -13331,7 +13331,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-51.webp"
     ],
@@ -13376,7 +13376,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-52.webp"
     ],
@@ -13421,7 +13421,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-53.webp"
     ],
@@ -13466,7 +13466,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-55.webp",
       "/assets/products/catalog_2026/OB-DES-55-alt-1.webp",
@@ -13514,7 +13514,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-56.webp"
     ],
@@ -13559,7 +13559,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-57.webp",
       "/assets/product/packing-product/zen-pp-twine-sutli-roll-brown-red-color-mesh-packaging.webp",
@@ -13606,7 +13606,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-DES-60.webp"
     ],
@@ -13651,7 +13651,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-62.webp"
     ],
@@ -13696,7 +13696,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-DES-63.webp"
     ],
@@ -13741,7 +13741,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-65.webp"
     ],
@@ -13786,7 +13786,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-66.webp"
     ],
@@ -13831,7 +13831,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-67.webp"
     ],
@@ -13876,7 +13876,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-68.webp",
       "/assets/products/catalog_2026/OB-NOT-68-alt-1.webp"
@@ -13922,7 +13922,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-69.webp",
       "/assets/products/catalog_2026/OB-NOT-69-alt-1.webp"
@@ -13968,7 +13968,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-70.webp",
       "/assets/product/collage/lazzo-nylon-rubber-band.webp",
@@ -14017,7 +14017,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-71.webp",
       "/assets/products/catalog_2026/OB-NOT-71-alt-1.webp"
@@ -14063,7 +14063,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-72.webp"
     ],
@@ -14108,7 +14108,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-73-alt-2.webp",
       "/assets/products/catalog_2026/OB-NOT-73-alt-1.webp",
@@ -14155,7 +14155,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-74.webp",
       "/assets/products/catalog_2026/OB-NOT-74-alt-1.webp"
@@ -14201,7 +14201,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-75.webp"
     ],
@@ -14246,7 +14246,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-76.webp"
     ],
@@ -14291,7 +14291,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-77.webp"
     ],
@@ -14336,7 +14336,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-78.webp"
     ],
@@ -14381,7 +14381,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-79.webp"
     ],
@@ -14426,7 +14426,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-NOT-80.webp"
     ],
@@ -14471,7 +14471,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-81.webp"
     ],
@@ -14516,7 +14516,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-82.webp"
     ],
@@ -14561,7 +14561,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-83.webp"
     ],
@@ -14606,7 +14606,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-84.webp"
     ],
@@ -14651,7 +14651,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-85.webp"
     ],
@@ -14696,7 +14696,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-87.webp"
     ],
@@ -14741,7 +14741,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-EQP-89.webp"
     ],
@@ -14786,7 +14786,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-01.webp",
       "/assets/product/mask/disposable-3-ply-surgical-face-mask-black-front-and-back-view-pair.webp",
@@ -14835,7 +14835,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-02.webp",
       "/assets/product/mask/venus-v-4400-n95-particulate-respirator-face-mask-with-red-box.webp",
@@ -14882,7 +14882,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-03.webp",
       "/assets/products/catalog_2026/OB-COV-03-alt-1.webp",
@@ -14931,7 +14931,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-04.webp",
       "/assets/product/mask/classik-n95-eco-virus-protective-face-mask-white-with-single-pouch-packaging.webp",
@@ -14980,7 +14980,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-05.webp",
       "/assets/product/mask/kingfa-disposable-protective-face-mask-blue-with-100-pcs-box.webp"
@@ -15026,7 +15026,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Pack",
     "images": [
       "/assets/products/catalog_2026/OB-COV-06.webp",
       "/assets/product/collage/knitted-cotton-safety-gloves.webp",
@@ -15075,7 +15075,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-08.webp"
     ],
@@ -15120,7 +15120,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-09.webp",
       "/assets/products/catalog_2026/OB-COV-09-alt-1.webp",
@@ -15167,7 +15167,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-10.webp"
     ],
@@ -15212,7 +15212,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-11.webp"
     ],
@@ -15257,7 +15257,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-12.webp",
       "/assets/products/catalog_2026/OB-COV-12-alt-1.webp",
@@ -15304,7 +15304,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-13.webp"
     ],
@@ -15349,7 +15349,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-14.webp",
       "/assets/products/catalog_2026/OB-COV-14-alt-1.webp"
@@ -15395,7 +15395,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-15.webp"
     ],
@@ -15440,7 +15440,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-16.webp",
       "/assets/products/catalog_2026/OB-COV-16-alt-1.webp"
@@ -15486,7 +15486,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-17.webp",
       "/assets/products/catalog_2026/OB-COV-17-alt-1.webp"
@@ -15532,7 +15532,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-18.webp"
     ],
@@ -15872,7 +15872,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "Standard Pack",
+    "packSize": "1 Unit (Piece)",
     "images": [
       "/assets/products/catalog_2026/OB-COV-26.webp",
       "/assets/products/catalog_2026/OB-COV-26-alt-1.webp"
