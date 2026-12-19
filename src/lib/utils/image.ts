@@ -1150,8 +1150,14 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         : 'Heavy-Duty Fire-Retardant ABS Housing';
     } else if (/\bshoe polish machine\b/.test(n)) {
       material = 'Powder-Coated Metal Chassis with Motorized Polishing Buffers';
-    } else if (/\bqueue manager\b/.test(n)) {
-      material = 'Stainless Steel Stanchion Post with Retractable Nylon Belt';
+    } else if (/\b(queue manager|queue barrier|stanchion|q-manager)\b/.test(n)) {
+      if (/\bvelvet rope\b/.test(n)) {
+        material = '304 Stainless Steel Post, Velvet Rope';
+      } else if (/\bplastic\b/.test(n) && /\bchain\b/.test(n)) {
+        material = 'High-Density Polyethylene (HDPE) Post, Plastic Chain';
+      } else {
+        material = '304 Stainless Steel Post, Retractable Nylon Belt';
+      }
     } else if (/\bmagazine rack\b/.test(n)) {
       material = 'Powder-Coated Mild Steel (MS) Frame';
     } else if (/\b(tripod stand|newspaper stand|display stand)\b/.test(n)) {
@@ -1306,9 +1312,13 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
             })
             .join(' | ')
         : '';
+      const rawSpecHint = rawSpecs && typeof (rawSpecs as Record<string, unknown>).specs === 'string'
+        ? String((rawSpecs as Record<string, unknown>).specs)
+        : '';
       const searchCorpus = [
         displayName,
         input.zohoName ? String(input.zohoName) : '',
+        rawSpecHint,
         imageHintText,
         input.description ? String(input.description) : '',
       ]
@@ -1462,8 +1472,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = 'OEM Standard Page Yield';
       } else if (/\b(pin\s*up|notice boards?|white ?boards?|pin boards?|display boards?|welcome board|up down boards?|pegboard|sliding board|stands?|magazine rack)\b/.test(n)) {
         size = '2 × 3 ft / 3 × 4 ft / 4 × 6 ft Format';
-      } else if (/\bqueue manager\b/.test(n)) {
-        size = '2 m Retractable Belt Length';
+      } else if (/\b(queue manager|queue barrier|stanchion|q-manager)\b/.test(n)) {
+        size = '2 m Belt Reach; Weighted Base';
       } else if (normalizedExplicitSize) {
         size = normalizedExplicitSize;
       } else {
@@ -1715,4 +1725,50 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
   ];
 
   return bullets;
+}
+
+export interface UnifiedProductGenInput extends AboutThisItemInput {
+  lockedSpecKeys?: Record<string, boolean>;
+}
+
+export interface UnifiedProductGenResult {
+  specifications: StandardizedProductSpecs;
+  bullets: AboutThisItemBullet[];
+}
+
+/**
+ * Single unified image + topic B2B generator for Product Admin & Storefront.
+ * Resolves the 5 standardized specifications first (preserving any manually locked
+ * Admin spec fields), then builds cohesive "About this item" bullets directly from
+ * those exact specifications so there is zero contradiction between the bullets and table.
+ */
+export function generateUnifiedProductCopyAndSpecs(
+  input: UnifiedProductGenInput
+): UnifiedProductGenResult {
+  const locked = input.lockedSpecKeys || {};
+  const existingSpecs = input.specifications && typeof input.specifications === 'object'
+    ? input.specifications
+    : {};
+
+  // Pass only locked manual specs into the analyzer so unlocked/generic fields re-analyze cleanly
+  const lockedOnlySpecs: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(existingSpecs)) {
+    const lower = k.trim().toLowerCase();
+    if (lower === 'specs' || locked[lower]) {
+      lockedOnlySpecs[k] = v;
+    }
+  }
+
+  const specifications = getStandardizedProductSpecs({
+    ...input,
+    specifications: lockedOnlySpecs,
+  });
+
+  const bullets = getAboutThisItemBullets({
+    ...input,
+    specifications: { ...specifications } as Record<string, string>,
+    forceRegenerate: input.forceRegenerate ?? true,
+  });
+
+  return { specifications, bullets };
 }
