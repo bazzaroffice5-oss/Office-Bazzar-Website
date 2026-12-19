@@ -629,6 +629,15 @@ body {
   }
 }
 
+@keyframes mobileMarqueeLoop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @media (max-width: 767px) {
   /* Immediate mount entrance — never gated behind IntersectionObserver */
   .mobile-reveal-once {
@@ -673,10 +682,29 @@ body {
     animation-play-state: paused;
   }
 
-  /* Brisker continuous brand marquee on phones */
-  .animate-marquee-infinite {
-    animation-duration: 22s;
-    animation-play-state: running;
+  /* ALWAYS-RUNNING continuous Our Brands marquee on phones (ignores sticky mobile :hover) */
+  .animate-marquee-infinite,
+  .animate-marquee-infinite:hover {
+    display: flex;
+    width: max-content;
+    animation: mobileMarqueeLoop 20s linear infinite;
+    animation-play-state: running !important;
+    will-change: transform;
+  }
+
+  /* ALWAYS-RUNNING continuous Process-Oriented Timeline marquee on phones */
+  .mobile-timeline-marquee {
+    display: flex;
+    width: max-content;
+    animation: mobileMarqueeLoop 22s linear infinite;
+    animation-play-state: running !important;
+    will-change: transform;
+  }
+
+  /* Pause ONLY while finger is actively holding the track; resumes immediately on touchend/pointerup */
+  .animate-marquee-infinite.mobile-touch-paused,
+  .mobile-timeline-marquee.mobile-touch-paused {
+    animation-play-state: paused !important;
   }
 }
 
@@ -686,7 +714,8 @@ body {
   .mobile-hero-float-b,
   .mobile-dot-pulse,
   .mobile-arrow-nudge,
-  .mobile-rail-peek {
+  .mobile-rail-peek,
+  .mobile-timeline-marquee {
     animation: none !important;
     transition: none !important;
     transform: none !important;

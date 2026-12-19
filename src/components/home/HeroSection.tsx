@@ -11,7 +11,7 @@ import {
 export default function HeroSection() {
   return (
     <section
-      className="relative w-full bg-gradient-to-b from-[#f8fafc]/60 via-white to-white pt-5 pb-8 sm:pt-10 sm:pb-14 lg:pt-12 lg:pb-16 overflow-x-clip select-none border-b border-slate-100"
+      className="relative w-full bg-gradient-to-b from-[#f8fafc]/60 via-white to-white pt-4 pb-6 sm:pt-10 sm:pb-14 lg:pt-12 lg:pb-16 overflow-x-clip select-none border-b border-slate-100"
     >
       {/* Soft Ambient Radial Background Glow */}
       <div
@@ -25,7 +25,7 @@ export default function HeroSection() {
 
       {/* Main Container */}
       <div className="relative w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-6 xl:gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-6 xl:gap-10 items-center">
 
           {/* ================= LEFT COLUMN: COPY, HEADLINE & CTAS ================= */}
           <div className="lg:col-span-6 flex flex-col items-start z-10 text-left">
@@ -217,8 +217,8 @@ export default function HeroSection() {
         </div>
 
         {/* ================= TRUST HIGHLIGHTS FEATURE ROW ================= */}
-        <div className="mt-8 sm:mt-14 lg:mt-16 pt-6 sm:pt-10 border-t border-slate-100">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-6 lg:gap-8">
+        <div className="mt-5 sm:mt-14 lg:mt-16 pt-4 sm:pt-10 border-t border-slate-100">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-6 lg:gap-8">
 
             {/* 1. Wide Product Range */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">

@@ -59,13 +59,11 @@ const STAGE_DURATION_MS = TOTAL_CYCLE_MS / 4; // 3500ms per stage
 export default function ProcessTimelineSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const bottomScrubberRef = useRef<HTMLDivElement>(null);
-  const mobileRailRef = useRef<HTMLDivElement>(null);
-  const mobileCardRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const userTouchingRailUntilRef = useRef<number>(0);
 
   const [isVisible, setIsVisible] = useState(false);
   const [activeStep, setActiveStep] = useState<number>(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isMobileTrackPaused, setIsMobileTrackPaused] = useState(false);
 
   // Cycle tracking refs to avoid unnecessary re-renders while animating smoothly
   const animFrameIdRef = useRef<number | null>(null);
@@ -111,20 +109,6 @@ export default function ProcessTimelineSection() {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-
-  // Auto-glide the mobile horizontal snap rail as activeStep advances (paused briefly if user touches the rail)
-  useEffect(() => {
-    if (prefersReducedMotion) return;
-    if (typeof window === 'undefined' || window.innerWidth >= 768) return;
-    if (Date.now() < userTouchingRailUntilRef.current) return;
-
-    const rail = mobileRailRef.current;
-    const card = mobileCardRefs.current[activeStep];
-    if (!rail || !card) return;
-
-    const targetLeft = Math.max(0, card.offsetLeft - 16);
-    rail.scrollTo({ left: targetLeft, behavior: 'smooth' });
-  }, [activeStep, prefersReducedMotion]);
 
   // Tab visibility change: Pause when tab is hidden, resume seamlessly on return
   useEffect(() => {
@@ -373,91 +357,110 @@ export default function ProcessTimelineSection() {
         </div>
 
         {/* ============================================================ */}
-        {/* 2. MOBILE HORIZONTAL SNAP-PEEK TIMELINE (< md Screen Sizes) */}
+        {/* 2. MOBILE CONTINUOUS AUTO-RUNNING TIMELINE MARQUEE (< md) */}
         {/* ============================================================ */}
-        <div className="block md:hidden mt-3.5 mobile-reveal-once">
+        <div className="block md:hidden mt-3.5 min-w-0">
           <div
-            ref={mobileRailRef}
-            onTouchStart={() => {
-              userTouchingRailUntilRef.current = Date.now() + 6000;
-            }}
-            className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 -mx-4 px-4 pb-2 mobile-snap-rail"
+            className="relative w-full min-w-0 overflow-hidden -mx-4 px-4"
+            style={{ width: 'calc(100% + 2rem)' }}
+            onTouchStart={() => setIsMobileTrackPaused(true)}
+            onTouchEnd={() => setIsMobileTrackPaused(false)}
+            onTouchCancel={() => setIsMobileTrackPaused(false)}
+            onPointerUp={() => setIsMobileTrackPaused(false)}
           >
-            {TIMELINE_STEPS.map((step, idx) => {
-              const isActive = activeStep === idx;
-              const isCompleted = activeStep > idx;
-              const isLastStep = idx === TIMELINE_STEPS.length - 1;
-              const StepIcon = step.icon;
+            {/* Subtle edge fade masks */}
+            <div
+              className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-r from-[#FAF7F2] to-transparent"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-l from-[#FAF7F2] to-transparent"
+              aria-hidden="true"
+            />
 
-              return (
+            {/* Duplicated 2-Set Seamless Track (translate3d 0 -> -50%) */}
+            <div className={`flex w-max mobile-timeline-marquee py-1 ${isMobileTrackPaused ? 'mobile-touch-paused' : ''}`}>
+              {[0, 1].map((dupIdx) => (
                 <div
-                  key={step.number}
-                  ref={(node) => {
-                    mobileCardRefs.current[idx] = node;
-                  }}
-                  onClick={() => jumpToStep(idx)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      jumpToStep(idx);
-                    }
-                  }}
-                  aria-label={`${step.title} - ${step.stage}`}
-                  className={`w-[78vw] max-w-[270px] shrink-0 snap-start p-3 rounded-xl border transition-all duration-300 cursor-pointer active:scale-[0.98] ${
-                    isActive
-                      ? 'bg-white border-orange-300 shadow-xs ring-1 ring-orange-200/50'
-                      : isCompleted
-                      ? 'bg-white/95 border-slate-200'
-                      : 'bg-white/75 border-slate-200/80'
-                  }`}
+                  key={`timeline-set-${dupIdx}`}
+                  className="flex items-stretch gap-2.5 pr-2.5 shrink-0"
+                  aria-hidden={dupIdx === 1 ? 'true' : undefined}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2">
+                  {TIMELINE_STEPS.map((step, idx) => {
+                    const isActive = activeStep === idx;
+                    const isCompleted = activeStep > idx;
+                    const isLastStep = idx === TIMELINE_STEPS.length - 1;
+                    const StepIcon = step.icon;
+
+                    return (
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
+                        key={`m-${dupIdx}-${step.number}`}
+                        onClick={() => jumpToStep(idx)}
+                        role="button"
+                        tabIndex={dupIdx === 0 ? 0 : -1}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            jumpToStep(idx);
+                          }
+                        }}
+                        aria-label={`${step.title} - ${step.stage}`}
+                        className={`w-[245px] shrink-0 p-3 rounded-xl border transition-colors duration-300 cursor-pointer active:scale-[0.98] ${
                           isActive
-                            ? isLastStep
-                              ? 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/30'
-                              : 'bg-[#ea580c] text-white shadow-xs ring-2 ring-orange-500/30'
+                            ? 'bg-white border-orange-300 shadow-xs ring-1 ring-orange-200/50'
                             : isCompleted
-                            ? 'bg-[#004b87] text-white shadow-xs'
-                            : 'bg-white border border-slate-300 text-slate-400'
+                            ? 'bg-white/95 border-slate-200'
+                            : 'bg-white/85 border-slate-200/80'
                         }`}
                       >
-                        {isCompleted ? (
-                          <Check className="w-3 h-3 stroke-[3]" />
-                        ) : (
-                          <StepIcon className="w-3.5 h-3.5" strokeWidth={2} />
-                        )}
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <div
+                              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-300 shrink-0 ${
+                                isActive
+                                  ? isLastStep
+                                    ? 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/30'
+                                    : 'bg-[#ea580c] text-white shadow-xs ring-2 ring-orange-500/30'
+                                  : isCompleted
+                                  ? 'bg-[#004b87] text-white shadow-xs'
+                                  : 'bg-white border border-slate-300 text-slate-400'
+                              }`}
+                            >
+                              {isCompleted ? (
+                                <Check className="w-3 h-3 stroke-[3]" />
+                              ) : (
+                                <StepIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                              )}
+                            </div>
+                            <span
+                              className={`text-[9px] font-semibold uppercase tracking-normal px-2 py-0.5 rounded-full truncate ${
+                                isActive
+                                  ? 'bg-orange-100 text-[#ea580c]'
+                                  : isCompleted
+                                  ? 'bg-blue-50 text-[#004b87]'
+                                  : 'bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {step.stage}
+                            </span>
+                          </div>
+                          <span className="text-[10px] font-mono font-bold text-slate-400 shrink-0">
+                            {step.number}
+                          </span>
+                        </div>
+
+                        <h3 className="text-[12.5px] font-semibold text-slate-900 leading-tight">
+                          {step.title}
+                        </h3>
+
+                        <p className="text-[11px] text-slate-600 mt-1 leading-snug line-clamp-2">
+                          {step.description}
+                        </p>
                       </div>
-                      <span
-                        className={`text-[9px] font-semibold uppercase tracking-normal px-2 py-0.5 rounded-full ${
-                          isActive
-                            ? 'bg-orange-100 text-[#ea580c]'
-                            : isCompleted
-                            ? 'bg-blue-50 text-[#004b87]'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {step.stage}
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-mono font-bold text-slate-400">
-                      {step.number}
-                    </span>
-                  </div>
-
-                  <h3 className="text-[12.5px] font-semibold text-slate-900 leading-tight">
-                    {step.title}
-                  </h3>
-
-                  <p className="text-[11px] text-slate-600 mt-1 leading-snug line-clamp-2">
-                    {step.description}
-                  </p>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
 
           {/* Mobile Bottom Scrubber Bar */}

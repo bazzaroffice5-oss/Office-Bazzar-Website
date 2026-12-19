@@ -1,4 +1,6 @@
-import React from 'react';
+'use client';
+
+import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
@@ -92,15 +94,17 @@ const VERIFIED_BRANDS: Brand[] = [
 ];
 
 export default function OurBrandsSection() {
+  const [isTouchPaused, setIsTouchPaused] = useState(false);
+
   return (
     <section
       id="brands"
-      className="w-full py-7 sm:py-16 bg-white border-b border-slate-100 overflow-hidden"
+      className="w-full py-6 sm:py-16 bg-white border-b border-slate-100 overflow-hidden"
       aria-label="Our Brands"
     >
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Section Header */}
-        <div className="text-center mb-5 sm:mb-10 mobile-reveal-once">
+        <div className="text-center mb-4 sm:mb-10 mobile-reveal-once">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200/80 text-slate-700 text-xs font-semibold mb-3">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             <span>Authorized Enterprise Partners &amp; In-House Manufacturing</span>
@@ -120,19 +124,25 @@ export default function OurBrandsSection() {
       </div>
 
       {/* Infinite Seamless Scrolling Logo Track */}
-      <div className="relative w-full overflow-hidden py-3 sm:py-5">
+      <div
+        className="relative w-full min-w-0 overflow-hidden py-2.5 sm:py-5"
+        onTouchStart={() => setIsTouchPaused(true)}
+        onTouchEnd={() => setIsTouchPaused(false)}
+        onTouchCancel={() => setIsTouchPaused(false)}
+        onPointerUp={() => setIsTouchPaused(false)}
+      >
         {/* Subtle gradient edge masks to fade logos cleanly into the white background */}
         <div
-          className="pointer-events-none absolute left-0 top-0 bottom-0 w-16 sm:w-28 z-10 bg-gradient-to-r from-white via-white/80 to-transparent"
+          className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-28 z-10 bg-gradient-to-r from-white via-white/80 to-transparent"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute right-0 top-0 bottom-0 w-16 sm:w-28 z-10 bg-gradient-to-l from-white via-white/80 to-transparent"
+          className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-28 z-10 bg-gradient-to-l from-white via-white/80 to-transparent"
           aria-hidden="true"
         />
 
         {/* Marquee Track: Seamless flex row scrolling continuously at linear speed */}
-        <div className="flex w-max animate-marquee-infinite">
+        <div className={`flex w-max animate-marquee-infinite ${isTouchPaused ? 'mobile-touch-paused' : ''}`}>
           {/* First loop of verified brands */}
           <div className="flex items-center shrink-0">
             {VERIFIED_BRANDS.map((brand) => (
@@ -149,8 +159,8 @@ export default function OurBrandsSection() {
         </div>
       </div>
 
-      {/* Section Footer: Authentic Trademark Notice + RFQ Link */}
-      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-400">
+      {/* Section Footer: Authentic Trademark Notice + RFQ Link (Desktop/Tablet) */}
+      <div className="hidden sm:flex w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6 pt-4 border-t border-slate-100 flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>All logos represent genuine registered trademarks of their respective brand owners.</span>
