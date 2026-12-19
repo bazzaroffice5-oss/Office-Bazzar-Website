@@ -564,7 +564,7 @@ body {
 }
 
 /* ============================================================================
-   MOBILE-ONLY NATIVE-LIKE SNAP RAILS & GPU-ONLY MICRO-INTERACTIONS (< 768px)
+   MOBILE-ONLY NATIVE-LIKE SNAP RAILS & GUARANTEED AUTO-RUN ANIMATIONS (< 768px)
    Desktop (>= 768px) remains 100% untouched.
    ============================================================================ */
 .mobile-snap-rail {
@@ -577,12 +577,23 @@ body {
   display: none;
 }
 
+@keyframes mobileFadeSlideIn {
+  0% {
+    opacity: 0.01;
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes mobileHeroFloat {
   0%, 100% {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -5px, 0);
+    transform: translate3d(0, -6px, 0);
   }
 }
 
@@ -592,44 +603,80 @@ body {
     opacity: 0.85;
   }
   50% {
-    transform: scale(1.25);
+    transform: scale(1.28);
     opacity: 1;
   }
 }
 
+@keyframes mobileArrowNudge {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+@keyframes mobileRailPeek {
+  0%, 72%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  84% {
+    transform: translate3d(-6px, 0, 0);
+  }
+  92% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @media (max-width: 767px) {
-  /* Progressive reveal: visible by default (SSR-safe); animated only when MobileMotionEnhancer mounts */
-  html[data-mobile-motion='active'] .mobile-reveal-once:not([data-revealed='true']) {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
+  /* Immediate mount entrance — never gated behind IntersectionObserver */
+  .mobile-reveal-once {
+    animation: mobileFadeSlideIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-play-state: running;
     will-change: transform, opacity;
   }
 
-  html[data-mobile-motion='active'] .mobile-reveal-once[data-revealed='true'] {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  /* Subtle continuous GPU-only hero micro-motion on phones */
+  /* Continuous GPU-only hero micro-motion on phones */
   .mobile-hero-float-a {
-    animation: mobileHeroFloat 4.6s ease-in-out infinite;
+    animation: mobileHeroFloat 4.2s ease-in-out infinite;
+    animation-play-state: running;
     will-change: transform;
   }
 
   .mobile-hero-float-b {
-    animation: mobileHeroFloat 5.4s ease-in-out 0.9s infinite;
+    animation: mobileHeroFloat 5.0s ease-in-out 0.6s infinite;
+    animation-play-state: running;
     will-change: transform;
   }
 
   .mobile-dot-pulse {
-    animation: mobileDotPulse 2.8s ease-in-out infinite;
+    animation: mobileDotPulse 2.4s ease-in-out infinite;
+    animation-play-state: running;
     will-change: transform, opacity;
   }
 
-  /* Brisker, smoother continuous brand marquee pace on phone viewports */
+  .mobile-arrow-nudge {
+    display: inline-block;
+    animation: mobileArrowNudge 2.2s ease-in-out infinite;
+    animation-play-state: running;
+    will-change: transform;
+  }
+
+  .mobile-rail-peek {
+    animation: mobileRailPeek 5.2s ease-in-out 1s infinite;
+    animation-play-state: running;
+    will-change: transform;
+  }
+
+  .mobile-rail-peek:active {
+    animation-play-state: paused;
+  }
+
+  /* Brisker continuous brand marquee on phones */
   .animate-marquee-infinite {
-    animation-duration: 24s;
+    animation-duration: 22s;
+    animation-play-state: running;
   }
 }
 
@@ -637,7 +684,9 @@ body {
   .mobile-reveal-once,
   .mobile-hero-float-a,
   .mobile-hero-float-b,
-  .mobile-dot-pulse {
+  .mobile-dot-pulse,
+  .mobile-arrow-nudge,
+  .mobile-rail-peek {
     animation: none !important;
     transition: none !important;
     transform: none !important;

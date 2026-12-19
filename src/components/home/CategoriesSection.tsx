@@ -23,17 +23,17 @@ export default function CategoriesSection({
               key={`jump-${cat.id}`}
               href={`/category/${cat.slug}`}
               prefetch={true}
-              className="snap-start shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#004b87] shadow-2xs active:scale-[0.98] transition-transform"
+              className="snap-start shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-xs font-semibold text-[#004b87] shadow-2xs active:scale-[0.98] transition-transform mobile-rail-peek"
             >
               <span>{cat.name}</span>
             </Link>
           ))}
           <Link
             href="/request-quote"
-            className="snap-start shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#004b87] border border-[#004b87] text-xs font-semibold text-white shadow-2xs active:scale-[0.98] transition-transform"
+            className="snap-start shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#004b87] border border-[#004b87] text-xs font-semibold text-white shadow-2xs active:scale-[0.98] transition-transform mobile-rail-peek"
           >
             <span>Get Quote</span>
-            <ArrowRight className="w-3 h-3" />
+            <ArrowRight className="w-3 h-3 mobile-arrow-nudge" />
           </Link>
         </nav>
 

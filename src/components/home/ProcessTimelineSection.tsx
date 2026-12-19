@@ -87,17 +87,13 @@ export default function ProcessTimelineSection() {
     }
   }, []);
 
-  // IntersectionObserver: Pause when out of viewport, resume when visible (threshold 0.05 + mount check for reliable mobile auto-run)
+  // Viewport visibility: On phones (< 768px) always run unconditionally while tab is active; on desktop pause when out of viewport
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
 
-    const initialRect = el.getBoundingClientRect();
-    const initiallyVisible = initialRect.top < window.innerHeight && initialRect.bottom > 0;
-    setIsVisible(initiallyVisible);
-    isPausedRef.current = !initiallyVisible;
-
-    if (!('IntersectionObserver' in window)) {
+    const isPhone = typeof window !== 'undefined' && window.innerWidth < 768;
+    if (isPhone || !('IntersectionObserver' in window)) {
       setIsVisible(true);
       isPausedRef.current = false;
       return;
@@ -106,11 +102,10 @@ export default function ProcessTimelineSection() {
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        const visible = entry.isIntersecting || entry.intersectionRatio >= 0.05;
-        setIsVisible(visible);
-        isPausedRef.current = !visible;
+        setIsVisible(entry.isIntersecting);
+        isPausedRef.current = !entry.isIntersecting;
       },
-      { threshold: 0.05 }
+      { threshold: 0.15 }
     );
 
     observer.observe(el);
@@ -119,7 +114,7 @@ export default function ProcessTimelineSection() {
 
   // Auto-glide the mobile horizontal snap rail as activeStep advances (paused briefly if user touches the rail)
   useEffect(() => {
-    if (prefersReducedMotion || !isVisible) return;
+    if (prefersReducedMotion) return;
     if (typeof window === 'undefined' || window.innerWidth >= 768) return;
     if (Date.now() < userTouchingRailUntilRef.current) return;
 
@@ -129,7 +124,7 @@ export default function ProcessTimelineSection() {
 
     const targetLeft = Math.max(0, card.offsetLeft - 16);
     rail.scrollTo({ left: targetLeft, behavior: 'smooth' });
-  }, [activeStep, isVisible, prefersReducedMotion]);
+  }, [activeStep, prefersReducedMotion]);
 
   // Tab visibility change: Pause when tab is hidden, resume seamlessly on return
   useEffect(() => {

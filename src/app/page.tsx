@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import dynamic from 'next/dynamic';
 import HeroSection from '@/components/home/HeroSection';
 import CategoriesSection from '@/components/home/CategoriesSection';
-import MobileMotionEnhancer from '@/components/home/MobileMotionEnhancer';
 import { SITE_CONFIG, getLocalBusinessJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 import { getCategories, CATEGORIES } from '@/lib/db/store';
@@ -91,7 +90,6 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen bg-white overflow-x-clip">
-      <MobileMotionEnhancer />
       <JsonLd data={getLocalBusinessJsonLd()} id="local-business-schema-home" />
       {/* 1. Hero Section + Trust Highlights Bar */}
       <HeroSection />

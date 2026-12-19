@@ -61,7 +61,7 @@ export default function HeroSection() {
                 className="group w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-7 sm:px-8 py-3 bg-[#057a3b] hover:bg-[#046330] active:scale-[0.98] text-white text-sm sm:text-base font-semibold rounded-full transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
               >
                 <span>Explore Products</span>
-                <span className="text-lg leading-none transition-transform duration-200 group-hover:translate-x-1">→</span>
+                <span className="text-lg leading-none transition-transform duration-200 group-hover:translate-x-1 mobile-arrow-nudge">→</span>
               </Link>
             </div>
           </div>
