@@ -1220,21 +1220,14 @@ export async function getBestsellers(limit = 8): Promise<Product[]> {
 }
 
 export const getRelatedProducts = cache(async (productId: string, limit = 4): Promise<Product[]> => {
-  const [current, zohoProducts, deletedSkus] = await Promise.all([
+  // Always read from the live override-merged active pool (includes custom_products.json, Cloud KV,
+  // and Cloudinary Admin image updates + delete tombstones) so Similar Procurement Products NEVER
+  // serves stale unmerged Zoho/catalog.ts images.
+  const [current, activePool] = await Promise.all([
     getProductById(productId),
-    getProductsFromZoho(false),
-    getZohoDeletedSkus(),
+    getMemoizedActiveProductPool(),
   ]);
-  const pool = (zohoProducts && zohoProducts.length > 0 ? zohoProducts : storeState.productsList)
-    .filter(
-      (p) =>
-        p.isActive !== false &&
-        !(p as any).isDeleted &&
-        !deletedSkus.has(p.sku.toUpperCase()) &&
-        (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-        (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
-    )
-    .sort((a, b) => a.sku.localeCompare(b.sku));
+  const pool = [...activePool].sort((a, b) => a.sku.localeCompare(b.sku));
 
   if (!current) return pool.slice(0, limit);
 

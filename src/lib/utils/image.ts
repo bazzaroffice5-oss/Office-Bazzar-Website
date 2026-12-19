@@ -109,21 +109,54 @@ export function normalizeProductImageUrl(rawUrl: unknown): string {
   return trimmed.replace(/ /g, '%20');
 }
 
-export function getVersionedImageUrl(url: string | null | undefined): string {
+/**
+ * Computes a deterministic short cache-busting token from a product's updatedAt/modifiedTime
+ * so replacing an image in Admin immediately invalidates Chrome, Edge, and proxy caches.
+ */
+export function getProductImageVersionToken(
+  product?: { updatedAt?: string | null; modifiedTime?: string | null } | null
+): string | undefined {
+  const raw = product?.updatedAt || product?.modifiedTime;
+  if (!raw || typeof raw !== 'string') return undefined;
+  const ms = Date.parse(raw);
+  if (!Number.isNaN(ms) && ms > 0) {
+    return String(Math.floor(ms / 1000));
+  }
+  const clean = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16);
+  return clean || undefined;
+}
+
+export function getVersionedImageUrl(
+  url: string | null | undefined,
+  versionToken?: string | number | null
+): string {
   const normalized = normalizeProductImageUrl(url);
+  const v = versionToken ? String(versionToken).trim() : CATALOG_IMAGE_VERSION;
   if (!normalized) return `${FALLBACK_PRODUCT_IMAGE}?v=${CATALOG_IMAGE_VERSION}`;
-  if (
-    normalized.includes('?v=') ||
-    normalized.includes('&v=') ||
-    normalized.startsWith('http://') ||
-    normalized.startsWith('https://') ||
-    normalized.startsWith('data:') ||
-    normalized.startsWith('blob:')
-  ) {
+  if (normalized.startsWith('data:') || normalized.startsWith('blob:')) {
     return normalized;
   }
+
+  const isRemote = normalized.startsWith('http://') || normalized.startsWith('https://');
+  if (isRemote) {
+    // Only append cache-buster on remote URLs when an explicit product versionToken is provided
+    // and the URL does not carry signed query parameters (Signature, X-Amz-, token, sig).
+    if (!versionToken) return normalized;
+    if (/[?&](?:signature|x-amz-|token|sig)=/i.test(normalized)) return normalized;
+    if (/[?&]v=/.test(normalized)) {
+      return normalized.replace(/([?&])v=[^&]*/i, `$1v=${encodeURIComponent(v)}`);
+    }
+    const sep = normalized.includes('?') ? '&' : '?';
+    return `${normalized}${sep}v=${encodeURIComponent(v)}`;
+  }
+
+  if (/[?&]v=/.test(normalized)) {
+    return versionToken
+      ? normalized.replace(/([?&])v=[^&]*/i, `$1v=${encodeURIComponent(v)}`)
+      : normalized;
+  }
   const sep = normalized.includes('?') ? '&' : '?';
-  return `${normalized}${sep}v=${CATALOG_IMAGE_VERSION}`;
+  return `${normalized}${sep}v=${encodeURIComponent(v)}`;
 }
 
 /**
@@ -189,10 +222,11 @@ export function resolveProductImages(
  * Strictly reads ONLY that product's own images[] / image / imageUrl fields.
  */
 export function getCanonicalProductImages(
-  product: { images?: unknown; image?: unknown; imageUrl?: unknown } | null | undefined,
+  product: { images?: unknown; image?: unknown; imageUrl?: unknown; updatedAt?: string | null; modifiedTime?: string | null } | null | undefined,
   fallback: string = FALLBACK_PRODUCT_IMAGE
 ): string[] {
   if (!product) return [getVersionedImageUrl(fallback)];
+  const versionToken = getProductImageVersionToken(product);
   const candidates: string[] = [];
   if (Array.isArray(product.images)) {
     for (const img of product.images) {
@@ -208,22 +242,22 @@ export function getCanonicalProductImages(
     candidates.push(normalizeProductImageUrl(product.imageUrl));
   }
   if (candidates.length > 0) {
-    return Array.from(new Set(candidates)).map((u) => getVersionedImageUrl(u));
+    return Array.from(new Set(candidates)).map((u) => getVersionedImageUrl(u, versionToken));
   }
   return [getVersionedImageUrl(fallback)];
 }
 
 /**
- * Builds a deterministic, same-product retry & rescue chain for client `<img>` / Next `<Image>`
- * error recovery across browsers (especially Microsoft Edge):
- *   1. Primary canonical `images[0]` (always first — single source of truth)
- *   2. One cache-busted retry of `images[0]` (recovers transient Edge/CDN/TLS hiccups)
- *   3. Remaining verified images in `product.images[1..]`
- *   4. Same-SKU verified local catalog asset (`/assets/products/catalog_2026/<SKU>.webp`) if not already tried
- *   5. Only after every real product image fails: `FALLBACK_PRODUCT_IMAGE`
+ * Builds a deterministic, strict new-image-only retry chain for client `<img>` / Next `<Image>`
+ * error recovery across browsers (Chrome, Microsoft Edge, mobile):
+ *   1. Primary canonical `images[0]` with deterministic `updatedAt` cache-buster
+ *   2. One cache-busted retry (`r=1`) of that exact same `images[0]`
+ *   3. Remaining explicit images in `product.images[1..]`
+ *   4. NEVER reverts to a legacy `/assets/products/catalog_2026/<SKU>.webp` asset when an Admin/URL override exists
+ *   5. Only after every explicit image on the product fails: `FALLBACK_PRODUCT_IMAGE`
  */
 export function getProductImageFallbackChain(
-  product: { images?: unknown; image?: unknown; imageUrl?: unknown; sku?: unknown } | null | undefined,
+  product: { images?: unknown; image?: unknown; imageUrl?: unknown; sku?: unknown; updatedAt?: string | null; modifiedTime?: string | null } | null | undefined,
   primaryOverride?: string
 ): string[] {
   const chain: string[] = [];
@@ -231,14 +265,15 @@ export function getProductImageFallbackChain(
     if (u && !chain.includes(u)) chain.push(u);
   };
 
+  const versionToken = getProductImageVersionToken(product);
   const canonical = getCanonicalProductImages(product);
   const first = primaryOverride && isValidProductImageUrl(primaryOverride)
-    ? getVersionedImageUrl(primaryOverride)
+    ? getVersionedImageUrl(primaryOverride, versionToken)
     : canonical[0];
 
   if (first && !first.includes('placeholder-product.svg')) {
     pushUnique(first);
-    // Add one deterministic cache-busted retry for transient Edge/network failures
+    // Add one deterministic cache-busted retry for transient Edge/network hiccups
     if (!first.startsWith('data:') && !first.startsWith('blob:')) {
       const retrySep = first.includes('?') ? '&' : '?';
       pushUnique(`${first}${retrySep}r=1`);
@@ -249,12 +284,6 @@ export function getProductImageFallbackChain(
     if (!img.includes('placeholder-product.svg')) {
       pushUnique(img);
     }
-  }
-
-  // Same-SKU verified local catalog rescue (strictly this exact product's SKU, never another product's image)
-  const rawSku = typeof product?.sku === 'string' ? product.sku.trim().toUpperCase() : '';
-  if (rawSku && /^[A-Z0-9_-]+$/.test(rawSku)) {
-    pushUnique(getVersionedImageUrl(`/assets/products/catalog_2026/${rawSku}.webp`));
   }
 
   pushUnique(getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE));
