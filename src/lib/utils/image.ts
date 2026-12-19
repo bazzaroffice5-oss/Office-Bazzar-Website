@@ -71,19 +71,59 @@ export function cleanProductName(rawName: string | null | undefined): string {
   return name.length >= 2 ? name : original;
 }
 
-export function getVersionedImageUrl(url: string | null | undefined): string {
-  if (!url) return `${FALLBACK_PRODUCT_IMAGE}?v=${CATALOG_IMAGE_VERSION}`;
-  const trimmed = url.trim();
-  if (
-    trimmed.includes('?v=') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('data:') ||
-    trimmed.startsWith('blob:')
-  ) {
+/**
+ * Normalizes any product image path or URL cleanly for cross-browser rendering (Chrome, Edge, Safari, mobile):
+ * - Converts Windows backslashes (`\`) to forward slashes (`/`)
+ * - Strips accidental `public/` prefix (`public/assets/...` -> `/assets/...`)
+ * - Ensures relative paths start with `/`
+ * - Safely encodes raw spaces without breaking query strings or already-encoded URLs
+ */
+export function normalizeProductImageUrl(rawUrl: unknown): string {
+  if (typeof rawUrl !== 'string') return '';
+  let trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+
+  if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
     return trimmed;
   }
-  return `${trimmed}?v=${CATALOG_IMAGE_VERSION}`;
+
+  // Convert Windows backslashes to forward slashes on non-data URLs
+  trimmed = trimmed.replace(/\\/g, '/');
+
+  // Absolute HTTP(S) URLs: encode raw spaces cleanly
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed.replace(/ /g, '%20');
+  }
+
+  // Strip accidental `public/` or `./public/` or `./` prefixes
+  trimmed = trimmed.replace(/^\.?\/?public\//i, '/').replace(/^\.\//, '/');
+
+  // Ensure leading forward slash for local asset paths
+  if (!trimmed.startsWith('/')) {
+    trimmed = `/${trimmed}`;
+  }
+
+  // Collapse accidental duplicate leading slashes (preserve protocol-relative none)
+  trimmed = trimmed.replace(/^\/{2,}/, '/');
+
+  return trimmed.replace(/ /g, '%20');
+}
+
+export function getVersionedImageUrl(url: string | null | undefined): string {
+  const normalized = normalizeProductImageUrl(url);
+  if (!normalized) return `${FALLBACK_PRODUCT_IMAGE}?v=${CATALOG_IMAGE_VERSION}`;
+  if (
+    normalized.includes('?v=') ||
+    normalized.includes('&v=') ||
+    normalized.startsWith('http://') ||
+    normalized.startsWith('https://') ||
+    normalized.startsWith('data:') ||
+    normalized.startsWith('blob:')
+  ) {
+    return normalized;
+  }
+  const sep = normalized.includes('?') ? '&' : '?';
+  return `${normalized}${sep}v=${CATALOG_IMAGE_VERSION}`;
 }
 
 /**
@@ -97,21 +137,20 @@ export function getVersionedImageUrl(url: string | null | undefined): string {
  * - Null, undefined, empty strings, whitespace, or the fallback placeholder itself.
  */
 export function isValidProductImageUrl(url: unknown): url is string {
-  if (typeof url !== 'string') return false;
-  const trimmed = url.trim();
-  if (!trimmed) return false;
+  const normalized = normalizeProductImageUrl(url);
+  if (!normalized) return false;
   if (
-    trimmed === FALLBACK_PRODUCT_IMAGE ||
-    trimmed.startsWith('/assets/placeholder-product.svg')
+    normalized === FALLBACK_PRODUCT_IMAGE ||
+    normalized.startsWith('/assets/placeholder-product.svg')
   ) {
     return false;
   }
   return (
-    trimmed.startsWith('/') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://') ||
-    trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('blob:')
+    normalized.startsWith('/') ||
+    normalized.startsWith('https://') ||
+    normalized.startsWith('http://') ||
+    normalized.startsWith('data:image/') ||
+    normalized.startsWith('blob:')
   );
 }
 
@@ -158,20 +197,68 @@ export function getCanonicalProductImages(
   if (Array.isArray(product.images)) {
     for (const img of product.images) {
       if (isValidProductImageUrl(img)) {
-        candidates.push(img.trim());
+        candidates.push(normalizeProductImageUrl(img));
       }
     }
   }
   if (candidates.length === 0 && isValidProductImageUrl(product.image)) {
-    candidates.push(product.image.trim());
+    candidates.push(normalizeProductImageUrl(product.image));
   }
   if (candidates.length === 0 && isValidProductImageUrl(product.imageUrl)) {
-    candidates.push(product.imageUrl.trim());
+    candidates.push(normalizeProductImageUrl(product.imageUrl));
   }
   if (candidates.length > 0) {
     return Array.from(new Set(candidates)).map((u) => getVersionedImageUrl(u));
   }
   return [getVersionedImageUrl(fallback)];
+}
+
+/**
+ * Builds a deterministic, same-product retry & rescue chain for client `<img>` / Next `<Image>`
+ * error recovery across browsers (especially Microsoft Edge):
+ *   1. Primary canonical `images[0]` (always first — single source of truth)
+ *   2. One cache-busted retry of `images[0]` (recovers transient Edge/CDN/TLS hiccups)
+ *   3. Remaining verified images in `product.images[1..]`
+ *   4. Same-SKU verified local catalog asset (`/assets/products/catalog_2026/<SKU>.webp`) if not already tried
+ *   5. Only after every real product image fails: `FALLBACK_PRODUCT_IMAGE`
+ */
+export function getProductImageFallbackChain(
+  product: { images?: unknown; image?: unknown; imageUrl?: unknown; sku?: unknown } | null | undefined,
+  primaryOverride?: string
+): string[] {
+  const chain: string[] = [];
+  const pushUnique = (u: string) => {
+    if (u && !chain.includes(u)) chain.push(u);
+  };
+
+  const canonical = getCanonicalProductImages(product);
+  const first = primaryOverride && isValidProductImageUrl(primaryOverride)
+    ? getVersionedImageUrl(primaryOverride)
+    : canonical[0];
+
+  if (first && !first.includes('placeholder-product.svg')) {
+    pushUnique(first);
+    // Add one deterministic cache-busted retry for transient Edge/network failures
+    if (!first.startsWith('data:') && !first.startsWith('blob:')) {
+      const retrySep = first.includes('?') ? '&' : '?';
+      pushUnique(`${first}${retrySep}r=1`);
+    }
+  }
+
+  for (const img of canonical) {
+    if (!img.includes('placeholder-product.svg')) {
+      pushUnique(img);
+    }
+  }
+
+  // Same-SKU verified local catalog rescue (strictly this exact product's SKU, never another product's image)
+  const rawSku = typeof product?.sku === 'string' ? product.sku.trim().toUpperCase() : '';
+  if (rawSku && /^[A-Z0-9_-]+$/.test(rawSku)) {
+    pushUnique(getVersionedImageUrl(`/assets/products/catalog_2026/${rawSku}.webp`));
+  }
+
+  pushUnique(getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE));
+  return chain;
 }
 
 /**
@@ -188,14 +275,14 @@ export function getAbsoluteProductImageUrl(
   if (product) {
     if (Array.isArray(product.images)) {
       for (const img of product.images) {
-        if (isValidProductImageUrl(img)) rawCandidates.push(img.trim());
+        if (isValidProductImageUrl(img)) rawCandidates.push(normalizeProductImageUrl(img));
       }
     }
     if (rawCandidates.length === 0 && isValidProductImageUrl(product.image)) {
-      rawCandidates.push(product.image.trim());
+      rawCandidates.push(normalizeProductImageUrl(product.image));
     }
     if (rawCandidates.length === 0 && isValidProductImageUrl(product.imageUrl)) {
-      rawCandidates.push(product.imageUrl.trim());
+      rawCandidates.push(normalizeProductImageUrl(product.imageUrl));
     }
   }
   const chosen = rawCandidates[0];

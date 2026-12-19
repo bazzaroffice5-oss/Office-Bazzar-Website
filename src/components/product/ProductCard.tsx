@@ -7,18 +7,20 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Check } from 'lucide-react';
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
-import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, cleanProductName } from '@/lib/utils/image';
+import { getProductImageFallbackChain, cleanProductName } from '@/lib/utils/image';
 
 interface ProductCardProps {
   product: Product;
   className?: string;
   priority?: boolean;
+  eager?: boolean;
 }
 
 export default function ProductCard({
   product,
   className = '',
   priority = false,
+  eager = false,
 }: ProductCardProps) {
   const router = useRouter();
   const { addToCart } = useCart();
@@ -68,14 +70,18 @@ export default function ProductCard({
     }, 1500);
   };
 
-  // Single-source-of-truth canonical image resolution (strictly this product's own image)
-  const initialImage = getCanonicalProductImages(product)[0];
-  const [imgSrc, setImgSrc] = useState<string>(initialImage);
+  // Single-source-of-truth canonical image + deterministic same-product retry/rescue chain (fixes Edge lazy/transient placeholder bugs)
+  const fallbackChain = React.useMemo(
+    () => getProductImageFallbackChain(product),
+    [product]
+  );
+  const [fallbackIdx, setFallbackIdx] = useState<number>(0);
+  const imgSrc = fallbackChain[Math.min(fallbackIdx, fallbackChain.length - 1)];
 
-  // Synchronize state strictly when product identity or canonical image changes
+  // Reset fallback index strictly when product identity or canonical primary image changes
   React.useEffect(() => {
-    setImgSrc(initialImage);
-  }, [product.id, product.sku, initialImage]);
+    setFallbackIdx(0);
+  }, [product.id, product.sku, fallbackChain[0]]);
 
   const brandDisplayName = product.brandName || 'OfficeBazzar';
   const displayName = cleanProductName(product.name) || product.name;
@@ -101,13 +107,14 @@ export default function ProductCard({
               alt={displayName}
               fill
               priority={priority}
-              loading={priority ? undefined : 'lazy'}
+              loading={priority || eager ? 'eager' : undefined}
+              decoding={priority || eager ? 'sync' : 'auto'}
               sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-contain object-center"
               onError={() => {
-                if (imgSrc !== getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE)) {
-                  setImgSrc(getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE));
-                }
+                setFallbackIdx((prev) =>
+                  prev + 1 < fallbackChain.length ? prev + 1 : prev
+                );
               }}
             />
           </div>

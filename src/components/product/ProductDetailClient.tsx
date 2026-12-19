@@ -21,7 +21,7 @@ import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { getBrandLogoUrl } from '@/lib/utils/brandLogos';
-import { getVersionedImageUrl, getCanonicalProductImages, FALLBACK_PRODUCT_IMAGE, cleanProductName, getStandardizedProductSpecs, getAboutThisItemBullets } from '@/lib/utils/image';
+import { getCanonicalProductImages, getProductImageFallbackChain, cleanProductName, getStandardizedProductSpecs, getAboutThisItemBullets } from '@/lib/utils/image';
 import ProductCard from './ProductCard';
 
 interface ProductDetailClientProps {
@@ -29,8 +29,6 @@ interface ProductDetailClientProps {
   relatedProducts: Product[];
   brand?: Brand | null;
 }
-
-const FALLBACK_IMAGE = FALLBACK_PRODUCT_IMAGE;
 
 function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | 'video'; src: string } | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
@@ -138,6 +136,13 @@ export default function ProductDetailClient({
   const videoSource = resolveProductVideoSource(product.videoUrl);
   const [activeImage, setActiveImage] = useState<string>(productImages[0]);
   const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
+  const [heroFallbackIdx, setHeroFallbackIdx] = useState<number>(0);
+  const heroFallbackChain = React.useMemo(
+    () => getProductImageFallbackChain(product, activeImage),
+    [product, activeImage]
+  );
+  const resolvedHeroSrc =
+    heroFallbackChain[Math.min(heroFallbackIdx, heroFallbackChain.length - 1)];
   const [isShowingVideo, setIsShowingVideo] = useState<boolean>(false);
 
   // Synchronize when product or images prop updates dynamically
@@ -145,6 +150,7 @@ export default function ProductDetailClient({
     const nextImages = getCanonicalProductImages(product);
     setActiveImage(nextImages[0]);
     setActiveMediaIndex(0);
+    setHeroFallbackIdx(0);
     setIsShowingVideo(false);
   }, [product]);
 
@@ -226,6 +232,7 @@ export default function ProductDetailClient({
                         setIsShowingVideo(false);
                         setActiveMediaIndex(idx);
                         setActiveImage(img);
+                        setHeroFallbackIdx(0);
                       }}
                       aria-label={`View image ${idx + 1} of ${cleanProductName(product.name) || product.name}`}
                       className="group flex flex-col items-center shrink-0 cursor-pointer focus:outline-none"
@@ -241,7 +248,8 @@ export default function ProductDetailClient({
                           src={img}
                           alt={`${cleanProductName(product.name) || product.name} image ${idx + 1}`}
                           fill
-                          loading="lazy"
+                          loading="eager"
+                          decoding="sync"
                           sizes="56px"
                           className="object-contain p-0.5"
                         />
@@ -301,14 +309,20 @@ export default function ProductDetailClient({
                 )
               ) : (
                 <Image
-                  src={activeImage}
+                  src={resolvedHeroSrc}
                   alt={cleanProductName(product.name) || product.name}
                   fill
                   priority
+                  loading="eager"
+                  decoding="sync"
                   fetchPriority="high"
                   sizes="(max-width: 768px) 85vw, 380px"
                   className="object-contain p-5 sm:p-7 transition-transform duration-300 hover:scale-[1.03]"
-                  onError={() => setActiveImage(getVersionedImageUrl(FALLBACK_IMAGE))}
+                  onError={() =>
+                    setHeroFallbackIdx((prev) =>
+                      prev + 1 < heroFallbackChain.length ? prev + 1 : prev
+                    )
+                  }
                 />
               )}
             </div>
@@ -521,7 +535,7 @@ export default function ProductDetailClient({
             <div className="flex space-x-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-gray-200 -mx-4 px-4 sm:mx-0 sm:px-0">
               {relatedProducts.map((rel) => (
                 <div key={rel.id} className="w-48 sm:w-52 shrink-0">
-                  <ProductCard product={rel} />
+                  <ProductCard product={rel} eager />
                 </div>
               ))}
             </div>
