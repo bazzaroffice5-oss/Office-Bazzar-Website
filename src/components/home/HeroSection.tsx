@@ -32,13 +32,13 @@ export default function HeroSection() {
 
             {/* Eyebrow: OFFICE SUPPLIES • HOUSEKEEPING • CORPORATE PROCUREMENT */}
             <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 sm:gap-2.5 text-xs sm:text-[13px] font-medium mb-3.5 sm:mb-5">
-              <span className="w-2 h-2 rounded-full bg-[#16a34a] shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#16a34a] shrink-0 mobile-dot-pulse" />
               <span className="text-slate-700">Office Supplies</span>
 
-              <span className="w-2 h-2 rounded-full bg-[#16a34a] shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#16a34a] shrink-0 mobile-dot-pulse" />
               <span className="text-slate-700">Housekeeping</span>
 
-              <span className="w-2 h-2 rounded-full bg-[#2563eb] shrink-0" />
+              <span className="w-2 h-2 rounded-full bg-[#2563eb] shrink-0 mobile-dot-pulse" />
               <span className="text-slate-700">Corporate Procurement</span>
             </div>
 
@@ -84,7 +84,7 @@ export default function HeroSection() {
                 className="absolute left-[1%] top-[12%] w-[27%] aspect-[1/1.2] -rotate-[5deg] z-10 transition-transform duration-300 hover:scale-105 hover:-rotate-2 hover:z-30"
                 title="Office Stationery & Desk Organizers"
               >
-                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden mobile-hero-float-a">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/pen-stand.jpg"
@@ -122,7 +122,7 @@ export default function HeroSection() {
                 className="absolute left-[53%] top-[0%] w-[28%] aspect-[1/1.08] -rotate-[3deg] z-5 transition-transform duration-300 hover:scale-105 hover:-rotate-1 hover:z-30"
                 title="Writing Instruments & Gel Pens"
               >
-                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden">
+                <div className="w-full h-full bg-white rounded-xl sm:rounded-2xl md:rounded-3xl p-1.5 sm:p-2.5 md:p-3 shadow-[0_14px_30px_-6px_rgba(0,0,0,0.12),0_6px_14px_-4px_rgba(0,0,0,0.06)] border-[3px] border-white relative overflow-hidden mobile-hero-float-b">
                   <div className="relative w-full h-full">
                     <Image
                       src="/images/hero-collage/colored-pens.jpg"

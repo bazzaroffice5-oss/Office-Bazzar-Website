@@ -59,6 +59,9 @@ const STAGE_DURATION_MS = TOTAL_CYCLE_MS / 4; // 3500ms per stage
 export default function ProcessTimelineSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const bottomScrubberRef = useRef<HTMLDivElement>(null);
+  const mobileRailRef = useRef<HTMLDivElement>(null);
+  const mobileCardRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const userTouchingRailUntilRef = useRef<number>(0);
 
   const [isVisible, setIsVisible] = useState(false);
   const [activeStep, setActiveStep] = useState<number>(0);
@@ -84,23 +87,49 @@ export default function ProcessTimelineSection() {
     }
   }, []);
 
-  // IntersectionObserver: Pause when out of viewport, resume when visible
+  // IntersectionObserver: Pause when out of viewport, resume when visible (threshold 0.05 + mount check for reliable mobile auto-run)
   useEffect(() => {
     const el = sectionRef.current;
     if (!el) return;
 
+    const initialRect = el.getBoundingClientRect();
+    const initiallyVisible = initialRect.top < window.innerHeight && initialRect.bottom > 0;
+    setIsVisible(initiallyVisible);
+    isPausedRef.current = !initiallyVisible;
+
+    if (!('IntersectionObserver' in window)) {
+      setIsVisible(true);
+      isPausedRef.current = false;
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        setIsVisible(entry.isIntersecting);
-        isPausedRef.current = !entry.isIntersecting;
+        const visible = entry.isIntersecting || entry.intersectionRatio >= 0.05;
+        setIsVisible(visible);
+        isPausedRef.current = !visible;
       },
-      { threshold: 0.15 }
+      { threshold: 0.05 }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // Auto-glide the mobile horizontal snap rail as activeStep advances (paused briefly if user touches the rail)
+  useEffect(() => {
+    if (prefersReducedMotion || !isVisible) return;
+    if (typeof window === 'undefined' || window.innerWidth >= 768) return;
+    if (Date.now() < userTouchingRailUntilRef.current) return;
+
+    const rail = mobileRailRef.current;
+    const card = mobileCardRefs.current[activeStep];
+    if (!rail || !card) return;
+
+    const targetLeft = Math.max(0, card.offsetLeft - 16);
+    rail.scrollTo({ left: targetLeft, behavior: 'smooth' });
+  }, [activeStep, isVisible, prefersReducedMotion]);
 
   // Tab visibility change: Pause when tab is hidden, resume seamlessly on return
   useEffect(() => {
@@ -352,7 +381,13 @@ export default function ProcessTimelineSection() {
         {/* 2. MOBILE HORIZONTAL SNAP-PEEK TIMELINE (< md Screen Sizes) */}
         {/* ============================================================ */}
         <div className="block md:hidden mt-3.5 mobile-reveal-once">
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 -mx-4 px-4 pb-2 mobile-snap-rail">
+          <div
+            ref={mobileRailRef}
+            onTouchStart={() => {
+              userTouchingRailUntilRef.current = Date.now() + 6000;
+            }}
+            className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 -mx-4 px-4 pb-2 mobile-snap-rail"
+          >
             {TIMELINE_STEPS.map((step, idx) => {
               const isActive = activeStep === idx;
               const isCompleted = activeStep > idx;
@@ -362,6 +397,9 @@ export default function ProcessTimelineSection() {
               return (
                 <div
                   key={step.number}
+                  ref={(node) => {
+                    mobileCardRefs.current[idx] = node;
+                  }}
                   onClick={() => jumpToStep(idx)}
                   role="button"
                   tabIndex={0}

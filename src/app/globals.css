@@ -577,27 +577,69 @@ body {
   display: none;
 }
 
-@keyframes mobileFadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
+@keyframes mobileHeroFloat {
+  0%, 100% {
     transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes mobileDotPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
   }
 }
 
 @media (max-width: 767px) {
-  .mobile-reveal-once {
-    animation: mobileFadeSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* Progressive reveal: visible by default (SSR-safe); animated only when MobileMotionEnhancer mounts */
+  html[data-mobile-motion='active'] .mobile-reveal-once:not([data-revealed='true']) {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
     will-change: transform, opacity;
+  }
+
+  html[data-mobile-motion='active'] .mobile-reveal-once[data-revealed='true'] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Subtle continuous GPU-only hero micro-motion on phones */
+  .mobile-hero-float-a {
+    animation: mobileHeroFloat 4.6s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .mobile-hero-float-b {
+    animation: mobileHeroFloat 5.4s ease-in-out 0.9s infinite;
+    will-change: transform;
+  }
+
+  .mobile-dot-pulse {
+    animation: mobileDotPulse 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  /* Brisker, smoother continuous brand marquee pace on phone viewports */
+  .animate-marquee-infinite {
+    animation-duration: 24s;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-reveal-once {
+  .mobile-reveal-once,
+  .mobile-hero-float-a,
+  .mobile-hero-float-b,
+  .mobile-dot-pulse {
     animation: none !important;
+    transition: none !important;
     transform: none !important;
     opacity: 1 !important;
   }

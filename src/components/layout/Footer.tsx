@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Phone, Mail, MapPin, ArrowRight, Navigation, ExternalLink } from 'lucide-react';
+import { Phone, Mail, MapPin, ArrowRight, Navigation, ExternalLink, ChevronDown } from 'lucide-react';
 
 const GOOGLE_MAPS_DIRECTIONS_URL =
   'https://www.google.com/maps/dir/?api=1&destination=Officebazzar+Tower,+29/15+Subbedar+Hussain+Street,+Royapettah,+Chennai,+Tamil+Nadu+600014';
@@ -36,33 +36,55 @@ const SOCIAL_LINKS = [
 ];
 
 export default function Footer() {
+  const [showMobileHub, setShowMobileHub] = useState(false);
+  const [showMobileMap, setShowMobileMap] = useState(false);
+  const [showMobilePopular, setShowMobilePopular] = useState(false);
+
   return (
-    <footer id="footer" className="w-full bg-[#0a192f] text-slate-300 pt-8 sm:pt-10 pb-5 sm:pb-6 border-t border-slate-800">
+    <footer id="footer" className="w-full bg-[#0a192f] text-slate-300 pt-6 md:pt-10 pb-4 md:pb-6 border-t border-slate-800 overflow-x-clip">
       <h2 className="sr-only">Footer Navigation and Corporate Contact Information</h2>
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-        {/* Main 4-Column Grid with Consistent Top Alignment */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 pb-6 sm:pb-7 border-b border-slate-800 items-start">
-          {/* Col 1: Brand & Office Details (lg: col-span-4) */}
-          <div className="md:col-span-6 lg:col-span-4 space-y-2.5">
-            {/* Top Anchor Header matching other columns */}
-            <div className="h-7 flex items-center">
-              <Link href="/" className="inline-block">
-                <Image
-                  src="/images/officebazzar-logo-transparent.webp"
-                  alt="OfficeBazzar Logo"
-                  width={150}
-                  height={34}
-                  className="h-7 w-auto object-contain brightness-0 invert opacity-95"
-                />
-              </Link>
+        {/* Main Grid: 2-Column Compact on Phones, 12-Column on Tablet/Desktop */}
+        <div className="grid grid-cols-2 md:grid-cols-12 gap-x-4 gap-y-4 md:gap-6 lg:gap-8 pb-4 md:pb-7 border-b border-slate-800 items-start">
+          {/* Col 1: Brand & Office Details (col-span-2 on mobile, lg: col-span-4) */}
+          <div className="col-span-2 md:col-span-6 lg:col-span-4 space-y-2 md:space-y-2.5">
+            {/* Brand Mark + Social Icons Row (Side-by-side on mobile, stacked naturally on desktop) */}
+            <div className="flex items-center justify-between gap-3 md:block">
+              <div className="h-7 flex items-center">
+                <Link href="/" className="inline-block">
+                  <Image
+                    src="/images/officebazzar-logo-transparent.webp"
+                    alt="OfficeBazzar Logo"
+                    width={150}
+                    height={34}
+                    className="h-6.5 md:h-7 w-auto object-contain brightness-0 invert opacity-95"
+                  />
+                </Link>
+              </div>
+
+              {/* Mobile-inline Social Links */}
+              <div className="flex md:hidden items-center gap-2 shrink-0">
+                {SOCIAL_LINKS.map((item) => (
+                  <a
+                    key={`mobile-${item.name}`}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={item.name}
+                    className={`w-7 h-7 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700/80 flex items-center justify-center transition-all duration-200 active:scale-[0.95] focus:outline-none focus:ring-2 focus:ring-[#ea580c] shadow-2xs ${item.hoverClass}`}
+                  >
+                    {item.svg}
+                  </a>
+                ))}
+              </div>
             </div>
 
-            <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
+            <p className="text-xs text-slate-400 max-w-sm leading-relaxed line-clamp-2 md:line-clamp-none">
               OfficeBazzar E-Store Private Limited is a corporate procurement partner for stationery, housekeeping chemicals, waste management bins, and printer consumables.
             </p>
 
-            {/* Social Media Links */}
-            <div className="flex items-center gap-2 pt-0.5">
+            {/* Desktop Social Media Links */}
+            <div className="hidden md:flex items-center gap-2 pt-0.5">
               {SOCIAL_LINKS.map((item) => (
                 <a
                   key={item.name}
@@ -70,58 +92,85 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={item.name}
-                  className={`w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700/80 flex items-center justify-center transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:ring-offset-1 focus:ring-offset-[#0a192f] shadow-2xs ${item.hoverClass}`}
+                  className={`w-7.5 h-7.5 rounded-lg bg-slate-800/90 text-slate-300 border border-slate-700/80 flex items-center justify-center transition-all duration-200 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[#ea580c] focus:ring-offset-1 focus:ring-offset-[#0a192f] shadow-2xs ${item.hoverClass}`}
                 >
                   {item.svg}
                 </a>
               ))}
             </div>
 
-            <div className="space-y-1 text-xs text-slate-400 pt-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-white font-semibold">Central Logistics Hub:</span>
-                <a
-                  href={GOOGLE_MAPS_VIEW_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[11px] text-[#ea580c] hover:underline font-normal"
-                >
-                  <MapPin className="w-3 h-3 text-[#ea580c]" />
-                  <span>View on Maps</span>
-                  <ExternalLink className="w-2.5 h-2.5 opacity-70" />
-                </a>
-              </div>
-              <p className="leading-relaxed text-slate-400">
-                Officebazzar Tower, No. 29/15, Subbedar Hussain Street, Royapettah, Chennai, Tamil Nadu — 600014, India
-              </p>
-              <div className="text-[11px] text-slate-500 pt-0.5">
-                CIN: U51909TN2021PTC142348 • 100% GST ITC Invoicing
-              </div>
+            {/* Mobile-Only Accordion Toggle for Logistics Hub & Branches */}
+            <button
+              type="button"
+              onClick={() => setShowMobileHub((prev) => !prev)}
+              aria-expanded={showMobileHub}
+              className="md:hidden w-full flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-800/60 border border-slate-800 text-xs font-semibold text-slate-200 active:scale-[0.99] transition-transform"
+            >
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <MapPin className="w-3.5 h-3.5 text-[#ea580c] shrink-0" />
+                <span>Chennai Hub &amp; Branches (4 Cities)</span>
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+                  showMobileHub ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
 
-              {/* Branches Section */}
-              <div className="pt-1 space-y-0.5">
-                <div className="text-xs font-semibold text-white">
-                  Branches
-                </div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
-                  <span>Chennai</span>
-                  <span className="text-slate-600">•</span>
-                  <span>Bangalore</span>
-                  <span className="text-slate-600">•</span>
-                  <span>Mumbai</span>
-                  <span className="text-slate-600">•</span>
-                  <span>Hyderabad</span>
+            {/* Logistics Hub, CIN & Branches (Always visible on md+, collapsible on mobile — 100% in DOM) */}
+            <div
+              className={`grid transition-all duration-200 md:grid-rows-[1fr] md:opacity-100 ${
+                showMobileHub ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
+            >
+              <div className="overflow-hidden">
+                <div className="space-y-1 text-xs text-slate-400 pt-1 md:pt-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-white font-semibold">Central Logistics Hub:</span>
+                    <a
+                      href={GOOGLE_MAPS_VIEW_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] text-[#ea580c] hover:underline font-normal"
+                    >
+                      <MapPin className="w-3 h-3 text-[#ea580c]" />
+                      <span>View on Maps</span>
+                      <ExternalLink className="w-2.5 h-2.5 opacity-70" />
+                    </a>
+                  </div>
+                  <p className="leading-relaxed text-slate-400">
+                    Officebazzar Tower, No. 29/15, Subbedar Hussain Street, Royapettah, Chennai, Tamil Nadu — 600014, India
+                  </p>
+                  <div className="text-[11px] text-slate-500 pt-0.5">
+                    CIN: U51909TN2021PTC142348 • 100% GST ITC Invoicing
+                  </div>
+
+                  {/* Branches Section */}
+                  <div className="pt-1 space-y-0.5">
+                    <div className="text-xs font-semibold text-white">
+                      Branches
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-400">
+                      <span>Chennai</span>
+                      <span className="text-slate-600">•</span>
+                      <span>Bangalore</span>
+                      <span className="text-slate-600">•</span>
+                      <span>Mumbai</span>
+                      <span className="text-slate-600">•</span>
+                      <span>Hyderabad</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Col 2: Navigation Links (lg: col-span-2) */}
-          <div className="md:col-span-3 lg:col-span-2 space-y-2.5">
-            <h3 className="text-xs font-semibold text-white h-7 flex items-center">
+          {/* Col 2: Navigation Links (1 of 2 cols on mobile, lg: col-span-2) */}
+          <div className="col-span-1 md:col-span-3 lg:col-span-2 space-y-1.5 md:space-y-2.5 min-w-0">
+            <h3 className="text-xs font-semibold text-white h-6 md:h-7 flex items-center">
               Company
             </h3>
-            <ul className="space-y-1.5 text-xs">
+            <ul className="space-y-1 md:space-y-1.5 text-xs">
               <li>
                 <Link href="/about" className="hover:text-emerald-400 transition-colors">
                   About Us
@@ -155,12 +204,12 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 3: Workplace Catalogue (lg: col-span-3) */}
-          <div className="md:col-span-3 lg:col-span-3 space-y-2.5">
-            <h3 className="text-xs font-semibold text-white h-7 flex items-center">
+          {/* Col 3: Workplace Catalogue (2 of 2 cols on mobile, lg: col-span-3) */}
+          <div className="col-span-1 md:col-span-3 lg:col-span-3 space-y-1.5 md:space-y-2.5 min-w-0">
+            <h3 className="text-xs font-semibold text-white h-6 md:h-7 flex items-center">
               Workplace Supplies
             </h3>
-            <ul className="space-y-1.5 text-xs">
+            <ul className="space-y-1 md:space-y-1.5 text-xs">
               <li>
                 <Link href="/categories" className="hover:text-emerald-400 transition-colors">
                   All Categories
@@ -194,31 +243,39 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Col 4: Direct Enquiries & Location Map (lg: col-span-3) */}
-          <div className="md:col-span-12 lg:col-span-3 space-y-2.5">
-            <h3 className="text-xs font-semibold text-white h-7 flex items-center">
+          {/* Col 4: Direct Enquiries & Location Map (col-span-2 on mobile, lg: col-span-3) */}
+          <div className="col-span-2 md:col-span-12 lg:col-span-3 space-y-2 md:space-y-2.5 min-w-0">
+            <h3 className="text-xs font-semibold text-white h-6 md:h-7 flex items-center">
               Direct Enquiries
             </h3>
 
             <div className="md:grid md:grid-cols-2 md:gap-6 lg:block lg:space-y-2.5">
               {/* Contact numbers & Request Quote */}
-              <div className="space-y-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <a href="tel:+917200800040" className="hover:text-emerald-400 transition-colors">
-                    +91 72008 00040
-                  </a>
+              <div className="space-y-1.5 md:space-y-2 text-xs">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 md:block md:space-y-2">
+                  <div className="flex items-center gap-1.5 md:gap-2">
+                    <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <a href="tel:+917200800040" className="hover:text-emerald-400 transition-colors whitespace-nowrap">
+                      +91 72008 00040
+                    </a>
+                  </div>
+                  <div className="flex items-center gap-1.5 md:gap-2 min-w-0">
+                    <Mail className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <a href="mailto:marketing@officebazzar.com" className="hover:text-emerald-400 transition-colors truncate">
+                      marketing@officebazzar.com
+                    </a>
+                  </div>
+                  <div className="hidden md:flex items-center gap-2 min-w-0">
+                    <Mail className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <a href="mailto:sales4@officebazzar.com" className="hover:text-emerald-400 transition-colors truncate">
+                      sales4@officebazzar.com
+                    </a>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <a href="mailto:sales4@officebazzar.com" className="hover:text-emerald-400 transition-colors">
-                    sales4@officebazzar.com
-                  </a>
-                </div>
-                <div className="pt-0.5">
+                <div className="pt-1 md:pt-0.5">
                   <Link
                     href="/request-quote"
-                    className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 bg-[#16a34a] hover:bg-[#15803d] text-white font-semibold rounded-lg text-xs transition-colors shadow-xs"
+                    className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 bg-[#16a34a] hover:bg-[#15803d] active:scale-[0.98] text-white font-semibold rounded-lg text-xs transition-all shadow-xs"
                   >
                     <span>Request a Quote</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -226,86 +283,141 @@ export default function Footer() {
                 </div>
               </div>
 
-              {/* Visit Our Location Map Section */}
-              <div className="mt-2.5 md:mt-0 lg:mt-2.5 pt-2.5 md:pt-0 lg:pt-2.5 border-t md:border-t-0 lg:border-t border-slate-800 space-y-1.5">
-                <h4 className="text-xs font-semibold text-white flex items-center gap-1.5">
+              {/* Visit Our Location Map Section (Collapsible on mobile, always open on md+) */}
+              <div className="mt-2 md:mt-0 lg:mt-2.5 pt-2 md:pt-0 lg:pt-2.5 border-t md:border-t-0 lg:border-t border-slate-800 space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowMobileMap((prev) => !prev)}
+                  aria-expanded={showMobileMap}
+                  className="md:hidden w-full flex items-center justify-between py-1.5 px-2.5 rounded-lg bg-slate-800/60 border border-slate-800 text-xs font-semibold text-white active:scale-[0.99] transition-transform"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#ea580c] shrink-0" />
+                    <span>Visit Our Location (Map &amp; Directions)</span>
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
+                      showMobileMap ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                <h4 className="hidden md:flex text-xs font-semibold text-white items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#ea580c] shrink-0" />
                   <span>Visit Our Location</span>
                 </h4>
 
-                {/* Direct Google Map Card with Top-Left Maps Badge & Native Lazy Loading */}
-                <div className="relative w-full h-24 sm:h-28 rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 shadow-inner group">
-                  <iframe
-                    title="OfficeBazzar Central Logistics Hub Location Map"
-                    src={GOOGLE_MAPS_EMBED_URL}
-                    className="w-full h-full border-0 filter contrast-[1.05] opacity-95 group-hover:opacity-100 transition-opacity"
-                    loading="lazy"
-                    allowFullScreen
-                    referrerPolicy="no-referrer-when-downgrade"
-                    aria-label="Google Map showing OfficeBazzar Tower in Royapettah Chennai"
-                  />
-                  <a
-                    href={GOOGLE_MAPS_VIEW_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Open OfficeBazzar Tower in Google Maps"
-                    className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/95 hover:bg-white text-slate-800 text-[10px] font-semibold shadow-sm border border-slate-200/80 transition-colors"
-                  >
-                    <span>Maps</span>
-                    <ExternalLink className="w-2.5 h-2.5 text-slate-600" />
-                  </a>
-                </div>
-
-                {/* Get Directions Button - Edge-to-Edge Matching with Map */}
-                <a
-                  href={GOOGLE_MAPS_DIRECTIONS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 bg-slate-800 hover:bg-[#ea580c] text-slate-200 hover:text-white border border-slate-700 hover:border-[#ea580c] rounded-lg text-xs font-semibold transition-all shadow-2xs group"
+                <div
+                  className={`grid transition-all duration-200 md:grid-rows-[1fr] md:opacity-100 ${
+                    showMobileMap ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
                 >
-                  <Navigation className="w-3.5 h-3.5 text-[#ea580c] group-hover:text-white transition-colors" />
-                  <span>Get Directions</span>
-                  <ExternalLink className="w-3 h-3 opacity-70 group-hover:opacity-100 transition-opacity" />
-                </a>
+                  <div className="overflow-hidden space-y-1.5">
+                    {/* Direct Google Map Card with Top-Left Maps Badge & Native Lazy Loading */}
+                    <div className="relative w-full h-24 sm:h-28 rounded-lg overflow-hidden border border-slate-700/80 bg-slate-900 shadow-inner group">
+                      <iframe
+                        title="OfficeBazzar Central Logistics Hub Location Map"
+                        src={GOOGLE_MAPS_EMBED_URL}
+                        className="w-full h-full border-0 filter contrast-[1.05] opacity-95 group-hover:opacity-100 transition-opacity"
+                        loading="lazy"
+                        allowFullScreen
+                        referrerPolicy="no-referrer-when-downgrade"
+                        aria-label="Google Map showing OfficeBazzar Tower in Royapettah Chennai"
+                      />
+                      <a
+                        href={GOOGLE_MAPS_VIEW_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Open OfficeBazzar Tower in Google Maps"
+                        className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/95 hover:bg-white text-slate-800 text-[10px] font-semibold shadow-sm border border-slate-200/80 transition-colors"
+                      >
+                        <span>Maps</span>
+                        <ExternalLink className="w-2.5 h-2.5 text-slate-600" />
+                      </a>
+                    </div>
+
+                    {/* Get Directions Button - Edge-to-Edge Matching with Map */}
+                    <a
+                      href={GOOGLE_MAPS_DIRECTIONS_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 w-full py-1.5 px-3 bg-slate-800 hover:bg-[#ea580c] text-slate-200 hover:text-white border border-slate-700 hover:border-[#ea580c] rounded-lg text-xs font-semibold transition-all shadow-2xs group"
+                    >
+                      <Navigation className="w-3.5 h-3.5 text-[#ea580c] group-hover:text-white transition-colors" />
+                      <span>Get Directions</span>
+                      <ExternalLink className="w-3 h-3 opacity-70 group-hover:opacity-100 transition-opacity" />
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Featured Corporate Supplies Internal Discovery Links */}
-        <div className="py-3.5 border-b border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-400">
-          <span className="text-slate-300 font-semibold">Popular Supplies:</span>
-          <Link href="/product/tripod-stand" className="hover:text-emerald-400 transition-colors">
-            Tripod Stand
-          </Link>
-          <span className="text-slate-700">•</span>
-          <Link href="/product/name-plate-plain-innofitt" className="hover:text-emerald-400 transition-colors">
-            Name Plate Plain (Innofitt)
-          </Link>
-          <span className="text-slate-700">•</span>
-          <Link href="/product/stainless-steel-dustbin" className="hover:text-emerald-400 transition-colors">
-            Stainless Steel Dustbin
-          </Link>
-          <span className="text-slate-700">•</span>
-          <Link href="/product/epson-ecotank-l6160-ink-tank-printer" className="hover:text-emerald-400 transition-colors">
-            Epson EcoTank L6160 Printer
-          </Link>
-          <span className="text-slate-700">•</span>
-          <Link href="/product/lazzo-sanitary-cubes-drain-cleaner-ob-hou-2127" className="hover:text-emerald-400 transition-colors">
-            Lazzo Sanitary Cubes &amp; Drain Cleaner
-          </Link>
-          <span className="text-slate-700">•</span>
-          <Link href="/product/tissue-paper-napkin" className="hover:text-emerald-400 transition-colors">
-            Tissue Paper Napkin
-          </Link>
+        {/* Featured Corporate Supplies Internal Discovery Links (Collapsible on mobile, always open on md+) */}
+        <div className="py-2.5 md:py-3.5 border-b border-slate-800/80">
+          <button
+            type="button"
+            onClick={() => setShowMobilePopular((prev) => !prev)}
+            aria-expanded={showMobilePopular}
+            className="md:hidden w-full flex items-center justify-between text-[11px] font-semibold text-slate-300"
+          >
+            <span>Popular Corporate Supplies</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+                showMobilePopular ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          <div
+            className={`grid transition-all duration-200 md:grid-rows-[1fr] md:opacity-100 ${
+              showMobilePopular ? 'grid-rows-[1fr] opacity-100 pt-2' : 'grid-rows-[0fr] opacity-0'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="flex flex-wrap items-center gap-x-3 md:gap-x-4 gap-y-1.5 text-[11px] text-slate-400">
+                <span className="hidden md:inline text-slate-300 font-semibold">Popular Supplies:</span>
+                <Link href="/product/tripod-stand" className="hover:text-emerald-400 transition-colors">
+                  Tripod Stand
+                </Link>
+                <span className="text-slate-700">•</span>
+                <Link href="/product/name-plate-plain-innofitt" className="hover:text-emerald-400 transition-colors">
+                  Name Plate Plain (Innofitt)
+                </Link>
+                <span className="text-slate-700">•</span>
+                <Link href="/product/stainless-steel-dustbin" className="hover:text-emerald-400 transition-colors">
+                  Stainless Steel Dustbin
+                </Link>
+                <span className="text-slate-700">•</span>
+                <Link href="/product/epson-ecotank-l6160-ink-tank-printer" className="hover:text-emerald-400 transition-colors">
+                  Epson EcoTank L6160 Printer
+                </Link>
+                <span className="text-slate-700">•</span>
+                <Link href="/product/lazzo-sanitary-cubes-drain-cleaner-ob-hou-2127" className="hover:text-emerald-400 transition-colors">
+                  Lazzo Sanitary Cubes &amp; Drain Cleaner
+                </Link>
+                <span className="text-slate-700">•</span>
+                <Link href="/product/tissue-paper-napkin" className="hover:text-emerald-400 transition-colors">
+                  Tissue Paper Napkin
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Bottom Legal / Copyright Bar */}
-        <div className="pt-4 sm:pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
-          <div className="text-center sm:text-left">
-            © 2026 OfficeBazzar E-Store Private Limited. All rights reserved.
+        <div className="pt-3.5 md:pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 md:gap-3 text-[11px] sm:text-xs text-slate-500">
+          <div className="text-center sm:text-left leading-snug">
+            © 2026 OfficeBazzar E-Store Private Limited.{' '}
+            <a
+              href="https://www.officebazzar.com"
+              className="hover:text-slate-300 transition-colors"
+            >
+              www.officebazzar.com
+            </a>
           </div>
-          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-4 gap-y-1 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-2.5 sm:gap-x-4 gap-y-1 text-[11px]">
             <Link href="/privacy-policy" className="hover:text-slate-300 transition-colors">
               Privacy Policy
             </Link>
