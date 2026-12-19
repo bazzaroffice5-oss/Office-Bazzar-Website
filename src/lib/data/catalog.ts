@@ -15891,7 +15891,12 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "availability": "Available on Quotation",
       "inventoryStatus": "On Demand / RFQ",
-      "stockVerification": "Pending physical inventory audit"
+      "stockVerification": "Pending physical inventory audit",
+      "Brand": "OfficeBazzar",
+      "Model / Variant": "Social Distancing Queue Barrier Stanchion",
+      "Material / Build": "304 Stainless Steel Post, Retractable Nylon Belt",
+      "Size / Capacity": "2 m Belt Reach; Weighted Base",
+      "Pack Size / UOM": "1 Unit (Piece)"
     }
   },
   {

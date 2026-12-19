@@ -170,8 +170,9 @@ export async function POST(request: NextRequest) {
 
     const imageHints = [imageUrl, ...galleryUrls].filter(Boolean);
     const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+    let visionError: string | undefined;
 
-    // Try real Gemini Vision analysis when GEMINI_API_KEY is configured
+    // Try real Gemini Vision analysis when GEMINI_API_KEY is configured (Next.js loads .env and .env.local into process.env)
     if (geminiApiKey) {
       try {
         const candidateImages = [imageDataUrl, imageUrl, ...galleryUrls].filter(Boolean).slice(0, 2);
@@ -203,13 +204,15 @@ export async function POST(request: NextRequest) {
           `Requested Tone: ${toneDirective}`,
           ``,
           `STRICT RULES:`,
-          `1. Read visible labels, packaging text, material finishes, dimensions, capacities, GSM, sheet/page counts, and build details from the product image(s) and title.`,
+          `1. Carefully read ALL visible packaging text, quantity badges (e.g., "10 N", "20 pcs", "50 Sheets", "100 Pulls", "Pack of 10", "500 ml", "5 L", "A4", "10.5 × 7 cm"), GSM ratings, material finishes, and dimensions shown on the product or box image(s).`,
           `2. Return concise, authoritative B2B specifications for the 5 exact keys: Brand, Model / Variant, Material / Build, Size / Capacity, Pack Size / UOM.`,
-          `3. Keep Material / Build strictly about material grade & construction (never put sheet/page counts in Material / Build).`,
-          `4. NEVER output generic filler such as "Standard Commercial Size", "Commercial Office-Grade Material", "Commercial Format", "Standard Pack", "General", or "N/A".`,
-          `5. NEVER output internal SKU codes like "OB-...", GST percentages, HSN codes, or "Unit in Business".`,
-          `6. If an attribute (especially Size / Capacity or Material / Build) cannot be reliably determined from the image or title, return an empty string "" instead of guessing fake exact numbers or generic filler.`,
-          `7. Return 4 to 6 scannable Amazon-style "About this item" bullets ({ highlight, text }). Each highlight must be a crisp 2-3 word uppercase label (e.g., MATERIAL & BUILD, SIZE & CAPACITY, PACK & SUPPLY, ORGANIZED WORKFLOW, WORKPLACE READY). Every bullet MUST match the exact Material / Build and Size / Capacity values returned in specifications with zero contradiction.`,
+          `3. Keep Material / Build strictly about material grade & construction (never put sheet/page counts or pack counts in Material / Build).`,
+          `4. For Size / Capacity: extract exact visible dimensions, paper format (A4/A5/Long), volume (500 ml / 5 L), weight, GSM, or page/sheet count (e.g., "10.5 × 7 cm", "500 ml", "A4, 80 GSM", "160 Pages").`,
+          `5. For Pack Size / UOM: extract the actual selling pack/quantity from the packaging or title (e.g., "Pack of 10", "Box of 20", "1 Roll", "1 Set", "1 Bottle", "1 Ream (500 Sheets)", "1 Unit (Piece)"). NEVER output "1 Pack / Unit" or "Standard Pack".`,
+          `6. NEVER output generic filler such as "Standard Commercial Size", "Commercial Office-Grade Material", "Commercial Format", "1 Pack / Unit", "Standard Pack", "General", or "N/A".`,
+          `7. NEVER output internal SKU codes like "OB-...", GST percentages, HSN codes, or "Unit in Business".`,
+          `8. If an attribute (Size / Capacity, Pack Size / UOM, or Material / Build) cannot be reliably determined from the image or title, return an empty string "" rather than guessing fake numbers or generic filler.`,
+          `9. Return 4 to 6 scannable Amazon-style "About this item" bullets ({ highlight, text }). Each highlight must be a crisp 2-3 word uppercase label (e.g., MATERIAL & BUILD, SIZE & CAPACITY, PACK & SUPPLY, ORGANIZED WORKFLOW, WORKPLACE READY). Every bullet MUST match the exact Material / Build, Size / Capacity, and Pack Size / UOM values returned in specifications with zero contradiction.`,
         ]
           .filter(Boolean)
           .join('\n');
@@ -300,12 +303,13 @@ export async function POST(request: NextRequest) {
           }
         }
       } catch (visionErr) {
-        console.warn('[ProductAdmin Analyze] Gemini Vision fallback notice:', visionErr);
+        visionError = visionErr instanceof Error ? visionErr.message : 'Gemini Vision request failed';
+        console.warn('[ProductAdmin Analyze] Gemini Vision fallback notice:', visionError);
       }
     }
 
     // Deterministic fallback when GEMINI_API_KEY is absent or vision call fails:
-    // Never emits "Standard Commercial Size" or "Commercial Office-Grade Material" — returns "" for uncertain fields.
+    // Never emits "Standard Commercial Size", "Commercial Office-Grade Material", or "1 Pack / Unit" — returns "" for uncertain fields.
     const fallback = generateUnifiedProductCopyAndSpecs({
       name: title,
       brandName: brand,
@@ -327,6 +331,8 @@ export async function POST(request: NextRequest) {
       engine: 'heuristic_fallback',
       visionUsed: false,
       imagesAnalyzed: 0,
+      apiKeyMissing: !geminiApiKey,
+      visionError,
       specifications: fallback.specifications,
       bullets: fallback.bullets,
       needsManualFields,

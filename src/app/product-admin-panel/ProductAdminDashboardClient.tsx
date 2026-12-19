@@ -382,15 +382,27 @@ export default function ProductAdminDashboardClient({
         }
         if (!opts.silentToast) {
           const missing: string[] = Array.isArray(data?.needsManualFields) ? data.needsManualFields : [];
-          const engineLabel = data?.visionUsed
-            ? 'Analyzed image & title with Gemini Vision.'
-            : 'Analyzed from title & specs.';
-          showToast(
-            'success',
-            missing.length > 0
-              ? `${engineLabel} Fill manually if known: ${missing.join(', ')}.`
-              : engineLabel
-          );
+          if (data?.apiKeyMissing) {
+            showToast(
+              'error',
+              `GEMINI_API_KEY is missing in server .env — Vision disabled. Used title fallback${missing.length ? ` (fill manually: ${missing.join(', ')})` : ''}.`
+            );
+          } else if (data?.visionError) {
+            showToast(
+              'error',
+              `Gemini Vision failed (${String(data.visionError).slice(0, 90)}). Used title fallback${missing.length ? ` (fill manually: ${missing.join(', ')})` : ''}.`
+            );
+          } else {
+            const engineLabel = data?.visionUsed
+              ? `Analyzed ${data.imagesAnalyzed || 1} image(s) & title with Gemini Vision.`
+              : 'Analyzed from title & specs.';
+            showToast(
+              'success',
+              missing.length > 0
+                ? `${engineLabel} Fill manually if known: ${missing.join(', ')}.`
+                : engineLabel
+            );
+          }
         }
         return;
       }

@@ -1476,36 +1476,58 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     }
   }
 
-  // 5. Pack Size / UOM
-  let pack = pickSpec('pack size / uom', 'pack size', 'uom', 'pack');
+  // 5. Pack Size / UOM (extract real pack/quantity expressions; never default to "1 Pack / Unit")
+  const rawExplicitPack = pickSpec('pack size / uom', 'pack size', 'uom', 'pack');
+  let pack = rawExplicitPack && !isGenericSpecPlaceholder(rawExplicitPack) ? rawExplicitPack : '';
   if (!pack) {
     const existingPack = String(input.packSize || '').trim();
-    const isGeneric =
+    const isGenericExisting =
       !existingPack ||
-      existingPack.toLowerCase() === 'standard pack' ||
+      isGenericSpecPlaceholder(existingPack) ||
       isDisallowedSpecValue(existingPack);
-    if (!isGeneric) {
+
+    const rawSpecHint = rawSpecs && typeof (rawSpecs as Record<string, unknown>).specs === 'string'
+      ? String((rawSpecs as Record<string, unknown>).specs)
+      : '';
+    const packCorpus = [displayName, input.zohoName ? String(input.zohoName) : '', rawSpecHint, input.description ? String(input.description) : '']
+      .filter(Boolean)
+      .join(' | ');
+
+    const explicitPackMatch =
+      packCorpus.match(/\b(pack|box|set|carton|bundle|sleeve|jar|tin|tub)\s+of\s+\d+\b/i) ||
+      packCorpus.match(/\b\d+\s*(?:pcs|pieces|nos|n|units|sleeves|rolls|towels|pads|pens|pencils|clips|pins|sheets|books|packs|pairs)\b/i) ||
+      packCorpus.match(/\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters)\s*(?:bottle|can|jar|refill|pouch))\b/i);
+
+    if (explicitPackMatch) {
+      const m = explicitPackMatch[0].trim().replace(/\s+/g, ' ');
+      pack = m.charAt(0).toUpperCase() + m.slice(1);
+    } else if (!isGenericExisting) {
       pack = existingPack;
-    } else if (/\b(dispenser|trolley|dustbin|bin|shredder|laminat|counting|toner|cartridge|cable|adaptor|adapter|stand|pin\s*up|notice board|white ?board|pin board|display board|pole|punching|stapler|keyboard tray|bucket|mop|broom|wiper|brush|duster)\b/.test(n)) {
-      pack = /\bset\b/.test(n) || /\bwith brush\b/.test(n) ? '1 Set' : '1 Unit (Piece)';
+    } else if (/\bpair\b/.test(n)) {
+      pack = '1 Pair (2 Units)';
     } else if (/\b(copier paper|bond paper)\b/.test(n)) {
       pack = '1 Ream (500 Sheets)';
-    } else if (/\b(set|with brush)\b/.test(n)) {
+    } else if (/\b(set|with brush|kit)\b/.test(n)) {
       pack = '1 Set';
-    } else if (/\b(tape|toilet roll|mat roll|stretch|bubble|butter paper)\b/.test(n)) {
+    } else if (/\b(dispenser|trolley|dustbin|bin|shredder|shredding machine|laminat|counting|toner|cartridge|cable|adaptor|adapter|stand|pin\s*up|notice board|white ?board|pin board|display board|pegboard|sliding board|pole|punching|stapler|keyboard tray|bucket|mop|broom|wiper|brush|duster|stanchion|queue manager|queue barrier|calculator|projector|printer|hard disk|pen drive|hand dryer|shoe polish|oximeter|bottle)\b/.test(n)) {
+      pack = '1 Unit (Piece)';
+    } else if (/\b(tapes?|toilet rolls?|mat roll|strapping roll|packing patti|stretch|bubble|butter paper)\b/.test(n)) {
       pack = '1 Roll';
     } else if (/\b(spray|freshener|hit)\b/.test(n)) {
       pack = '1 Spray Can';
-    } else if (/\b(cleaner|phenyl|dish wash|dishwash|handwash|sanitizer|liquid|gel|taski|dettol|harpic|lizol|colin)\b/.test(n)) {
+    } else if (/\b(cleaner|phenyl|dish wash|dishwash|handwash|hand wash|sanitizer|liquid|gel|taski|dettol|harpic|lizol|colin|thinner|degreaser|polish|ink bottle)\b/.test(n)) {
       pack = '1 Bottle / Can';
-    } else if (/\b(garbage bag|tissue|napkin|pad|cloth|glove)\b/.test(n)) {
+    } else if (/\bcarton\b/.test(n)) {
+      pack = '1 Carton';
+    } else if (/\b(box)\b/.test(n) && !/\bbox file\b/.test(n)) {
+      pack = '1 Box';
+    } else if (/\b(pack|garbage bags?|tissues?|napkins?|scrubbing pad|cloth|gloves?|erasers?|pencils?|pens?|clips?|pins?|rubber bands?|carbon paper|sticky notes?)\b/.test(n)) {
       pack = '1 Pack';
-    } else if (/\b(file|folder)\b/.test(n)) {
-      pack = '1 Piece / Bulk Pack';
-    } else if (/\bmat\b/.test(n)) {
+    } else if (/\b(files?|folders?|notebooks?|note\s*books?|notepads?|diar(?:y|ies)|registers?|envelopes?|mats?|trays?)\b/.test(n)) {
       pack = '1 Unit (Piece)';
     } else {
-      pack = '1 Pack / Unit';
+      // Leave blank rather than emitting generic "1 Pack / Unit"
+      pack = '';
     }
   }
 
