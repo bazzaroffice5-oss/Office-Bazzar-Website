@@ -9,13 +9,14 @@ import {
   Heart,
   ShieldCheck,
   Play,
-  Layers,
+  ClipboardCheck,
+  Shield,
   Ruler,
   Package,
-  Sparkles,
-  Zap,
   Building2,
-  CheckCircle2,
+  Droplets,
+  Gauge,
+  BadgeCheck,
 } from 'lucide-react';
 import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
@@ -69,57 +70,86 @@ function resolveProductVideoSource(rawUrl?: string | null): { type: 'iframe' | '
   };
 }
 
-function renderAboutBulletIcon(highlight: string, text: string) {
-  const combined = `${highlight} ${text}`.toLowerCase();
-  const baseTile = 'mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0';
+type AboutIconKey =
+  | 'workflow'
+  | 'material'
+  | 'size'
+  | 'pack'
+  | 'workplace'
+  | 'hygiene'
+  | 'performance'
+  | 'verified';
 
-  if (/\b(material|build|durab|steel|plastic|aluminum|aluminium|cotton|fabric|metal|protect|heavy[- ]?duty|sturdy)\b/.test(combined)) {
-    return (
-      <span className={`${baseTile} bg-[#F0FDFA] border-[#CCFBF1] text-[#0F766E]`}>
-        <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
-    );
+const ABOUT_ICON_ORDER: AboutIconKey[] = [
+  'workflow',
+  'material',
+  'size',
+  'pack',
+  'workplace',
+  'performance',
+  'hygiene',
+  'verified',
+];
+
+function pickAboutBulletIconKey(
+  highlight: string,
+  text: string,
+  usedKeys: Set<AboutIconKey>
+): AboutIconKey {
+  const h = highlight.trim().toLowerCase();
+  const combined = `${h} ${text.toLowerCase()}`;
+
+  const matchSemantic = (source: string): AboutIconKey | null => {
+    if (/\b(workflow|utility|essential|stationery|application)\b/.test(source)) return 'workflow';
+    if (/\b(material|build|construction|durab|steel|plastic|aluminum|aluminium|cotton|fabric|wire-o|binding)\b/.test(source)) return 'material';
+    if (/\b(size|capacity|dimension|fit|gsm|litre|liter|ml|a4|foolscap|volume|weight|tier)\b/.test(source)) return 'size';
+    if (/\b(pack|supply|uom|bulk|replenish|box|carton|dispatch|packaging|transit|sealing|refill|stock)\b/.test(source)) return 'pack';
+    if (/\b(workplace|facilit|office|compatibility|desk|commercial|pantry|washroom|department)\b/.test(source)) return 'workplace';
+    if (/\b(hygiene|clean|sanitiz|fresh|wash|disinfect|surface)\b/.test(source)) return 'hygiene';
+    if (/\b(output|speed|performance|precision|print|toner|ink|tech)\b/.test(source)) return 'performance';
+    return null;
+  };
+
+  // 1. Match strictly on HIGHLIGHT first so body keywords (e.g. "durable" in workflow copy) never cause duplicate icons
+  const fromHighlight = matchSemantic(h);
+  if (fromHighlight && !usedKeys.has(fromHighlight)) {
+    usedKeys.add(fromHighlight);
+    return fromHighlight;
   }
-  if (/\b(size|capacity|dimension|fit|gsm|litre|liter|ml|compact|a4|foolscap|volume|weight)\b/.test(combined)) {
-    return (
-      <span className={`${baseTile} bg-[#FFFBEB] border-[#FEF3C7] text-[#B45309]`}>
-        <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
-    );
+
+  // 2. Fallback to combined text if highlight is custom/blank
+  const fromCombined = matchSemantic(combined);
+  if (fromCombined && !usedKeys.has(fromCombined)) {
+    usedKeys.add(fromCombined);
+    return fromCombined;
   }
-  if (/\b(pack|supply|uom|bulk|replenish|box|carton|dispatch|packaging|refill|storage|stock|roll|ream)\b/.test(combined)) {
-    return (
-      <span className={`${baseTile} bg-[#F0F9FF] border-[#E0F2FE] text-[#0369A1]`}>
-        <Package className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
-    );
+
+  // 3. Guaranteed non-repeating fallback across all bullets in the list
+  const nextUnused = ABOUT_ICON_ORDER.find((k) => !usedKeys.has(k)) || 'verified';
+  usedKeys.add(nextUnused);
+  return nextUnused;
+}
+
+function renderAboutBulletIcon(iconKey: AboutIconKey) {
+  const baseClass = 'w-4 h-4 mt-[3px] shrink-0';
+  switch (iconKey) {
+    case 'workflow':
+      return <ClipboardCheck className={`${baseClass} text-[#2563EB]`} strokeWidth={1.85} aria-hidden="true" />;
+    case 'material':
+      return <Shield className={`${baseClass} text-[#0F766E]`} strokeWidth={1.85} aria-hidden="true" />;
+    case 'size':
+      return <Ruler className={`${baseClass} text-[#B45309]`} strokeWidth={1.85} aria-hidden="true" />;
+    case 'pack':
+      return <Package className={`${baseClass} text-[#0369A1]`} strokeWidth={1.85} aria-hidden="true" />;
+    case 'workplace':
+      return <Building2 className={`${baseClass} text-[#4F46E5]`} strokeWidth={1.85} aria-hidden="true" />;
+    case 'hygiene':
+      return <Droplets className={`${baseClass} text-[#0E7490]`} strokeWidth={1.85} aria-hidden="true" />;
+    case 'performance':
+      return <Gauge className={`${baseClass} text-[#15803D]`} strokeWidth={1.85} aria-hidden="true" />;
+    default:
+      return <BadgeCheck className={`${baseClass} text-[#475569]`} strokeWidth={1.85} aria-hidden="true" />;
   }
-  if (/\b(hygiene|clean|sanitiz|fresh|wash|disinfect|stain|surface|germ|highlight)\b/.test(combined)) {
-    return (
-      <span className={`${baseTile} bg-[#EEF2FF] border-[#E0E7FF] text-[#4F46E5]`}>
-        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
-    );
-  }
-  if (/\b(output|speed|performance|print|toner|ink|power|tech|compatib|fast|smooth|sharp)\b/.test(combined)) {
-    return (
-      <span className={`${baseTile} bg-[#F0FDF4] border-[#DCFCE7] text-[#15803D]`}>
-        <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
-    );
-  }
-  if (/\b(facilit|workplace|office|application|utility|desk|commercial|pantry|washroom|department)\b/.test(combined)) {
-    return (
-      <span className={`${baseTile} bg-[#F5F3FF] border-[#EDE9FE] text-[#6D28D9]`}>
-        <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
-      </span>
-    );
-  }
-  return (
-    <span className={`${baseTile} bg-[#F5F3FF] border-[#EDE9FE] text-[#6D28D9]`}>
-      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-    </span>
-  );
 }
 
 export default function ProductDetailClient({
@@ -388,32 +418,41 @@ export default function ProductDetailClient({
 
             if (aboutBullets.length === 0) return null;
 
+            const usedIconKeys = new Set<AboutIconKey>();
+
             return (
               <section className="pt-1 space-y-2.5">
                 <h2 className="text-sm font-bold text-[#111827] tracking-tight">
                   About this item
                 </h2>
                 <ul className="space-y-2 text-sm text-[#374151] leading-relaxed">
-                  {aboutBullets.map((bullet, idx) => (
-                    <li
-                      key={`${bullet.highlight || 'item'}-${idx}`}
-                      className="flex items-start gap-2.5"
-                    >
-                      {renderAboutBulletIcon(bullet.highlight, bullet.text)}
-                      <span className="min-w-0">
-                        {bullet.highlight ? (
-                          <>
-                            <span className="font-semibold text-[#111827]">
-                              {bullet.highlight} :-{' '}
-                            </span>
+                  {aboutBullets.map((bullet, idx) => {
+                    const iconKey = pickAboutBulletIconKey(
+                      bullet.highlight,
+                      bullet.text,
+                      usedIconKeys
+                    );
+                    return (
+                      <li
+                        key={`${bullet.highlight || 'item'}-${idx}`}
+                        className="flex items-start gap-2.5"
+                      >
+                        {renderAboutBulletIcon(iconKey)}
+                        <span className="min-w-0">
+                          {bullet.highlight ? (
+                            <>
+                              <span className="font-semibold text-[#111827]">
+                                {bullet.highlight} :-{' '}
+                              </span>
+                              <span>{bullet.text}</span>
+                            </>
+                          ) : (
                             <span>{bullet.text}</span>
-                          </>
-                        ) : (
-                          <span>{bullet.text}</span>
-                        )}
-                      </span>
-                    </li>
-                  ))}
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             );
