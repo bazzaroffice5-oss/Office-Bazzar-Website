@@ -349,13 +349,10 @@ export default function ProcessTimelineSection() {
         </div>
 
         {/* ============================================================ */}
-        {/* 2. MOBILE VERTICAL TIMELINE (< md Screen Sizes) */}
+        {/* 2. MOBILE HORIZONTAL SNAP-PEEK TIMELINE (< md Screen Sizes) */}
         {/* ============================================================ */}
-        <div className="block md:hidden mt-4">
-          <div className="relative pl-5 sm:pl-6 space-y-2.5">
-            {/* Subtle clean vertical baseline */}
-            <div className="absolute left-2 top-2 bottom-2 w-0.5 bg-[#E4DCcf] rounded-full" />
-
+        <div className="block md:hidden mt-3.5 mobile-reveal-once">
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 -mx-4 px-4 pb-2 mobile-snap-rail">
             {TIMELINE_STEPS.map((step, idx) => {
               const isActive = activeStep === idx;
               const isCompleted = activeStep > idx;
@@ -368,40 +365,41 @@ export default function ProcessTimelineSection() {
                   onClick={() => jumpToStep(idx)}
                   role="button"
                   tabIndex={0}
-                  className="relative flex items-start gap-2.5 cursor-pointer group"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      jumpToStep(idx);
+                    }
+                  }}
+                  aria-label={`${step.title} - ${step.stage}`}
+                  className={`w-[78vw] max-w-[270px] shrink-0 snap-start p-3 rounded-xl border transition-all duration-300 cursor-pointer active:scale-[0.98] ${
+                    isActive
+                      ? 'bg-white border-orange-300 shadow-xs ring-1 ring-orange-200/50'
+                      : isCompleted
+                      ? 'bg-white/95 border-slate-200'
+                      : 'bg-white/75 border-slate-200/80'
+                  }`}
                 >
-                  {/* Node Milestone Icon */}
-                  <div
-                    className={`absolute -left-5.5 top-0.5 w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 z-10 ${
-                      isActive
-                        ? isLastStep
-                          ? 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/30 scale-105'
-                          : 'bg-[#ea580c] text-white shadow-xs ring-2 ring-orange-500/30 scale-105'
-                        : isCompleted
-                        ? 'bg-[#004b87] text-white shadow-xs'
-                        : 'bg-white border-2 border-slate-300 text-slate-400'
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <Check className="w-3 h-3 stroke-[3]" />
-                    ) : (
-                      <StepIcon className="w-3.5 h-3.5" strokeWidth={2} />
-                    )}
-                  </div>
-
-                  {/* Step Card Body */}
-                  <div
-                    className={`flex-1 p-2 sm:p-2.5 rounded-lg border transition-all duration-300 ${
-                      isActive
-                        ? 'bg-white border-orange-300 shadow-xs ring-1 ring-orange-200/50'
-                        : isCompleted
-                        ? 'bg-white/90 border-slate-200'
-                        : 'bg-white/60 border-slate-200/70'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 mb-0.5">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
+                          isActive
+                            ? isLastStep
+                              ? 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/30'
+                              : 'bg-[#ea580c] text-white shadow-xs ring-2 ring-orange-500/30'
+                            : isCompleted
+                            ? 'bg-[#004b87] text-white shadow-xs'
+                            : 'bg-white border border-slate-300 text-slate-400'
+                        }`}
+                      >
+                        {isCompleted ? (
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        ) : (
+                          <StepIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                        )}
+                      </div>
                       <span
-                        className={`text-[8.5px] font-semibold uppercase tracking-normal px-1.5 py-0.5 rounded-full ${
+                        className={`text-[9px] font-semibold uppercase tracking-normal px-2 py-0.5 rounded-full ${
                           isActive
                             ? 'bg-orange-100 text-[#ea580c]'
                             : isCompleted
@@ -411,26 +409,26 @@ export default function ProcessTimelineSection() {
                       >
                         {step.stage}
                       </span>
-                      <span className="text-[9px] font-bold text-slate-400">
-                        {step.number}
-                      </span>
                     </div>
-
-                    <h3 className="text-[12px] font-semibold text-slate-900 leading-tight">
-                      {step.title}
-                    </h3>
-
-                    <p className="text-[10.5px] text-slate-600 mt-0.5 leading-snug">
-                      {step.description}
-                    </p>
+                    <span className="text-[10px] font-mono font-bold text-slate-400">
+                      {step.number}
+                    </span>
                   </div>
+
+                  <h3 className="text-[12.5px] font-semibold text-slate-900 leading-tight">
+                    {step.title}
+                  </h3>
+
+                  <p className="text-[11px] text-slate-600 mt-1 leading-snug line-clamp-2">
+                    {step.description}
+                  </p>
                 </div>
               );
             })}
           </div>
 
           {/* Mobile Bottom Scrubber Bar */}
-          <div className="mt-4 px-1">
+          <div className="mt-2.5 px-1">
             <div className="w-full h-1 bg-[#E4DCcf] rounded-full overflow-hidden relative">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#ea580c] via-[#f97316] to-[#004b87] transition-all duration-500"

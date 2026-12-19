@@ -562,3 +562,43 @@ body {
     opacity: 0.6 !important;
   }
 }
+
+/* ============================================================================
+   MOBILE-ONLY NATIVE-LIKE SNAP RAILS & GPU-ONLY MICRO-INTERACTIONS (< 768px)
+   Desktop (>= 768px) remains 100% untouched.
+   ============================================================================ */
+.mobile-snap-rail {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-padding-inline: 1rem;
+}
+.mobile-snap-rail::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes mobileFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-reveal-once {
+    animation: mobileFadeSlideIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-reveal-once {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
