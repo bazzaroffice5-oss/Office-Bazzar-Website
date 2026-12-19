@@ -910,7 +910,7 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   if (val === null || val === undefined) return true;
   const s = String(val).trim().toLowerCase();
   if (!s) return true;
-  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
+  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|commercial( workplace)? format|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
     s
   );
 }
@@ -1278,18 +1278,11 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       material = 'Protective Nitrile / Latex / Rubber';
     } else if (/\b(cups?|plates?|spoons?|stirrers?)\b/.test(n)) {
       material = 'Food-Grade Disposable Paper / Wood';
-    } else if (cleanedExplicitMaterial) {
+    } else if (cleanedExplicitMaterial && !isGenericSpecPlaceholder(cleanedExplicitMaterial)) {
       material = cleanedExplicitMaterial;
-    } else if (cat.includes('stationery')) {
-      material = 'Durable Office-Grade Plastic & Paper/Metal Construction';
-    } else if (cat.includes('housekeeping') || cat.includes('hygiene')) {
-      material = 'Heavy-Duty Commercial Housekeeping Grade';
-    } else if (cat.includes('printer') || cat.includes('tech')) {
-      material = 'OEM-Grade Electronic & ABS Construction';
-    } else if (cat.includes('packaging')) {
-      material = 'High-Strength Industrial Packaging Polymer / Kraft';
     } else {
-      material = 'Durable Commercial-Grade Construction';
+      // Leave blank rather than emitting generic placeholder filler
+      material = '';
     }
   }
 
@@ -1474,10 +1467,11 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         size = '2 × 3 ft / 3 × 4 ft / 4 × 6 ft Format';
       } else if (/\b(queue manager|queue barrier|stanchion|q-manager)\b/.test(n)) {
         size = '2 m Belt Reach; Weighted Base';
-      } else if (normalizedExplicitSize) {
+      } else if (normalizedExplicitSize && !isGenericSpecPlaceholder(normalizedExplicitSize)) {
         size = normalizedExplicitSize;
       } else {
-        size = 'Commercial Workplace Format';
+        // Leave blank rather than emitting generic placeholder filler
+        size = '';
       }
     }
   }
@@ -1704,25 +1698,33 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
         descSentences[0] ||
         `${displayName} is designed for consistent, dependable day-to-day commercial performance.`,
     },
-    {
+  ];
+  if (specs['Material / Build']) {
+    bullets.push({
       highlight: 'MATERIAL & BUILD',
       text: materialVariants[tone],
-    },
-    {
+    });
+  }
+  if (specs['Size / Capacity']) {
+    bullets.push({
       highlight: 'SIZE & CAPACITY',
       text: sizeVariants[tone],
-    },
-    {
+    });
+  }
+  if (specs['Pack Size / UOM']) {
+    bullets.push({
       highlight: 'PACK & SUPPLY',
       text: packVariants[tone],
-    },
+    });
+  }
+  bullets.push(
     descSentences[1] && tone % 2 === 0
       ? {
           highlight: 'PRACTICAL APPLICATION',
           text: descSentences[1],
         }
-      : applicationBullet,
-  ];
+      : applicationBullet
+  );
 
   return bullets;
 }
