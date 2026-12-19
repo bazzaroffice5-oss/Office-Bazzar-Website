@@ -111,8 +111,8 @@ export default function AnalyticsDashboardClient({
       }
 
       // 2. Status filter
-      const mktStatus = q.marketing_status || q.recipient_2_status || q.recipient_1_status;
-      const custStatus = q.customer_email_status || 'sent';
+      const mktStatus = q.marketing_status || q.recipient_2_status || q.recipient_1_status || 'pending';
+      const custStatus = q.customer_email_status || 'pending';
 
       if (statusFilter === 'delivered') {
         return mktStatus === 'sent' && custStatus === 'sent';
@@ -141,7 +141,7 @@ export default function AnalyticsDashboardClient({
   }, [data.marketingRecipient, data.recipient2, data.totalQuoteRequests]);
 
   const customerConfirmationsCount = useMemo(() => {
-    return data.quotes.filter((q) => (q.customer_email_status || 'sent') === 'sent').length;
+    return data.quotes.filter((q) => q.customer_email_status === 'sent').length;
   }, [data.quotes]);
 
   return (
@@ -311,7 +311,11 @@ export default function AnalyticsDashboardClient({
             <div className="flex items-center justify-between text-xs mt-2 text-slate-600 font-medium">
               <span>{marketingStats.role}</span>
               <span className="text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md font-bold text-[10px]">
-                {marketingStats.failedCount > 0 ? `${marketingStats.failedCount} Failed` : '100% OK'}
+                {marketingStats.failedCount > 0
+                  ? `${marketingStats.failedCount} Failed`
+                  : marketingStats.sentCount > 0
+                  ? '100% OK'
+                  : 'No Dispatches'}
               </span>
             </div>
           </div>
@@ -411,9 +415,9 @@ export default function AnalyticsDashboardClient({
                   </tr>
                 ) : (
                   filteredQuotes.map((q) => {
-                    const mktStatus = q.marketing_status || q.recipient_2_status || q.recipient_1_status || 'sent';
+                    const mktStatus = q.marketing_status || q.recipient_2_status || q.recipient_1_status || 'pending';
                     const mktErr = q.marketing_error || q.recipient_2_error || q.recipient_1_error;
-                    const custStatus = q.customer_email_status || 'sent';
+                    const custStatus = q.customer_email_status || 'pending';
                     const custErr = q.customer_email_error;
 
                     return (

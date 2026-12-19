@@ -51,6 +51,8 @@ yarn-error.log*
 .razorpay_webhook_dedup.json
 /backups/
 .zoho_orders_downtime_outbox.json
+src/lib/data/analytics_store.json
+src/lib/data/analytics_store.json.tmp
 
 # vercel
 .vercel

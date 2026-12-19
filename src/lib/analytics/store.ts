@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import {
   QuoteLogRecord,
   PageViewRecord,
@@ -9,10 +11,63 @@ import {
 } from './types';
 import { getNotificationRecipients } from '@/lib/notifications/service';
 
-// Cloudinary & Upstash KV fallback keys
+// Cloudinary, Upstash KV & Persistent Local Journal paths
 const ANALYTICS_DB_PUBLIC_ID = 'office-bazzar-db/analytics.json';
 const KV_KEY_ANALYTICS_QUOTES = 'office_bazzar:analytics:quotes';
 const KV_KEY_ANALYTICS_VIEWS = 'office_bazzar:analytics:views';
+const LOCAL_ANALYTICS_JOURNAL_PATH = path.join(process.cwd(), 'src', 'lib', 'data', 'analytics_store.json');
+
+const PRODUCTION_HOSTS = new Set(['www.officebazzar.com', 'officebazzar.com']);
+
+function extractHostname(value: string | null | undefined): string {
+  if (!value) return '';
+  const trimmed = value.split(',')[0].trim();
+  if (!trimmed) return '';
+  try {
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return new URL(trimmed).hostname.toLowerCase();
+    }
+  } catch {
+    // Fallback to raw host parsing below
+  }
+  return trimmed.split('/')[0].split(':')[0].trim().toLowerCase();
+}
+
+/**
+ * Reliable production-domain detector that works behind MilesWeb / Nginx / LiteSpeed
+ * reverse proxies (where Host may be 127.0.0.1:3000 while Origin/Referer or
+ * X-Forwarded-Host carries www.officebazzar.com / officebazzar.com).
+ * Strictly rejects genuine localhost/dev/preview/staging traffic.
+ */
+export function isProductionAnalyticsRequest(headers: Headers): boolean {
+  const candidates = [
+    headers.get('x-forwarded-host'),
+    headers.get('x-original-host'),
+    headers.get('host'),
+    headers.get('origin'),
+    headers.get('referer'),
+  ].map(extractHostname).filter(Boolean);
+
+  if (candidates.some((h) => PRODUCTION_HOSTS.has(h))) {
+    return true;
+  }
+
+  // Reject explicit dev/preview/staging hosts
+  const explicitNonProd = candidates.some(
+    (h) =>
+      h === 'localhost' ||
+      h === '127.0.0.1' ||
+      h === '0.0.0.0' ||
+      h.endsWith('.local') ||
+      h.endsWith('.vercel.app') ||
+      h.endsWith('.onrender.com')
+  );
+  if (explicitNonProd) {
+    return false;
+  }
+
+  return false;
+}
 
 interface DurableAnalyticsPayload {
   version: number;
@@ -23,8 +78,93 @@ interface DurableAnalyticsPayload {
 
 let memoryQuotes: QuoteLogRecord[] = [];
 let memoryPageViews: PageViewRecord[] = [];
+let localJournalLoaded = false;
 let lastCloudFetchTime = 0;
+let lastCloudViewSyncTime = 0;
 const CACHE_TTL_MS = 60 * 1000; // 60s TTL to reduce repeated Cloudinary analytics fetches
+const CLOUD_VIEW_SYNC_INTERVAL_MS = 15 * 1000; // Debounce Cloudinary pageview snapshots
+
+function loadLocalAnalyticsJournal(): void {
+  if (localJournalLoaded) return;
+  localJournalLoaded = true;
+  try {
+    if (!fs.existsSync(LOCAL_ANALYTICS_JOURNAL_PATH)) return;
+    const raw = fs.readFileSync(LOCAL_ANALYTICS_JOURNAL_PATH, 'utf-8');
+    if (!raw.trim()) return;
+    const parsed = JSON.parse(raw) as Partial<DurableAnalyticsPayload>;
+    if (Array.isArray(parsed.quotes) && parsed.quotes.length > 0) {
+      memoryQuotes = mergeQuoteLists(memoryQuotes, parsed.quotes);
+    }
+    if (Array.isArray(parsed.pageViews) && parsed.pageViews.length > 0) {
+      memoryPageViews = mergePageViewLists(memoryPageViews, parsed.pageViews);
+    }
+  } catch (err) {
+    console.warn('[AnalyticsStore] Local journal read notice:', err instanceof Error ? err.message : err);
+  }
+}
+
+function saveLocalAnalyticsJournal(): void {
+  try {
+    const dir = path.dirname(LOCAL_ANALYTICS_JOURNAL_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const payload: DurableAnalyticsPayload = {
+      version: Date.now(),
+      updatedAt: new Date().toISOString(),
+      quotes: memoryQuotes.slice(0, 500),
+      pageViews: memoryPageViews.slice(0, 5000),
+    };
+    const tmpPath = `${LOCAL_ANALYTICS_JOURNAL_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(payload), 'utf-8');
+    try {
+      fs.renameSync(tmpPath, LOCAL_ANALYTICS_JOURNAL_PATH);
+    } catch {
+      fs.writeFileSync(LOCAL_ANALYTICS_JOURNAL_PATH, JSON.stringify(payload), 'utf-8');
+      try {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+      } catch {}
+    }
+  } catch (err) {
+    console.warn('[AnalyticsStore] Local journal write notice:', err instanceof Error ? err.message : err);
+  }
+}
+
+function mergeQuoteLists(primary: QuoteLogRecord[], secondary: QuoteLogRecord[]): QuoteLogRecord[] {
+  const byId = new Map<string, QuoteLogRecord>();
+  // Put secondary first, then primary overrides with freshest fields
+  for (const q of secondary) {
+    if (!q) continue;
+    const key = (q.quotation_number || q.id || '').trim();
+    if (!key) continue;
+    byId.set(key, q);
+  }
+  for (const q of primary) {
+    if (!q) continue;
+    const key = (q.quotation_number || q.id || '').trim();
+    if (!key) continue;
+    byId.set(key, q);
+  }
+  return Array.from(byId.values())
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 500);
+}
+
+function mergePageViewLists(primary: PageViewRecord[], secondary: PageViewRecord[]): PageViewRecord[] {
+  const seen = new Map<string, PageViewRecord>();
+  const add = (v: PageViewRecord) => {
+    if (!v || !v.visited_at) return;
+    const key = v.id || `${v.visitor_hash}:${v.page_path}:${v.visited_at}`;
+    if (!seen.has(key)) {
+      seen.set(key, v);
+    }
+  };
+  for (const v of primary) add(v);
+  for (const v of secondary) add(v);
+  return Array.from(seen.values())
+    .sort((a, b) => new Date(b.visited_at).getTime() - new Date(a.visited_at).getTime())
+    .slice(0, 5000);
+}
 
 function safeJsonParse<T>(raw: unknown): T | null {
   if (typeof raw !== 'string') return (raw as T) ?? null;
@@ -230,22 +370,31 @@ async function saveAnalyticsToCloudinary(payload: DurableAnalyticsPayload): Prom
 
 export async function recordQuoteSubmission(quote: QuoteLogRecord): Promise<void> {
   try {
-    // 1. Attempt Supabase insert
+    loadLocalAnalyticsJournal();
+
+    // 1. Update memory + local persistent journal immediately (survives restarts & mPanel deploys)
+    const quoteKey = (quote.quotation_number || quote.id || '').trim();
+    memoryQuotes = [
+      quote,
+      ...memoryQuotes.filter((q) => (q.quotation_number || q.id || '').trim() !== quoteKey),
+    ].slice(0, 500);
+    saveLocalAnalyticsJournal();
+
+    // 2. Attempt Supabase insert/upsert (non-blocking)
     const supabaseConfig = getSupabaseConfig();
     if (supabaseConfig) {
       await querySupabase('quote_logs', {
         method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify(quote),
       }).catch(() => {});
     }
 
-    // 2. Dual-persist to Upstash KV list (capped at 500 recent items)
+    // 3. Dual-persist to Upstash KV list (capped at 500 recent items)
     await callKV(['LPUSH', KV_KEY_ANALYTICS_QUOTES, JSON.stringify(quote)]).catch(() => {});
     await callKV(['LTRIM', KV_KEY_ANALYTICS_QUOTES, 0, 499]).catch(() => {});
 
-    // 3. Mirror into memory and periodically snapshot to Cloudinary
-    memoryQuotes = [quote, ...memoryQuotes.filter((q) => q.id !== quote.id)].slice(0, 500);
-
+    // 4. Snapshot to Cloudinary in background
     const payload: DurableAnalyticsPayload = {
       version: Date.now(),
       updatedAt: new Date().toISOString(),
@@ -260,23 +409,44 @@ export async function recordQuoteSubmission(quote: QuoteLogRecord): Promise<void
 
 export async function recordPageView(view: PageViewRecord): Promise<void> {
   try {
-    // 1. Attempt Supabase insert
+    loadLocalAnalyticsJournal();
+
+    const recordWithId: PageViewRecord = {
+      ...view,
+      id: view.id || `${view.visitor_hash}:${view.page_path}:${view.visited_at}`,
+    };
+
+    // 1. Update memory + local persistent journal immediately (< 1ms, survives restarts & deploys)
+    memoryPageViews = [recordWithId, ...memoryPageViews].slice(0, 5000);
+    saveLocalAnalyticsJournal();
+
+    // 2. Attempt Supabase insert
     const supabaseConfig = getSupabaseConfig();
     if (supabaseConfig) {
       await querySupabase('page_view_logs', {
         method: 'POST',
-        body: JSON.stringify(view),
+        body: JSON.stringify(recordWithId),
       }).catch(() => {});
     }
 
-    // 2. Dual-persist to Upstash KV list (probabilistic LTRIM to cut KV round-trips in half)
-    await callKV(['LPUSH', KV_KEY_ANALYTICS_VIEWS, JSON.stringify(view)]).catch(() => {});
+    // 3. Dual-persist to Upstash KV list (probabilistic LTRIM to cut KV round-trips in half)
+    await callKV(['LPUSH', KV_KEY_ANALYTICS_VIEWS, JSON.stringify(recordWithId)]).catch(() => {});
     if (Math.random() < 0.05) {
       await callKV(['LTRIM', KV_KEY_ANALYTICS_VIEWS, 0, 1999]).catch(() => {});
     }
 
-    // 3. Update memory list
-    memoryPageViews = [view, ...memoryPageViews].slice(0, 2000);
+    // 4. Debounced Cloudinary snapshot so cross-instance/cloud backup stays fresh
+    const now = Date.now();
+    if (now - lastCloudViewSyncTime > CLOUD_VIEW_SYNC_INTERVAL_MS) {
+      lastCloudViewSyncTime = now;
+      const payload: DurableAnalyticsPayload = {
+        version: now,
+        updatedAt: new Date().toISOString(),
+        quotes: memoryQuotes,
+        pageViews: memoryPageViews,
+      };
+      saveAnalyticsToCloudinary(payload).catch(() => {});
+    }
   } catch (err) {
     console.warn('[AnalyticsStore] Non-blocking page view log notice:', err instanceof Error ? err.message : err);
   }
@@ -311,13 +481,16 @@ function getStartDateForRange(range: DateRangePreset): Date | null {
 }
 
 export async function getAnalyticsData(range: DateRangePreset = 'all'): Promise<AnalyticsKPIs> {
-  const { salesEmail, marketingEmail } = getNotificationRecipients();
+  loadLocalAnalyticsJournal();
+
+  const { marketingEmail } = getNotificationRecipients();
   const startDate = getStartDateForRange(range);
 
-  let quotes: QuoteLogRecord[] = [];
-  let views: PageViewRecord[] = [];
+  // Start with authoritative local journal + in-memory records so visits/quotes never drop to 0
+  let quotes: QuoteLogRecord[] = [...memoryQuotes];
+  let views: PageViewRecord[] = [...memoryPageViews];
 
-  // 1. Try fetching from Supabase first
+  // 1. Merge from Supabase if configured
   const supabaseConfig = getSupabaseConfig();
   if (supabaseConfig) {
     const quoteFilter = startDate ? `created_at=gte.${startDate.toISOString()}&order=created_at.desc` : 'order=created_at.desc';
@@ -328,36 +501,49 @@ export async function getAnalyticsData(range: DateRangePreset = 'all'): Promise<
       querySupabase<PageViewRecord[]>(`page_view_logs?${viewFilter}`),
     ]);
 
-    if (Array.isArray(sbQuotes)) quotes = sbQuotes;
-    if (Array.isArray(sbViews)) views = sbViews;
+    if (Array.isArray(sbQuotes) && sbQuotes.length > 0) {
+      quotes = mergeQuoteLists(quotes, sbQuotes);
+    }
+    if (Array.isArray(sbViews) && sbViews.length > 0) {
+      views = mergePageViewLists(views, sbViews);
+    }
   }
 
-  // 2. If Supabase returned empty or is not configured, load from Upstash KV or Cloudinary
-  if (quotes.length === 0 || views.length === 0) {
-    const [kvQuoteStrings, kvViewStrings] = await Promise.all([
-      callKV(['LRANGE', KV_KEY_ANALYTICS_QUOTES, 0, 499]),
-      callKV(['LRANGE', KV_KEY_ANALYTICS_VIEWS, 0, 1999]),
-    ]);
+  // 2. Merge from Upstash KV if configured
+  const [kvQuoteStrings, kvViewStrings] = await Promise.all([
+    callKV(['LRANGE', KV_KEY_ANALYTICS_QUOTES, 0, 499]),
+    callKV(['LRANGE', KV_KEY_ANALYTICS_VIEWS, 0, 1999]),
+  ]);
 
-    if (Array.isArray(kvQuoteStrings) && kvQuoteStrings.length > 0) {
-      quotes = kvQuoteStrings.map((str: any) => safeJsonParse<QuoteLogRecord>(str)).filter(Boolean) as QuoteLogRecord[];
-    }
+  if (Array.isArray(kvQuoteStrings) && kvQuoteStrings.length > 0) {
+    const parsedKvQuotes = kvQuoteStrings.map((str: any) => safeJsonParse<QuoteLogRecord>(str)).filter(Boolean) as QuoteLogRecord[];
+    quotes = mergeQuoteLists(quotes, parsedKvQuotes);
+  }
 
-    if (Array.isArray(kvViewStrings) && kvViewStrings.length > 0) {
-      views = kvViewStrings.map((str: any) => safeJsonParse<PageViewRecord>(str)).filter(Boolean) as PageViewRecord[];
-    }
+  if (Array.isArray(kvViewStrings) && kvViewStrings.length > 0) {
+    const parsedKvViews = kvViewStrings.map((str: any) => safeJsonParse<PageViewRecord>(str)).filter(Boolean) as PageViewRecord[];
+    views = mergePageViewLists(views, parsedKvViews);
+  }
 
-    // 3. Fallback to Cloudinary if KV also empty
-    if (quotes.length === 0 && views.length === 0 && Date.now() - lastCloudFetchTime > CACHE_TTL_MS) {
-      const cloud = await fetchAnalyticsFromCloudinary();
-      if (cloud) {
-        if (Array.isArray(cloud.quotes)) quotes = cloud.quotes;
-        if (Array.isArray(cloud.pageViews)) views = cloud.pageViews;
-        memoryQuotes = quotes;
-        memoryPageViews = views;
-        lastCloudFetchTime = Date.now();
+  // 3. Merge from Cloudinary snapshot periodically (TTL-gated)
+  if (Date.now() - lastCloudFetchTime > CACHE_TTL_MS) {
+    lastCloudFetchTime = Date.now();
+    const cloud = await fetchAnalyticsFromCloudinary();
+    if (cloud) {
+      if (Array.isArray(cloud.quotes) && cloud.quotes.length > 0) {
+        quotes = mergeQuoteLists(quotes, cloud.quotes);
+      }
+      if (Array.isArray(cloud.pageViews) && cloud.pageViews.length > 0) {
+        views = mergePageViewLists(views, cloud.pageViews);
       }
     }
+  }
+
+  // Keep local memory & journal synchronized with any newly discovered cloud records
+  if (quotes.length > memoryQuotes.length || views.length > memoryPageViews.length) {
+    memoryQuotes = mergeQuoteLists(memoryQuotes, quotes);
+    memoryPageViews = mergePageViewLists(memoryPageViews, views);
+    saveLocalAnalyticsJournal();
   }
 
   // Do NOT fabricate assumed 'sent' email statuses from raw DB quotes; only report real recorded analytics logs.
@@ -430,6 +616,15 @@ export async function getAnalyticsData(range: DateRangePreset = 'all'): Promise<
     }))
     .sort((a, b) => b.views - a.views);
 
+  // Real unique visitors in the last 24 hours (zero fabricated fallback)
+  const last24hCutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const recentVisitorSet = new Set<string>();
+  for (const v of views) {
+    if (v.visitor_hash && new Date(v.visited_at).getTime() >= last24hCutoff) {
+      recentVisitorSet.add(v.visitor_hash);
+    }
+  }
+
   return {
     totalPageViews,
     uniqueVisitors,
@@ -440,6 +635,6 @@ export async function getAnalyticsData(range: DateRangePreset = 'all'): Promise<
     dateRange: range,
     quotes,
     pageBreakdown,
-    recentVisitorsCount: Math.round(uniqueVisitors * 0.15) || 1,
+    recentVisitorsCount: recentVisitorSet.size,
   };
 }

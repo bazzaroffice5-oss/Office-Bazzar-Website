@@ -11,7 +11,7 @@ import {
 import { syncQuotationToZoho, ZohoSyncResult } from '@/lib/zoho/crm';
 import { getLeadAssigneeForCustomer } from '@/lib/zoho/round-robin';
 import { saveDurableQuotation, updateDurableQuotationSyncStatus } from '@/lib/durable-store';
-import { recordQuoteSubmission, formatToIST } from '@/lib/analytics/store';
+import { recordQuoteSubmission, formatToIST, isProductionAnalyticsRequest } from '@/lib/analytics/store';
 import { QuoteLogRecord } from '@/lib/analytics/types';
 
 // In-memory sliding window rate limiter with composite key (IP + email)
@@ -442,16 +442,10 @@ export async function POST(req: Request) {
       );
     }
 
-    // Production domain guard for real live analytics only (never localhost, staging, or preview)
-    const requestHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
-      .split(',')[0]
-      .split(':')[0]
-      .trim()
-      .toLowerCase();
-    const isProductionHost =
-      requestHost === 'www.officebazzar.com' || requestHost === 'officebazzar.com';
+    // Production domain guard for real live analytics only (supports reverse-proxy Origin/Referer/X-Forwarded-Host)
+    const isProductionHost = isProductionAnalyticsRequest(req.headers);
 
-    // 8. Build Quote Log payload — record conversion analytics ONLY on production AFTER BOTH Zoho CRM sync AND marketing email succeed
+    // 8. Build Quote Log payload — record every real production quotation submission with accurate status & error fields
     const now = new Date();
     const quoteLog: QuoteLogRecord = {
       id: savedQuotation.quotationNumber || savedQuotation.id,
@@ -488,10 +482,8 @@ export async function POST(req: Request) {
       sync_status: savedQuotation.syncStatus || 'SYNCED',
     };
 
-    let analyticsRecorded = false;
-    if (isProductionHost && isCrmSynced && mktStatus === 'sent') {
-      analyticsRecorded = true;
-      recordQuoteSubmission(quoteLog).catch((logErr) => {
+    if (isProductionHost) {
+      await recordQuoteSubmission(quoteLog).catch((logErr) => {
         console.warn('[Quotation API] Analytics quote log error:', logErr);
       });
     }
@@ -545,11 +537,10 @@ export async function POST(req: Request) {
               );
             }
 
-            if (isProductionHost && finalCrmSynced && finalMktStatus === 'sent' && !analyticsRecorded) {
-              analyticsRecorded = true;
+            if (isProductionHost) {
               await recordQuoteSubmission({
                 ...quoteLog,
-                sync_status: 'SYNCED',
+                sync_status: finalCrmSynced ? 'SYNCED' : (savedQuotation.syncStatus || 'PENDING'),
                 marketing_status: finalMktStatus,
                 marketing_error: bgAdmin?.errorMessage || mktError,
                 recipient_1_status: finalMktStatus,

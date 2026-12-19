@@ -43,16 +43,23 @@ export default function PageTracker() {
           referrer: typeof document !== 'undefined' ? document.referrer || '' : '',
         });
 
-        if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-          const blob = new Blob([payload], { type: 'application/json' });
-          navigator.sendBeacon('/api/track-visit', blob);
-        } else {
+        // Prefer same-origin fetch(keepalive) so reverse-proxy Origin/Referer/JSON headers are always intact
+        if (typeof fetch === 'function') {
           fetch('/api/track-visit', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: payload,
             keepalive: true,
-          }).catch(() => {});
+            credentials: 'same-origin',
+          }).catch(() => {
+            if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+              const blob = new Blob([payload], { type: 'application/json' });
+              navigator.sendBeacon('/api/track-visit', blob);
+            }
+          });
+        } else if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          const blob = new Blob([payload], { type: 'application/json' });
+          navigator.sendBeacon('/api/track-visit', blob);
         }
       } catch {}
     };
