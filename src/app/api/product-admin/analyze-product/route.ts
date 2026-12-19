@@ -111,11 +111,22 @@ async function loadImageAsInlineData(src: string): Promise<LoadedInlineImage | n
 
 function sanitizeAiSpecValue(val: unknown): string {
   if (typeof val !== 'string') return '';
-  const cleaned = val
+  let cleaned = val
     .replace(/\bOB-[A-Z0-9-]+\b/gi, '')
     .replace(/\s{2,}/g, ' ')
     .trim();
   if (!cleaned) return '';
+  // Guard against model repetition loops on busy packaging labels
+  const parts = cleaned
+    .split(/\s*,\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length > 1) {
+    cleaned = Array.from(new Set(parts)).slice(0, 3).join(', ');
+  }
+  if (cleaned.length > 85) {
+    cleaned = cleaned.slice(0, 85).replace(/\s+\S*$/, '').trim();
+  }
   if (isGenericSpecPlaceholder(cleaned)) return '';
   if (/unit\s+in\s+business|\bgst\b|\bhsn\b/i.test(cleaned)) return '';
   return cleaned;
@@ -146,6 +157,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const title = cleanProductName(String(body?.title || '')) || String(body?.title || '').trim();
+    const sku = String(body?.sku || '').trim().toUpperCase();
     const brand = String(body?.brand || '').trim();
     const category = String(body?.category || '').trim();
     const subcategory = String(body?.subcategory || '').trim();
@@ -192,27 +204,37 @@ export async function POST(request: NextRequest) {
           .map(([k, v]) => `- ${k}: ${v}`)
           .join('\n');
 
+        const existingNonGenericSummary = Object.entries(existingSpecs)
+          .filter(([k, v]) => {
+            const val = String(v ?? '').trim();
+            return val && !isGenericSpecPlaceholder(val) && !/^catalogue|source|availability|inventory|stock/i.test(k);
+          })
+          .map(([k, v]) => `- ${k}: ${v}`)
+          .join('\n');
+
         const promptText = [
           `You are a senior B2B corporate catalog specialist for OfficeBazzar (India).`,
           `Inspect the provided product image(s) carefully together with the product metadata below.`,
           ``,
           `Product Title: ${title || '(unspecified)'}`,
+          `Internal Reference (DO NOT include in output): ${sku || '(none)'}`,
           `Brand Input: ${brand || '(unspecified)'}`,
           `Category: ${category || '(unspecified)'}${subcategory ? ` / ${subcategory}` : ''}`,
           `Pack / UOM Input: ${packSize || '(unspecified)'}`,
+          existingNonGenericSummary ? `Existing Verified Specs (preserve real values unless image clearly shows more specific printed text):\n${existingNonGenericSummary}` : '',
           lockedSummary ? `Locked Manual Specifications (MUST preserve & align with):\n${lockedSummary}` : '',
           `Requested Tone: ${toneDirective}`,
           ``,
           `STRICT RULES:`,
-          `1. Carefully read ALL visible packaging text, quantity badges (e.g., "10 N", "20 pcs", "50 Sheets", "100 Pulls", "Pack of 10", "500 ml", "5 L", "A4", "10.5 × 7 cm"), GSM ratings, material finishes, and dimensions shown on the product or box image(s).`,
+          `1. Carefully read ALL visible packaging text, bottle/tub volumes (e.g., "225 ml", "500 ml", "1000 ml", "1 L", "5 L", "500 g"), quantity badges ("10 N", "20 pcs", "50 Sheets", "Pack of 10"), GSM ratings, material finishes, and dimensions shown on THIS exact product image.`,
           `2. Return concise, authoritative B2B specifications for the 5 exact keys: Brand, Model / Variant, Material / Build, Size / Capacity, Pack Size / UOM.`,
           `3. Keep Material / Build strictly about material grade & construction (never put sheet/page counts or pack counts in Material / Build).`,
-          `4. For Size / Capacity: extract exact visible dimensions, paper format (A4/A5/Long), volume (500 ml / 5 L), weight, GSM, or page/sheet count (e.g., "10.5 × 7 cm", "500 ml", "A4, 80 GSM", "160 Pages").`,
-          `5. For Pack Size / UOM: extract the actual selling pack/quantity from the packaging or title (e.g., "Pack of 10", "Box of 20", "1 Roll", "1 Set", "1 Bottle", "1 Ream (500 Sheets)", "1 Unit (Piece)"). NEVER output "1 Pack / Unit" or "Standard Pack".`,
+          `4. For Size / Capacity: return the exact printed/stated volume, weight, paper format, or dimensions for THIS product (e.g., "500 ml", "1 L", "10.5 × 7 cm", "A4, 80 GSM", "160 Pages"). NEVER copy or assume a fixed ml like 250 ml across unrelated products, and NEVER blank out a real size/volume visible on the image or existing record.`,
+          `5. For Pack Size / UOM: return the actual selling pack/quantity from the packaging or title (e.g., "1 Bottle (500 ml)", "1 Can (5 L)", "Pack of 10", "Box of 20", "1 Roll", "1 Set", "1 Unit (Piece)"). NEVER output "1 Pack / Unit" or "Standard Pack".`,
           `6. NEVER output generic filler such as "Standard Commercial Size", "Commercial Office-Grade Material", "Commercial Format", "1 Pack / Unit", "Standard Pack", "General", or "N/A".`,
-          `7. NEVER output internal SKU codes like "OB-...", GST percentages, HSN codes, or "Unit in Business".`,
-          `8. If an attribute (Size / Capacity, Pack Size / UOM, or Material / Build) cannot be reliably determined from the image or title, return an empty string "" rather than guessing fake numbers or generic filler.`,
-          `9. Return 4 to 6 scannable Amazon-style "About this item" bullets ({ highlight, text }). Each highlight must be a crisp 2-3 word uppercase label (e.g., MATERIAL & BUILD, SIZE & CAPACITY, PACK & SUPPLY, ORGANIZED WORKFLOW, WORKPLACE READY). Every bullet MUST match the exact Material / Build, Size / Capacity, and Pack Size / UOM values returned in specifications with zero contradiction.`,
+          `7. NEVER output internal SKU codes like "OB-...", GST percentages, HSN codes, promotional taglines, or "Unit in Business".`,
+          `8. If an attribute truly cannot be determined from the image, title, or existing verified specs, return "" rather than inventing fake numbers or generic filler.`,
+          `9. Return 4 to 6 scannable Amazon-style "About this item" bullets ({ highlight, text }). Each highlight must be a crisp 2-3 word uppercase label. Every bullet MUST match the exact Material / Build, Size / Capacity, and Pack Size / UOM returned in specifications.`,
         ]
           .filter(Boolean)
           .join('\n');
@@ -226,7 +248,8 @@ export async function POST(request: NextRequest) {
           model,
           contents: [{ role: 'user', parts }],
           config: {
-            temperature: 0.35,
+            temperature: 0.25,
+            maxOutputTokens: 1024,
             responseMimeType: 'application/json',
             responseSchema: {
               type: Type.OBJECT,
@@ -262,22 +285,26 @@ export async function POST(request: NextRequest) {
         if (rawText) {
           const parsed = JSON.parse(rawText);
           const aiSpecsRaw = parsed?.specifications || {};
+          const keepExistingReal = (key: string): string => {
+            const val = String(existingSpecs[key] || '').trim();
+            return val && !isGenericSpecPlaceholder(val) ? val : '';
+          };
           const specifications: StandardizedProductSpecs = {
             Brand: lockedSpecKeys['brand']
               ? String(existingSpecs['Brand'] || existingSpecs['brand'] || brand || '').trim()
-              : sanitizeAiSpecValue(aiSpecsRaw.Brand) || brand || '',
+              : sanitizeAiSpecValue(aiSpecsRaw.Brand) || keepExistingReal('Brand') || brand || '',
             'Model / Variant': lockedSpecKeys['model / variant']
               ? String(existingSpecs['Model / Variant'] || '').trim()
-              : sanitizeAiSpecValue(aiSpecsRaw['Model / Variant']),
+              : sanitizeAiSpecValue(aiSpecsRaw['Model / Variant']) || keepExistingReal('Model / Variant'),
             'Material / Build': lockedSpecKeys['material / build']
               ? String(existingSpecs['Material / Build'] || '').trim()
-              : sanitizeAiSpecValue(aiSpecsRaw['Material / Build']),
+              : sanitizeAiSpecValue(aiSpecsRaw['Material / Build']) || keepExistingReal('Material / Build'),
             'Size / Capacity': lockedSpecKeys['size / capacity']
               ? String(existingSpecs['Size / Capacity'] || '').trim()
-              : sanitizeAiSpecValue(aiSpecsRaw['Size / Capacity']),
+              : sanitizeAiSpecValue(aiSpecsRaw['Size / Capacity']) || keepExistingReal('Size / Capacity'),
             'Pack Size / UOM': lockedSpecKeys['pack size / uom']
               ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-              : sanitizeAiSpecValue(aiSpecsRaw['Pack Size / UOM']),
+              : sanitizeAiSpecValue(aiSpecsRaw['Pack Size / UOM']) || keepExistingReal('Pack Size / UOM'),
           };
 
           const bullets: AboutThisItemBullet[] = Array.isArray(parsed?.bullets)

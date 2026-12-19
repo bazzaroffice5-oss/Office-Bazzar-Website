@@ -4776,7 +4776,7 @@ const RAW_PRODUCTS: any[] = [
     "gstPercent": 18,
     "stockQuantity": 100,
     "minOrderQuantity": 1,
-    "packSize": "1 Bottle / Can",
+    "packSize": "1 Bottle (500 ml)",
     "images": [
       "/assets/products/catalog_2026/OB-CLE-1091.webp",
       "/assets/products/catalog_2026/OB-CLE-1091-alt-1.webp"
@@ -4792,9 +4792,9 @@ const RAW_PRODUCTS: any[] = [
       "source": "OfficeBazzar Master Catalogue",
       "Brand": "Vim",
       "Model / Variant": "Liquid Dish Wash",
-      "Material / Build": "Liquid / Gel Surfactant Formulation",
-      "Size / Capacity": "500 ml / 1 L / 5 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Material / Build": "Concentrated Lemon Dishwash Liquid",
+      "Size / Capacity": "500 ml",
+      "Pack Size / UOM": "1 Bottle (500 ml)"
     },
     "subcategoryId": "cleaning-chemicals",
     "subcategoryName": "Cleaning Chemicals & Detergents",
@@ -7016,7 +7016,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "1 Bottle / Can",
+    "packSize": "1 Bottle (225 ml)",
     "images": [
       "/assets/products/catalog_2026/OB-051.webp",
       "/assets/product/chemical-product/pril-kraft-mint-dishwashing-liquid-425ml-bottles-pair-front-and-back.webp",
@@ -7041,9 +7041,9 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Pril",
       "Model / Variant": "Dishwash Liquid",
-      "Material / Build": "Liquid / Gel Surfactant Formulation",
-      "Size / Capacity": "500 ml / 1 L / 5 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Material / Build": "Active Power Lime Dishwash Liquid",
+      "Size / Capacity": "225 ml",
+      "Pack Size / UOM": "1 Bottle (225 ml)"
     }
   },
   {
@@ -7065,7 +7065,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "1 Bottle / Can",
+    "packSize": "1 Bottle / Refill Pouch",
     "images": [
       "/assets/products/catalog_2026/OB-052.webp"
     ],
@@ -7086,9 +7086,9 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Vim",
       "Model / Variant": "Dishwash Gel",
-      "Material / Build": "Liquid / Gel Surfactant Formulation",
+      "Material / Build": "Lemon Dishwash Gel Formulation",
       "Size / Capacity": "250 ml / 500 ml / 1.8 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Pack Size / UOM": "1 Bottle / Refill Pouch"
     }
   },
   {
@@ -7110,7 +7110,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": true,
-    "packSize": "1 Bottle / Can",
+    "packSize": "1 Bottle (1 L)",
     "images": [
       "/assets/products/catalog_2026/OB-053.webp",
       "/assets/product/chemical-product/hi-clean-liquid-hand-wash-5-ltr.webp",
@@ -7135,9 +7135,9 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Hi-Clean",
       "Model / Variant": "Dishwash Liquid",
-      "Material / Build": "Liquid / Gel Surfactant Formulation",
-      "Size / Capacity": "500 ml / 1 L / 5 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Material / Build": "Liquid Surfactant Dishwash Formulation",
+      "Size / Capacity": "1 L (1000 ml)",
+      "Pack Size / UOM": "1 Bottle (1 L)"
     }
   },
   {
@@ -7159,7 +7159,7 @@ const RAW_PRODUCTS: any[] = [
     "minOrderQuantity": 1,
     "isPriceVerified": false,
     "requiresManualReview": false,
-    "packSize": "1 Bottle / Can",
+    "packSize": "1 Bottle / Tub",
     "images": [
       "/assets/products/catalog_2026/OB-054.webp",
       "/assets/products/catalog_2026/OB-054_alt1.webp"
@@ -7181,9 +7181,9 @@ const RAW_PRODUCTS: any[] = [
       "stockVerification": "Pending physical inventory audit",
       "Brand": "Vim",
       "Model / Variant": "& Pril Dishwash Soap",
-      "Material / Build": "Liquid / Gel Surfactant Formulation",
-      "Size / Capacity": "500 ml / 1 L / 5 L",
-      "Pack Size / UOM": "1 Bottle / Can"
+      "Material / Build": "Dishwash Liquid & Anti-Bacterial Scouring Bar",
+      "Size / Capacity": "225 ml / 500 g",
+      "Pack Size / UOM": "1 Bottle / Tub"
     }
   },
   {

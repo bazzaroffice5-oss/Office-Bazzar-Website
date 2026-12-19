@@ -353,6 +353,7 @@ export default function ProductAdminDashboardClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           title: trimmedName,
+          sku: formSku.trim().toUpperCase(),
           brand: formBrand.trim(),
           category: formCategoryName,
           subcategory: formSubcategoryName.trim(),
