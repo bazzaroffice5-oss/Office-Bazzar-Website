@@ -321,6 +321,16 @@ export default function ProductAdminDashboardClient({
   };
 
   const [analyzingProduct, setAnalyzingProduct] = useState(false);
+  const [lastExtractedFacts, setLastExtractedFacts] = useState<{
+    engine: string;
+    toneName: string;
+    imagesAnalyzed: number;
+    brand: string;
+    category: string;
+    size: string;
+    packSize: string;
+    materialBuild: string;
+  } | null>(null);
 
   const fileToDataUrl = (file: File): Promise<string> =>
     new Promise((resolve) => {
@@ -379,6 +389,26 @@ export default function ProductAdminDashboardClient({
 
       if (res.ok) {
         const data = await res.json();
+        if (data?.extractedFacts) {
+          const ef = data.extractedFacts;
+          setLastExtractedFacts({
+            engine: data.visionUsed ? 'Gemini Vision' : 'Heuristic Fallback',
+            toneName: String(data.toneName || 'Corporate'),
+            imagesAnalyzed: Number(data.imagesAnalyzed || 0),
+            brand: String(ef.brand || ''),
+            category: String(ef.category || ''),
+            size: String(ef.size || ''),
+            packSize: String(ef.packSize || ''),
+            materialBuild: String(ef.materialBuild || ''),
+          });
+          // Stage 2 top-level field mapping (never overwrite manually entered or locked values)
+          if (ef.brand && !lockedSpecKeys['brand'] && (!formBrand.trim() || isGenericSpecPlaceholder(formBrand))) {
+            setFormBrand(String(ef.brand));
+          }
+          if (ef.packSize && !lockedSpecKeys['pack size / uom'] && (!formPackSize.trim() || isGenericSpecPlaceholder(formPackSize))) {
+            setFormPackSize(String(ef.packSize));
+          }
+        }
         if (data?.specifications) {
           applyUnifiedSpecsToRows(data.specifications, opts.onlyEmptyOrGenericSpecs);
         }
@@ -405,8 +435,8 @@ export default function ProductAdminDashboardClient({
             );
           } else {
             const engineLabel = data?.visionUsed
-              ? `Analyzed ${data.imagesAnalyzed || 1} image(s) & title with Gemini Vision.`
-              : 'Analyzed from title & specs.';
+              ? `Analyzed ${data.imagesAnalyzed || 1} image(s) (${data.toneName || 'Corporate'} tone).`
+              : `Analyzed from title & specs (${data.toneName || 'Corporate'} tone).`;
             showToast(
               'success',
               missing.length > 0
@@ -839,6 +869,7 @@ export default function ProductAdminDashboardClient({
     }
     setFormSpecRows(mergedInitSpecs);
     setLockedSpecKeys(initialLocks);
+    setLastExtractedFacts(null);
     if (existingImg && existingImg.includes('cloudinary.com')) {
       setImageBadge('Crisp WebP • Live on Cloudinary');
     } else if (existingImg) {
@@ -1949,6 +1980,33 @@ export default function ProductAdminDashboardClient({
                     </button>
                   </div>
                 </div>
+
+                {/* Compact Read-Only Extracted Facts Debug Strip (Last Auto-Fill / Tone Run) */}
+                {lastExtractedFacts && (
+                  <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/90 text-[11px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-bold text-[#004b87]">
+                      Extracted Facts ({lastExtractedFacts.engine} • {lastExtractedFacts.toneName}
+                      {lastExtractedFacts.imagesAnalyzed > 0 ? ` • ${lastExtractedFacts.imagesAnalyzed} img` : ''}):
+                    </span>
+                    <span>
+                      <strong>Brand:</strong> {lastExtractedFacts.brand || '—'}
+                    </span>
+                    <span>
+                      <strong>Category:</strong> {lastExtractedFacts.category || '—'}
+                    </span>
+                    <span>
+                      <strong>Size:</strong> {lastExtractedFacts.size || '— (manual)'}
+                    </span>
+                    <span>
+                      <strong>Pack:</strong> {lastExtractedFacts.packSize || '— (manual)'}
+                    </span>
+                    {lastExtractedFacts.materialBuild && (
+                      <span>
+                        <strong>Material:</strong> {lastExtractedFacts.materialBuild}
+                      </span>
+                    )}
+                  </div>
+                )}
 
                 <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-2">
                   {formAboutBullets.length === 0 ? (
