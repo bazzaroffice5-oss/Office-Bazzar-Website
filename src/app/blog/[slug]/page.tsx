@@ -93,14 +93,10 @@ export async function generateMetadata({
 }
 
 /**
- * Resolve content-matched JSON-LD @graph (uses persisted Blog Admin schema when available,
- * with a safe render-time generator fallback for already-published posts).
+ * Resolve content-matched JSON-LD @graph cleanly from the live post data so
+ * image, normalized org URLs, and deduplicated keywords are always up to date.
  */
 function resolveBlogSchemaGraph(post: KeystaticBlogPost): Record<string, unknown> {
-  if (post.schemaJsonLd && typeof post.schemaJsonLd === 'object' && Array.isArray((post.schemaJsonLd as any)['@graph'])) {
-    return post.schemaJsonLd;
-  }
-
   return generateBlogSchemaGraph({
     slug: post.slug,
     title: post.title,
@@ -108,7 +104,9 @@ function resolveBlogSchemaGraph(post: KeystaticBlogPost): Record<string, unknown
     category: post.category,
     tags: post.tags,
     author: post.author,
+    featuredImage: post.imageUrl,
     imageUrl: post.imageUrl,
+    ogImage: post.seo?.ogImage,
     publishedIsoDate: post.publishedIsoDate,
     modifiedIsoDate: post.modifiedIsoDate,
     seoDescription: post.seo?.description,

@@ -800,6 +800,7 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
     tags: post.tags,
     author: post.author,
     featuredImage: post.featuredImage,
+    ogImage: post.ogImage,
     publishedDate: post.publishedDate,
     updatedAt: nowIso,
     seoDescription: post.seoDescription,

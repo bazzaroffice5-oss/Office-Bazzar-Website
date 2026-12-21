@@ -9,6 +9,7 @@ export interface BlogSchemaInput {
   author?: string;
   featuredImage?: string;
   imageUrl?: string;
+  ogImage?: string;
   publishedDate?: string;
   publishedIsoDate?: string;
   modifiedIsoDate?: string;
@@ -332,13 +333,49 @@ function toSafeIsoDate(value?: string): string {
   return isNaN(parsed.getTime()) ? new Date().toISOString() : parsed.toISOString();
 }
 
-function toAbsoluteHttpsUrl(rawUrl?: string): string {
-  const fallback = `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
+const GENERIC_ICON_PATTERN = /(?:android-chrome|apple-icon|favicon|\/icon\.(?:png|svg))/i;
+const DEFAULT_LANDSCAPE_BLOG_IMAGE = '/images/categories/office-supplies-stationery.jpg';
+
+function toAbsoluteHttpsUrl(rawUrl?: string, fallbackPath: string = DEFAULT_LANDSCAPE_BLOG_IMAGE): string {
+  const base = SITE_CONFIG.url.replace(/\/+$/, '');
+  const fallback = `${base}${fallbackPath.startsWith('/') ? fallbackPath : `/${fallbackPath}`}`;
   if (!rawUrl || !rawUrl.trim()) return fallback;
   const trimmed = rawUrl.trim();
   if (trimmed.startsWith('https://')) return trimmed;
   if (trimmed.startsWith('http://')) return trimmed.replace(/^http:\/\//i, 'https://');
-  return `${SITE_CONFIG.url}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
+  return `${base}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
+}
+
+function extractFirstBodyImage(rawText: string, html: string): string | undefined {
+  if (html) {
+    const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (imgMatch?.[1] && !GENERIC_ICON_PATTERN.test(imgMatch[1])) {
+      return imgMatch[1].trim();
+    }
+  }
+  const mdMatch = rawText.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
+  if (mdMatch?.[1] && !GENERIC_ICON_PATTERN.test(mdMatch[1])) {
+    return mdMatch[1].trim();
+  }
+  return undefined;
+}
+
+function resolvePreferredFeaturedImage(input: BlogSchemaInput, rawText: string, html: string): string {
+  const candidates = [
+    input.featuredImage,
+    input.imageUrl,
+    input.ogImage,
+    extractFirstBodyImage(rawText, html),
+  ];
+
+  for (const candidate of candidates) {
+    const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
+    if (trimmed && !GENERIC_ICON_PATTERN.test(trimmed)) {
+      return toAbsoluteHttpsUrl(trimmed, DEFAULT_LANDSCAPE_BLOG_IMAGE);
+    }
+  }
+
+  return toAbsoluteHttpsUrl(DEFAULT_LANDSCAPE_BLOG_IMAGE, DEFAULT_LANDSCAPE_BLOG_IMAGE);
 }
 
 /**
@@ -357,11 +394,10 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
       .replace(/\s*\[\.\.\.\]\s*$/, '')
       .trim() || `${title} — Office Bazzar.`;
 
-  const imageUrl = toAbsoluteHttpsUrl(input.featuredImage || input.imageUrl);
+  const { rawText, html } = normalizeBodyToStructuredLines(input);
+  const imageUrl = resolvePreferredFeaturedImage(input, rawText, html);
   const datePublished = toSafeIsoDate(input.publishedIsoDate || input.publishedDate);
   const dateModified = toSafeIsoDate(input.modifiedIsoDate || input.updatedAt || datePublished);
-
-  const { rawText, html } = normalizeBodyToStructuredLines(input);
   const fullAnalysisText = `${title}\n${cleanDescription}\n${(input.tags || []).join(' ')}\n${input.category || ''}\n${rawText}`;
 
   // 1. Detect real target cities mentioned in this specific post
@@ -386,22 +422,31 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
     ])
   );
 
-  // 3. Deduplicated keywords
-  const keywordCandidates = [
+  // 3. Strictly case-insensitive deduplicated keywords (splits comma-separated strings too)
+  const rawKeywordSources = [
     input.focusKeyword,
-    ...(input.secondaryKeywords ? input.secondaryKeywords.split(',') : []),
+    input.secondaryKeywords,
     ...(Array.isArray(input.tags) ? input.tags : []),
     input.category,
-  ]
-    .map((k) => (typeof k === 'string' ? k.trim() : ''))
-    .filter(Boolean);
-  const uniqueKeywords = Array.from(new Set(keywordCandidates.map((k) => k.toLowerCase()))).map(
-    (lower) => keywordCandidates.find((k) => k.toLowerCase() === lower) as string
-  );
+  ];
+  const dedupedKeywordsMap = new Map<string, string>();
+  for (const source of rawKeywordSources) {
+    if (typeof source !== 'string') continue;
+    for (const part of source.split(',')) {
+      const cleaned = part.replace(/\s+/g, ' ').trim();
+      if (!cleaned) continue;
+      const lower = cleaned.toLowerCase();
+      if (!dedupedKeywordsMap.has(lower)) {
+        dedupedKeywordsMap.set(lower, cleaned);
+      }
+    }
+  }
+  const uniqueKeywords = Array.from(dedupedKeywordsMap.values());
 
   // 4. Build BlogPosting node
-  const orgId = `${SITE_CONFIG.url}/#organization`;
-  const logoId = `${SITE_CONFIG.url}/#logo`;
+  const normalizedOrgUrl = SITE_CONFIG.url.replace(/\/+$/, '');
+  const orgId = `${normalizedOrgUrl}/#organization`;
+  const logoId = `${normalizedOrgUrl}/#logo`;
   const authorName = (input.author || 'Office Bazzar').trim();
   const isOfficeBazzarAuthor = /office\s*bazzar/i.test(authorName);
 
@@ -419,7 +464,7 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
           '@type': 'Organization',
           '@id': orgId,
           name: 'Office Bazzar',
-          url: `${SITE_CONFIG.url}/`,
+          url: normalizedOrgUrl,
         }
       : {
           '@type': 'Person',
@@ -429,11 +474,11 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
       '@type': 'Organization',
       '@id': orgId,
       name: 'Office Bazzar',
-      url: SITE_CONFIG.url,
+      url: normalizedOrgUrl,
       logo: {
         '@type': 'ImageObject',
         '@id': logoId,
-        url: toAbsoluteHttpsUrl(SITE_CONFIG.logoUrl),
+        url: toAbsoluteHttpsUrl(SITE_CONFIG.logoUrl, SITE_CONFIG.logoUrl),
       },
     },
     mainEntityOfPage: {
