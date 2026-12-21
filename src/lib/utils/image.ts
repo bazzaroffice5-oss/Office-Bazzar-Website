@@ -910,10 +910,21 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   if (val === null || val === undefined) return true;
   const s = String(val).trim().toLowerCase();
   if (!s) return true;
-  if (/\b(commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format)\b/.test(s)) {
+  if (
+    /\b(commercial standard|standard commercial|commercial grade|standard size|regular format|standard format|office standard|workplace standard|standard grade|commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format)\b/.test(
+      s
+    )
+  ) {
     return true;
   }
-  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
+  const hasRealMeasurement =
+    /\b(?:\d+(?:\.\d+)?\s*(?:ml|l|ltr|ltrs|litre|litres|liter|liters|g|gm|gms|kg|mm|cm|m|in|inch|inches|ft|gsm|ply|sheets?|pages?|pcs|pieces|cups?|rolls?|nos|units|packs?|boxes?)|a[345]|f\/s|foolscap|legal)\b/i.test(
+      s
+    );
+  if (!hasRealMeasurement && /\b(?:format|standard)\s*$/i.test(s)) {
+    return true;
+  }
+  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial standard|commercial grade|standard size|regular format|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
     s
   );
 }
@@ -1471,11 +1482,11 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(strapping roll|packing patti)\b/.test(n)) {
         size = '12 mm / 15 mm Industrial Strapping Roll';
       } else if (/\b(bubble sheet|stretch|thermocol)\b/.test(n)) {
-        size = 'Industrial Roll / Sheet Format';
+        size = '';
       } else if (/\b(toners?|cartridges?)\b/.test(n)) {
         size = 'OEM Standard Page Yield';
       } else if (/\b(pin\s*up|notice boards?|white ?boards?|pin boards?|display boards?|welcome board|up down boards?|pegboard|sliding board|stands?|magazine rack)\b/.test(n)) {
-        size = '2 × 3 ft / 3 × 4 ft / 4 × 6 ft Format';
+        size = '2 × 3 ft / 3 × 4 ft / 4 × 6 ft';
       } else if (/\b(queue manager|queue barrier|stanchion|q-manager)\b/.test(n)) {
         size = '2 m Belt Reach; Weighted Base';
       } else if (normalizedExplicitSize && !isGenericSpecPlaceholder(normalizedExplicitSize)) {

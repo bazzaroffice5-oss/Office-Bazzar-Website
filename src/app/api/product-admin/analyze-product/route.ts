@@ -142,7 +142,11 @@ function sanitizeAiBullet(raw: unknown): AboutThisItemBullet | null {
     ? rec.text.replace(/\bOB-[A-Z0-9-]+\b/gi, '').replace(/\s{2,}/g, ' ').trim()
     : '';
   if (!text || text.length < 10) return null;
-  if (/unit\s+in\s+business|\bgst\b|\bhsn\b|standard commercial size|commercial office-grade material/i.test(`${highlight} ${text}`)) {
+  if (
+    /unit\s+in\s+business|\bgst\b|\bhsn\b|standard commercial size|commercial standard|standard commercial|commercial grade|regular format|commercial office-grade material/i.test(
+      `${highlight} ${text}`
+    )
+  ) {
     return null;
   }
   return { highlight: highlight || 'PRODUCT HIGHLIGHT', text };
@@ -187,12 +191,12 @@ export async function POST(request: NextRequest) {
     // Try real Gemini Vision analysis when GEMINI_API_KEY is configured (Next.js loads .env and .env.local into process.env)
     if (geminiApiKey) {
       try {
-        const candidateImages = [imageDataUrl, imageUrl, ...galleryUrls].filter(Boolean).slice(0, 2);
+        const candidateImages = [imageDataUrl, imageUrl, ...galleryUrls].filter(Boolean).slice(0, 3);
         const loadedImages: LoadedInlineImage[] = [];
         for (const src of candidateImages) {
           const loaded = await loadImageAsInlineData(src);
           if (loaded) loadedImages.push(loaded);
-          if (loadedImages.length >= 2) break;
+          if (loadedImages.length >= 3) break;
         }
 
         const ai = new GoogleGenAI({ apiKey: geminiApiKey });
@@ -214,7 +218,7 @@ export async function POST(request: NextRequest) {
 
         const promptText = [
           `You are a senior B2B corporate catalog specialist for OfficeBazzar (India).`,
-          `Inspect the provided product image(s) carefully together with the product metadata below.`,
+          `IMAGE-FIRST EXTRACTION: Inspect the provided product image(s) FIRST as your primary source of truth, then cross-check with the product name/metadata below.`,
           ``,
           `Product Title: ${title || '(unspecified)'}`,
           `Internal Reference (DO NOT include in output): ${sku || '(none)'}`,
@@ -226,15 +230,15 @@ export async function POST(request: NextRequest) {
           `Requested Tone: ${toneDirective}`,
           ``,
           `STRICT RULES:`,
-          `1. Carefully read ALL visible packaging text, bottle/tub volumes (e.g., "225 ml", "500 ml", "1000 ml", "1 L", "5 L", "500 g"), quantity badges ("10 N", "20 pcs", "50 Sheets", "Pack of 10"), GSM ratings, material finishes, and dimensions shown on THIS exact product image.`,
+          `1. READ THE IMAGE FIRST: Carefully read ALL visible packaging text, printed labels, bottle/tub volumes ("225 ml", "500 ml", "1 L", "5 L", "500 g", "1 kg"), GSM/ply ratings, dimensions ("inches", "cm", "mm", "A4/A5"), cup/sheet/pull counts, and quantity badges ("10 N", "20 pcs", "50 Sheets", "Pack of 10") directly from THIS product image.`,
           `2. Return concise, authoritative B2B specifications for the 5 exact keys: Brand, Model / Variant, Material / Build, Size / Capacity, Pack Size / UOM.`,
-          `3. Keep Material / Build strictly about material grade & construction (never put sheet/page counts or pack counts in Material / Build).`,
-          `4. For Size / Capacity: return the exact printed/stated volume, weight, paper format, or dimensions for THIS product (e.g., "500 ml", "1 L", "10.5 × 7 cm", "A4, 80 GSM", "160 Pages"). NEVER copy or assume a fixed ml like 250 ml across unrelated products, and NEVER blank out a real size/volume visible on the image or existing record.`,
+          `3. Keep Material / Build strictly about material grade & construction observed in the image and title (never put sheet/page counts or pack counts in Material / Build).`,
+          `4. For Size / Capacity: return ONLY a real, measurable volume, weight, paper format, cup/sheet count, or dimension visibly printed on the image or stated in the title/existing verified specs (e.g., "500 ml", "1 L", "10.5 × 7 cm", "A4, 80 GSM", "160 Pages"). If the image and title do NOT show a measurable size/capacity, you MUST return "" (empty string) — NEVER invent or fall back to "Commercial Standard" or any generic size.`,
           `5. For Pack Size / UOM: return the actual selling pack/quantity from the packaging or title (e.g., "1 Bottle (500 ml)", "1 Can (5 L)", "Pack of 10", "Box of 20", "1 Roll", "1 Set", "1 Unit (Piece)"). NEVER output "1 Pack / Unit" or "Standard Pack".`,
-          `6. NEVER output generic filler such as "Standard Commercial Size", "Commercial Office-Grade Material", "Commercial Format", "1 Pack / Unit", "Standard Pack", "General", or "N/A".`,
+          `6. BANNED PLACEHOLDERS — NEVER output: "Commercial Standard", "Standard Commercial", "Commercial Grade", "Standard Size", "Regular Format", "Standard Format", "Standard Commercial Size", "Commercial Office-Grade Material", "Commercial Format", "Workplace Format", "Office Format", "1 Pack / Unit", "Standard Pack", "General", or "N/A".`,
           `7. NEVER output internal SKU codes like "OB-...", GST percentages, HSN codes, promotional taglines, or "Unit in Business".`,
-          `8. If an attribute truly cannot be determined from the image, title, or existing verified specs, return "" rather than inventing fake numbers or generic filler.`,
-          `9. Return 4 to 6 scannable Amazon-style "About this item" bullets ({ highlight, text }). Each highlight must be a crisp 2-3 word uppercase label. Every bullet MUST match the exact Material / Build, Size / Capacity, and Pack Size / UOM returned in specifications.`,
+          `8. If a field cannot be verified from the image, title, or existing verified specs, return "" so Admin flags it for manual entry while still accurately filling observable non-size fields (Material / Build, Pack Size / UOM, Brand, Model / Variant).`,
+          `9. Return 4 to 6 scannable Amazon-style "About this item" bullets ({ highlight, text }). Each highlight must be a crisp 2-3 word uppercase label grounded in the image and product name (including Usage / Application), matching the exact returned specifications with zero banned placeholders.`,
         ]
           .filter(Boolean)
           .join('\n');

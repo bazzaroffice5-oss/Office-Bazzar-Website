@@ -267,7 +267,9 @@ export default function ProductAdminDashboardClient({
     for (const row of formSpecRows) {
       const k = row.key.trim();
       const v = row.value.trim();
-      if (k && v) out[k] = v;
+      if (!k || !v) continue;
+      if (!lockedSpecKeys[k.toLowerCase()] && isGenericSpecPlaceholder(v)) continue;
+      out[k] = v;
     }
     return out;
   };
@@ -294,15 +296,23 @@ export default function ProductAdminDashboardClient({
         const lowerKey = specKey.toLowerCase();
         const existingIdx = next.findIndex((r) => r.key.trim().toLowerCase() === lowerKey);
         const isLocked = Boolean(lockedSpecKeys[lowerKey]);
-        const derivedVal = analyzed[specKey as keyof typeof analyzed] || '';
-        if (!derivedVal) continue;
+        const rawDerived = analyzed[specKey as keyof typeof analyzed] || '';
+        const derivedVal = rawDerived && !isGenericSpecPlaceholder(rawDerived) ? rawDerived : '';
         if (existingIdx !== -1) {
           if (isLocked) continue;
-          if (onlyEmptyOrGeneric && next[existingIdx].value.trim() && !isGenericSpecPlaceholder(next[existingIdx].value)) {
+          const existingIsGeneric = isGenericSpecPlaceholder(next[existingIdx].value);
+          if (!derivedVal) {
+            // Never retain a banned placeholder like "Commercial Standard" when image/title has no measurable value
+            if (existingIsGeneric) {
+              next[existingIdx] = { key: specKey, value: '' };
+            }
+            continue;
+          }
+          if (onlyEmptyOrGeneric && next[existingIdx].value.trim() && !existingIsGeneric) {
             continue;
           }
           next[existingIdx] = { key: specKey, value: derivedVal };
-        } else {
+        } else if (derivedVal) {
           next.push({ key: specKey, value: derivedVal });
         }
       }
@@ -815,10 +825,16 @@ export default function ProductAdminDashboardClient({
       if (idx !== -1) {
         if (!isGenericSpecPlaceholder(mergedInitSpecs[idx].value)) {
           initialLocks[lower] = true;
+        } else {
+          const cleanInitVal = standardizedInit[preset as keyof typeof standardizedInit] || '';
+          mergedInitSpecs[idx] = {
+            key: preset,
+            value: cleanInitVal && !isGenericSpecPlaceholder(cleanInitVal) ? cleanInitVal : '',
+          };
         }
       } else {
         const val = standardizedInit[preset as keyof typeof standardizedInit];
-        if (val) mergedInitSpecs.push({ key: preset, value: val });
+        if (val && !isGenericSpecPlaceholder(val)) mergedInitSpecs.push({ key: preset, value: val });
       }
     }
     setFormSpecRows(mergedInitSpecs);
