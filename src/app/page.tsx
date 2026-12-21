@@ -9,6 +9,7 @@ import { getCategories, CATEGORIES } from '@/lib/db/store';
 import { getBlogPosts, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
 const OurBrandsSection = dynamic(() => import('@/components/home/OurBrandsSection'));
+const OurJourneySection = dynamic(() => import('@/components/home/OurJourneySection'));
 const ProcessTimelineSection = dynamic(() => import('@/components/home/ProcessTimelineSection'));
 const ProcurementBenefitsSection = dynamic(() => import('@/components/home/ProcurementBenefitsSection'));
 const AboutSummarySection = dynamic(() => import('@/components/home/AboutSummarySection'));
@@ -100,7 +101,10 @@ export default async function HomePage() {
       {/* 3. Our Brands (Continuous Scrolling Enterprise & In-House Hi-Clean Marquee) */}
       <OurBrandsSection />
 
-      {/* 4. Process Oriented Timeline (Animated Procurement Workflow) */}
+      {/* 4. Our Journey (Institutional B2B History & Regional Hubs) */}
+      <OurJourneySection />
+
+      {/* 5. Process Oriented Timeline (Animated Procurement Workflow) */}
       <ProcessTimelineSection />
 
       {/* 5. Enterprise Procurement Benefits */}
