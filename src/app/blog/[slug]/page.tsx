@@ -251,7 +251,8 @@ export default async function BlogDetailPage({
 
         {/* Article Content Rendered via Sanitized Semantic HTML or Keystatic DocumentRenderer */}
         <div
-          className="prose prose-slate max-w-none text-sm sm:text-base text-slate-700 leading-relaxed border-b border-slate-200 pb-10
+          spellCheck={false}
+          className="blog-prose prose prose-slate max-w-none text-sm sm:text-base text-slate-700 leading-relaxed border-b border-slate-200 pb-10
             [&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-8 [&_h2]:mb-3
             [&_h3]:text-lg sm:[&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-900 [&_h3]:mt-6 [&_h3]:mb-2
             [&_p]:leading-relaxed [&_p]:mb-4
@@ -259,7 +260,6 @@ export default async function BlogDetailPage({
             [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ul>li]:mb-1.5
             [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_ol>li]:mb-1.5
             [&_blockquote]:border-l-4 [&_blockquote]:border-[#004b87] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-4
-            [&_a]:text-[#004b87] [&_a]:underline [&_a]:decoration-[#004b87]/50 [&_a]:underline-offset-2 [&_a]:font-medium hover:[&_a]:text-[#ea580c] hover:[&_a]:decoration-[#ea580c]
             [&_img]:rounded-xl [&_img]:border [&_img]:border-slate-200 [&_img]:my-4
             [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2 [&_th]:text-left [&_td]:border [&_td]:border-slate-200 [&_td]:p-2"
         >

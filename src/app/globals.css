@@ -722,3 +722,26 @@ body {
     opacity: 1 !important;
   }
 }
+
+/* ============================================================================
+   SCOPED BLOG PROSE LINK HOVER (STRICTLY a[href]:hover ONLY)
+   Never leaks to parent containers, sibling links, or [data-admin] controls.
+   ============================================================================ */
+.blog-prose a[href] {
+  color: #004b87;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 75, 135, 0.5);
+  text-underline-offset: 2px;
+  font-weight: 500;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.blog-prose a[href]:hover {
+  color: #ea580c;
+  text-decoration-color: #ea580c;
+}
+
+[data-admin] .blog-prose a[href]:hover {
+  color: #003866;
+  text-decoration-color: #003866;
+}

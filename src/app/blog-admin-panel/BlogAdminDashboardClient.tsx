@@ -63,7 +63,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 const VISUAL_PROSE_CLASSES =
-  'prose prose-slate max-w-none text-sm text-slate-800 leading-relaxed ' +
+  'blog-prose prose prose-slate max-w-none text-sm text-slate-800 leading-relaxed ' +
   '[&_h2]:text-xl sm:[&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-6 [&_h2]:mb-2.5 [&_h2]:leading-snug ' +
   '[&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-slate-900 [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:leading-snug ' +
   '[&_p]:mb-3 [&_p]:leading-relaxed ' +
@@ -72,7 +72,7 @@ const VISUAL_PROSE_CLASSES =
   '[&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-3 [&_ul>li]:mb-1 ' +
   '[&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-3 [&_ol>li]:mb-1 ' +
   '[&_blockquote]:border-l-4 [&_blockquote]:border-[#004b87] [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-3 ' +
-  '[&_a]:text-[#004b87] [&_a]:underline [&_a]:decoration-[#004b87]/60 [&_a]:underline-offset-2 [&_a]:font-medium hover:[&_a]:text-[#ea580c] [&_a]:cursor-pointer ' +
+  '[&_a[href]]:cursor-pointer ' +
   '[&_img]:rounded-xl [&_img]:border [&_img]:border-slate-200 [&_img]:my-3 [&_img]:max-w-full ' +
   '[&_table]:w-full [&_table]:border-collapse [&_table]:my-3 [&_th]:border [&_th]:border-slate-200 [&_th]:bg-slate-50 [&_th]:p-2 [&_th]:text-left [&_td]:border [&_td]:border-slate-200 [&_td]:p-2';
 
@@ -1192,7 +1192,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   );
 
   return (
-    <div className="min-h-screen bg-[#f0f2f5] text-slate-800 flex flex-col font-sans">
+    <div data-admin="blog-admin" className="min-h-screen bg-[#f0f2f5] text-slate-800 flex flex-col font-sans">
       {/* ===================== TOP ADMIN BAR ===================== */}
       <header className="sticky top-0 z-40 bg-[#004b87] text-white h-12 flex items-center justify-between px-3 sm:px-4 shadow-sm select-none border-b border-[#0a355c]">
         {/* Left: Brand & Mobile Toggle */}
@@ -2247,6 +2247,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         <div
                           ref={visualEditorRef}
                           contentEditable
+                          spellCheck={false}
                           suppressContentEditableWarning
                           onInput={syncVisualToState}
                           onBlur={syncVisualToState}
@@ -2259,6 +2260,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                       <textarea
                         id="blog-content-textarea"
                         rows={18}
+                        spellCheck={false}
                         value={formData.content}
                         onChange={(e) => setFormData((prev) => ({ ...prev, content: e.target.value }))}
                         placeholder="Edit semantic HTML (<h2>, <h3>, <p>, <ul>, <a href=...>) or Markdown..."
@@ -2277,6 +2279,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                     </label>
                     <textarea
                       rows={2}
+                      spellCheck={false}
                       value={formData.excerpt}
                       onChange={(e) => setFormData((prev) => ({ ...prev, excerpt: e.target.value }))}
                       placeholder="Write a concise excerpt (optional)..."
