@@ -369,12 +369,21 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
     (c) => c.canonical
   );
 
-  // 2. Detect real topics & product/brand mentions in this specific post
-  const detectedTopics = TOPIC_CATALOG.filter((t) => t.pattern.test(fullAnalysisText)).map(
-    (t) => t.name
+  // 2. Detect real topics, category, SKU codes & product/brand mentions strictly from this specific post
+  const detectedTopics = Array.from(
+    new Set([
+      ...(input.category?.trim() ? [input.category.trim()] : []),
+      ...TOPIC_CATALOG.filter((t) => t.pattern.test(fullAnalysisText)).map((t) => t.name),
+    ])
   );
-  const detectedMentions = BRAND_PRODUCT_MENTIONS.filter((m) => m.pattern.test(fullAnalysisText)).map(
-    (m) => m.name
+  const detectedSkus = Array.from(
+    new Set((fullAnalysisText.match(/\bOB-[A-Z]{2,5}-\d{1,6}\b/g) || []).map((s) => s.toUpperCase()))
+  );
+  const detectedMentions = Array.from(
+    new Set([
+      ...BRAND_PRODUCT_MENTIONS.filter((m) => m.pattern.test(fullAnalysisText)).map((m) => m.name),
+      ...detectedSkus,
+    ])
   );
 
   // 3. Deduplicated keywords
@@ -391,6 +400,11 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
   );
 
   // 4. Build BlogPosting node
+  const orgId = `${SITE_CONFIG.url}/#organization`;
+  const logoId = `${SITE_CONFIG.url}/#logo`;
+  const authorName = (input.author || 'Office Bazzar').trim();
+  const isOfficeBazzarAuthor = /office\s*bazzar/i.test(authorName);
+
   const blogPosting: Record<string, unknown> = {
     '@type': 'BlogPosting',
     '@id': `${canonicalUrl}#blogposting`,
@@ -400,17 +414,25 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
     datePublished,
     dateModified,
     inLanguage: 'en-IN',
-    author: {
-      '@type': 'Organization',
-      name: (input.author || 'Office Bazzar').trim(),
-      url: `${SITE_CONFIG.url}/`,
-    },
+    author: isOfficeBazzarAuthor
+      ? {
+          '@type': 'Organization',
+          '@id': orgId,
+          name: 'Office Bazzar',
+          url: `${SITE_CONFIG.url}/`,
+        }
+      : {
+          '@type': 'Person',
+          name: authorName,
+        },
     publisher: {
       '@type': 'Organization',
+      '@id': orgId,
       name: 'Office Bazzar',
       url: SITE_CONFIG.url,
       logo: {
         '@type': 'ImageObject',
+        '@id': logoId,
         url: toAbsoluteHttpsUrl(SITE_CONFIG.logoUrl),
       },
     },
@@ -529,3 +551,5 @@ export function generateBlogSchemaGraph(input: BlogSchemaInput): BlogSchemaResul
     howToStepCount: howToSteps.length,
   };
 }
+
+export const generateBlogSchemaMarkup = generateBlogSchemaGraph;
