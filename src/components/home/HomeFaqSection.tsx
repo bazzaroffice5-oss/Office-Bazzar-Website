@@ -72,7 +72,7 @@ export default function HomeFaqSection({ defaultOpen = false }: HomeFaqSectionPr
     <section
       id="faq"
       aria-label="Frequently Asked Questions"
-      className="w-full py-7 sm:py-16 lg:py-18 bg-white border-b border-slate-100"
+      className="w-full py-6 sm:py-16 lg:py-18 bg-white border-b border-slate-100 overflow-x-clip"
     >
       <div className="w-full max-w-4xl lg:max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Centered Heading */}

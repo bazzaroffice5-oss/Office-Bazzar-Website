@@ -159,15 +159,15 @@ export default function OurBrandsSection() {
         </div>
       </div>
 
-      {/* Section Footer: Authentic Trademark Notice + RFQ Link (Desktop/Tablet) */}
-      <div className="hidden sm:flex w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-6 pt-4 border-t border-slate-100 flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-        <div className="flex items-center gap-2">
+      {/* Section Footer: Authentic Trademark Notice + RFQ Link */}
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 sm:gap-3 text-[11px] sm:text-xs text-slate-400">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>All logos represent genuine registered trademarks of their respective brand owners.</span>
+          <span className="leading-snug">All logos represent genuine registered trademarks of their respective brand owners.</span>
         </div>
         <Link
           href="/products"
-          className="inline-flex items-center gap-1 font-semibold text-[#004b87] hover:text-[#16a34a] transition-colors"
+          className="inline-flex items-center gap-1 font-semibold text-[#004b87] hover:text-[#16a34a] transition-colors shrink-0"
         >
           <span>Explore Brand Catalogs &amp; Direct ARC Pricing</span>
           <ArrowRight className="w-3.5 h-3.5" />

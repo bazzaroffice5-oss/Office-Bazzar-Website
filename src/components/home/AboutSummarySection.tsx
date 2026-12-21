@@ -9,11 +9,11 @@ export default function AboutSummarySection() {
   const [showFullAbout, setShowFullAbout] = useState(false);
 
   return (
-    <section className="w-full py-6 sm:py-12 lg:py-16 bg-slate-50/70 border-b border-slate-100">
+    <section className="w-full py-6 sm:py-12 lg:py-16 bg-slate-50/70 border-b border-slate-100 overflow-x-clip">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10 items-center">
           {/* Left Text Column */}
-          <div className="lg:col-span-6 space-y-3.5 sm:space-y-5 mobile-reveal-once">
+          <div className="lg:col-span-6 min-w-0 space-y-3.5 sm:space-y-5 mobile-reveal-once">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-[#16a34a] text-xs font-medium">
               <Building2 className="w-3.5 h-3.5" />
               About OfficeBazzar

@@ -11,7 +11,7 @@ export default function CategoriesSection({
 }) {
   const displayCategories = categories || [];
   return (
-    <section className="w-full py-5 sm:py-12 lg:py-16 bg-slate-50/70 border-b border-slate-100">
+    <section className="w-full py-5 sm:py-12 lg:py-16 bg-slate-50/70 border-b border-slate-100 overflow-x-clip">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Touch-Friendly Mobile Category Jump Bar (< 768px only, zero desktop impact) */}
         <nav

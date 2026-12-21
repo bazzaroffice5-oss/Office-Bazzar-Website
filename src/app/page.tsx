@@ -103,20 +103,17 @@ export default async function HomePage() {
       {/* 4. Process Oriented Timeline (Animated Procurement Workflow) */}
       <ProcessTimelineSection />
 
-      {/* 5–8. Secondary Desktop Sections (Hidden on phones < 768px for focused mobile UX; kept in DOM for SEO & desktop) */}
-      <div className="hidden md:block">
-        {/* 5. Enterprise Procurement Benefits */}
-        <ProcurementBenefitsSection />
+      {/* 5. Enterprise Procurement Benefits */}
+      <ProcurementBenefitsSection />
 
-        {/* 6. About OfficeBazzar Summary & Logistics Facility */}
-        <AboutSummarySection />
+      {/* 6. About OfficeBazzar Summary & Logistics Facility */}
+      <AboutSummarySection />
 
-        {/* 7. Genuine Workplace Insights & Blog Articles */}
-        <HomeBlogSection posts={latestBlogPosts} />
+      {/* 7. Genuine Workplace Insights & Blog Articles */}
+      <HomeBlogSection posts={latestBlogPosts} />
 
-        {/* 8. Frequently Asked Questions (FAQ Accordion) */}
-        <HomeFaqSection defaultOpen={false} />
-      </div>
+      {/* 8. Frequently Asked Questions (FAQ Accordion) */}
+      <HomeFaqSection defaultOpen={false} />
     </main>
   );
 }

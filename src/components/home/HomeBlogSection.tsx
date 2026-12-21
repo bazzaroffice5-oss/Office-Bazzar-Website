@@ -21,11 +21,11 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
   if (posts.length === 0) return null;
 
   return (
-    <section className="w-full py-6 sm:py-12 lg:py-16 bg-white border-b border-slate-100">
+    <section className="w-full py-6 sm:py-12 lg:py-16 bg-white border-b border-slate-100 overflow-x-clip">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 sm:mb-8 gap-2 sm:gap-3 pb-3 border-b border-slate-100">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               Latest Insights
             </h2>
@@ -44,7 +44,7 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
         </div>
 
         {/* Horizontal snap-peek carousel on phones (< 640px), 2/3-column grid on tablet/desktop */}
-        <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 mobile-snap-rail sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5 mobile-reveal-once">
+        <div className="flex items-stretch overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 mobile-snap-rail sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-5 mobile-reveal-once">
           {posts.map((post) => {
             const cleanSlug = (post.slug || '')
               .trim()
@@ -54,7 +54,7 @@ export default function HomeBlogSection({ posts: incomingPosts }: HomeBlogSectio
             return (
             <article
               key={post.id}
-              className="w-[80vw] max-w-[295px] shrink-0 snap-start sm:w-auto sm:max-w-none group flex flex-col bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 overflow-hidden hover:border-slate-300 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] sm:active:scale-100 h-full"
+              className="w-[80vw] max-w-[295px] min-w-0 shrink-0 snap-start sm:w-auto sm:max-w-none group flex flex-col bg-white rounded-xl sm:rounded-2xl border border-slate-200/90 overflow-hidden hover:border-slate-300 transition-all duration-300 hover:shadow-lg hover:-translate-y-1 active:scale-[0.98] sm:active:scale-100 h-full"
             >
               {/* Scaled Image Container */}
               <Link
