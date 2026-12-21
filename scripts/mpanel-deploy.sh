@@ -5,13 +5,30 @@ set -eu
 # Handles both deploy layouts:
 #   1) mPanel GitHub deploy running in ~/deploys/<...> while PersistentApp runs in ~/Office-Bazzar-Website
 #   2) mPanel GitHub deploy running directly in ~/Office-Bazzar-Website
-# Never overwrites or deletes .env, .env.local, runtime Zoho caches, or node_modules.
+# Never overwrites or deletes .env, .env.local, runtime Zoho caches, durable JSON journals, or node_modules.
+# Set SKIP_SERVER_BUILD=1 when deploying prebuilt .next artifacts from GitHub Actions to avoid nproc/RAM spikes.
+
+LOCK_DIR="/tmp/ob_mpanel_deploy.lock"
+if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+  # Clear stale lock older than 20 minutes
+  if [ -n "$(find "$LOCK_DIR" -maxdepth 0 -mmin +20 2>/dev/null || true)" ]; then
+    echo "[mpanel-deploy] Removing stale lock directory $LOCK_DIR (>20m old)."
+    rm -rf "$LOCK_DIR"
+    mkdir "$LOCK_DIR"
+  else
+    echo "[mpanel-deploy] Another deployment is already running ($LOCK_DIR). Exiting safely to protect nproc limits."
+    exit 0
+  fi
+fi
+trap 'rm -rf "$LOCK_DIR"' EXIT
 
 SRC_DIR="$(pwd)"
 APP_DIR="${MPANEL_APP_DIR:-$HOME/Office-Bazzar-Website}"
+SKIP_BUILD="${SKIP_SERVER_BUILD:-0}"
 
 echo "[mpanel-deploy] Source directory: $SRC_DIR"
 echo "[mpanel-deploy] Target app directory: $APP_DIR"
+echo "[mpanel-deploy] SKIP_SERVER_BUILD=$SKIP_BUILD"
 
 if [ -d "$APP_DIR" ] && [ "$SRC_DIR" != "$APP_DIR" ]; then
   echo "[mpanel-deploy] Path mismatch detected (deploys/ -> Office-Bazzar-Website/). Syncing source safely..."
@@ -63,11 +80,15 @@ else
   echo "[mpanel-deploy] Deploying directly inside $SRC_DIR"
 fi
 
-echo "[mpanel-deploy] Installing dependencies (preserving existing node_modules & .env*)..."
-npm install --no-audit --no-fund --prefer-offline
+if [ "$SKIP_BUILD" = "1" ]; then
+  echo "[mpanel-deploy] SKIP_SERVER_BUILD=1 — skipping server-side npm install & next build."
+else
+  echo "[mpanel-deploy] Installing dependencies (preserving existing node_modules & .env*)..."
+  npm install --no-audit --no-fund --prefer-offline
 
-echo "[mpanel-deploy] Building production .next bundle (max-old-space-size=896)..."
-NODE_OPTIONS="--max-old-space-size=896" npm run build
+  echo "[mpanel-deploy] Building production .next bundle (max-old-space-size=896)..."
+  NODE_OPTIONS="--max-old-space-size=896" npm run build
+fi
 
 if [ ! -f ".next/BUILD_ID" ] || [ ! -d ".next/server" ] || [ ! -d ".next/static" ]; then
   echo "[mpanel-deploy] ERROR: .next build output is incomplete!" >&2
@@ -78,7 +99,7 @@ BUILD_ID="$(cat .next/BUILD_ID)"
 echo "[mpanel-deploy] Build verified successfully. BUILD_ID=$BUILD_ID"
 
 # Clean any leftover archive/temp files in app directory to keep disk usage minimal
-rm -f next-build.tar.gz .next.zip server-src.zip 2>/dev/null || true
+rm -f next-build.tar.gz ob-release.tar.gz .next.zip server-src.zip 2>/dev/null || true
 
 # Trigger graceful reload of PersistentApp (Automatic mode on Port 3000)
 echo "[mpanel-deploy] Signalling Port 3000 Next.js process to reload..."

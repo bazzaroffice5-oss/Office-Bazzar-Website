@@ -1,0 +1,145 @@
+name: Build & Deploy Office Bazzar to MilesWeb
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-officebazzar-main
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20.20.2
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.20.2'
+          cache: 'npm'
+
+      - name: Install dependencies (GitHub runner)
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Build Next.js production bundle (GitHub runner)
+        env:
+          NODE_OPTIONS: '--max-old-space-size=1536'
+        run: npm run build
+
+      - name: Verify .next build output
+        run: |
+          test -f .next/BUILD_ID
+          test -d .next/server
+          test -d .next/static
+          echo "Verified BUILD_ID=$(cat .next/BUILD_ID)"
+
+      - name: Package lightweight release archive (no node_modules or runtime data)
+        run: |
+          tar -czf ob-release.tar.gz \
+            .next \
+            public \
+            content \
+            package.json \
+            package-lock.json \
+            next.config.ts \
+            scripts/mpanel-deploy.sh
+          ls -lh ob-release.tar.gz
+
+      - name: Configure SSH for MilesWeb (officeba1)
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.MILESWEB_SSH_KEY }}
+          SSH_HOST: ${{ secrets.MILESWEB_HOST || 'officebazzar.com' }}
+          SSH_PORT: ${{ secrets.MILESWEB_PORT || '22' }}
+        run: |
+          if [ -z "$SSH_PRIVATE_KEY" ]; then
+            echo "::error::Missing MILESWEB_SSH_KEY repository secret."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Upload release archive via SCP
+        env:
+          SSH_HOST: ${{ secrets.MILESWEB_HOST || 'officebazzar.com' }}
+          SSH_USER: ${{ secrets.MILESWEB_USER || 'officeba1' }}
+          SSH_PORT: ${{ secrets.MILESWEB_PORT || '22' }}
+        run: |
+          scp -P "$SSH_PORT" \
+            -i ~/.ssh/id_ed25519 \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=15 \
+            -o ServerAliveCountMax=2 \
+            -o BatchMode=yes \
+            ob-release.tar.gz \
+            "${SSH_USER}@${SSH_HOST}:~/Office-Bazzar-Website/ob-release.tar.gz"
+
+      - name: Extract prebuilt .next & restart Port 3000 (zero server-side build)
+        env:
+          SSH_HOST: ${{ secrets.MILESWEB_HOST || 'officebazzar.com' }}
+          SSH_USER: ${{ secrets.MILESWEB_USER || 'officeba1' }}
+          SSH_PORT: ${{ secrets.MILESWEB_PORT || '22' }}
+        run: |
+          ssh -T -p "$SSH_PORT" \
+            -i ~/.ssh/id_ed25519 \
+            -o ConnectTimeout=20 \
+            -o BatchMode=yes \
+            "${SSH_USER}@${SSH_HOST}" 'sh -s' <<'EOF'
+          set -eu
+          APP_DIR="$HOME/Office-Bazzar-Website"
+          LOCK_DIR="/tmp/ob_mpanel_deploy.lock"
+          cd "$APP_DIR"
+
+          if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+            echo "[deploy] Another deploy lock exists at $LOCK_DIR; clearing if stale."
+            rm -rf "$LOCK_DIR"
+            mkdir "$LOCK_DIR"
+          fi
+          trap 'rm -rf "$LOCK_DIR"' EXIT
+
+          # Preserve server-only secrets & durable runtime journals
+          BACKUP_DIR="/tmp/ob_runtime_preserve_$$"
+          mkdir -p "$BACKUP_DIR"
+          for keep in .env .env.local src/lib/data/custom_products.json src/lib/data/analytics_store.json src/lib/data/blog_storage_state.json; do
+            if [ -f "$APP_DIR/$keep" ]; then
+              mkdir -p "$BACKUP_DIR/$(dirname "$keep")"
+              cp -a "$APP_DIR/$keep" "$BACKUP_DIR/$keep"
+            fi
+          done
+
+          # Atomic swap of prebuilt .next + release files (never touches node_modules)
+          rm -rf .next
+          tar -xzf ob-release.tar.gz
+          rm -f ob-release.tar.gz
+
+          # Restore preserved runtime files
+          for keep in .env .env.local src/lib/data/custom_products.json src/lib/data/analytics_store.json src/lib/data/blog_storage_state.json; do
+            if [ -f "$BACKUP_DIR/$keep" ]; then
+              mkdir -p "$APP_DIR/$(dirname "$keep")"
+              cp -a "$BACKUP_DIR/$keep" "$APP_DIR/$keep"
+            fi
+          done
+          rm -rf "$BACKUP_DIR"
+
+          echo "[deploy] Active BUILD_ID=$(cat .next/BUILD_ID)"
+
+          # Single lightweight restart on Port 3000 (Automatic mode respawns Next.js)
+          if command -v fuser >/dev/null 2>&1; then
+            fuser -k 3000/tcp >/dev/null 2>&1 || true
+          elif command -v pkill >/dev/null 2>&1; then
+            pkill -f "next-server" >/dev/null 2>&1 || true
+          fi
+          echo "[deploy] Port 3000 reload signalled cleanly."
+          EOF
