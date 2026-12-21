@@ -33,8 +33,8 @@ jobs:
 
       - name: Build Next.js production bundle (GitHub runner)
         env:
-          NODE_OPTIONS: '--max-old-space-size=1536'
-        run: npm run build
+          NODE_OPTIONS: '--max-old-space-size=2048'
+        run: npx next build
 
       - name: Verify .next build output
         run: |
@@ -55,45 +55,63 @@ jobs:
             scripts/mpanel-deploy.sh
           ls -lh ob-release.tar.gz
 
-      - name: Configure SSH for MilesWeb (officeba1)
+      - name: Validate MilesWeb SSH secret
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.MILESWEB_SSH_KEY }}
-          SSH_HOST: ${{ secrets.MILESWEB_HOST || 'officebazzar.com' }}
-          SSH_PORT: ${{ secrets.MILESWEB_PORT || '22' }}
+          HAS_KEY: ${{ secrets.MILESWEB_SSH_KEY != '' }}
         run: |
-          if [ -z "$SSH_PRIVATE_KEY" ]; then
-            echo "::error::Missing MILESWEB_SSH_KEY repository secret."
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Missing MILESWEB_SSH_KEY repository secret. Add it in GitHub Settings -> Secrets and variables -> Actions."
             exit 1
           fi
+
+      - name: Load SSH key via ssh-agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.MILESWEB_SSH_KEY }}
+
+      - name: Verify target directory & upload release archive via SCP
+        env:
+          RAW_HOST: ${{ secrets.MILESWEB_HOST }}
+          RAW_USER: ${{ secrets.MILESWEB_USER }}
+          RAW_PORT: ${{ secrets.MILESWEB_PORT }}
+        run: |
+          SSH_HOST="${RAW_HOST:-officebazzar.com}"
+          SSH_USER="${RAW_USER:-officeba1}"
+          SSH_PORT="${RAW_PORT:-22}"
+          echo "Deploying to ${SSH_USER}@${SSH_HOST}:${SSH_PORT} -> ~/Office-Bazzar-Website"
+
           mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-      - name: Upload release archive via SCP
-        env:
-          SSH_HOST: ${{ secrets.MILESWEB_HOST || 'officebazzar.com' }}
-          SSH_USER: ${{ secrets.MILESWEB_USER || 'officeba1' }}
-          SSH_PORT: ${{ secrets.MILESWEB_PORT || '22' }}
-        run: |
+          # Ensure target directory exists on MilesWeb
+          ssh -T -p "$SSH_PORT" \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=20 \
+            -o BatchMode=yes \
+            "${SSH_USER}@${SSH_HOST}" 'mkdir -p "$HOME/Office-Bazzar-Website"'
+
+          # Upload archive relative to $HOME (avoids remote tilde expansion issues)
           scp -P "$SSH_PORT" \
-            -i ~/.ssh/id_ed25519 \
+            -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=20 \
             -o ServerAliveInterval=15 \
             -o ServerAliveCountMax=2 \
             -o BatchMode=yes \
             ob-release.tar.gz \
-            "${SSH_USER}@${SSH_HOST}:~/Office-Bazzar-Website/ob-release.tar.gz"
+            "${SSH_USER}@${SSH_HOST}:Office-Bazzar-Website/ob-release.tar.gz"
 
       - name: Extract prebuilt .next & restart Port 3000 (zero server-side build)
         env:
-          SSH_HOST: ${{ secrets.MILESWEB_HOST || 'officebazzar.com' }}
-          SSH_USER: ${{ secrets.MILESWEB_USER || 'officeba1' }}
-          SSH_PORT: ${{ secrets.MILESWEB_PORT || '22' }}
+          RAW_HOST: ${{ secrets.MILESWEB_HOST }}
+          RAW_USER: ${{ secrets.MILESWEB_USER }}
+          RAW_PORT: ${{ secrets.MILESWEB_PORT }}
         run: |
+          SSH_HOST="${RAW_HOST:-officebazzar.com}"
+          SSH_USER="${RAW_USER:-officeba1}"
+          SSH_PORT="${RAW_PORT:-22}"
+
           ssh -T -p "$SSH_PORT" \
-            -i ~/.ssh/id_ed25519 \
+            -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=20 \
             -o BatchMode=yes \
             "${SSH_USER}@${SSH_HOST}" 'sh -s' <<'EOF'
@@ -103,7 +121,7 @@ jobs:
           cd "$APP_DIR"
 
           if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-            echo "[deploy] Another deploy lock exists at $LOCK_DIR; clearing if stale."
+            echo "[deploy] Clearing existing deploy lock at $LOCK_DIR."
             rm -rf "$LOCK_DIR"
             mkdir "$LOCK_DIR"
           fi
