@@ -15,7 +15,6 @@ import {
   getCanonicalUrl,
   SITE_CONFIG,
   formatSeoTitle,
-  getBreadcrumbJsonLd,
 } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
 import { DocumentRenderer } from '@keystatic/core/renderer';
@@ -24,6 +23,7 @@ import {
   getBlogPosts,
   KeystaticBlogPost,
 } from '@/lib/keystatic/reader';
+import { generateBlogSchemaGraph } from '@/lib/blog-admin/schema-generator';
 
 export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation from Blog Admin
 export const dynamicParams = true;
@@ -93,44 +93,31 @@ export async function generateMetadata({
 }
 
 /**
- * Generate Article / BlogPosting schema for search engine rich results.
+ * Resolve content-matched JSON-LD @graph (uses persisted Blog Admin schema when available,
+ * with a safe render-time generator fallback for already-published posts).
  */
-function getUnifiedArticleJsonLd(post: KeystaticBlogPost) {
-  const imageUrl = post.imageUrl
-    ? post.imageUrl.startsWith('http')
-      ? post.imageUrl
-      : `${SITE_CONFIG.url}${post.imageUrl.startsWith('/') ? post.imageUrl : `/${post.imageUrl}`}`
-    : `${SITE_CONFIG.url}${SITE_CONFIG.defaultOgImage}`;
-  const cleanDescription =
-    (post.excerpt || '').replace(/\s*\[\.\.\.\]\s*$/, '').trim() ||
-    `${post.title} — Corporate procurement guide by Office Bazzar.`;
+function resolveBlogSchemaGraph(post: KeystaticBlogPost): Record<string, unknown> {
+  if (post.schemaJsonLd && typeof post.schemaJsonLd === 'object' && Array.isArray((post.schemaJsonLd as any)['@graph'])) {
+    return post.schemaJsonLd;
+  }
 
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: post.title,
-    description: cleanDescription,
-    image: [imageUrl],
-    datePublished: post.publishedIsoDate,
-    dateModified: post.modifiedIsoDate || post.publishedIsoDate,
-    author: {
-      '@type': 'Organization',
-      name: post.author || 'Office Bazzar Editorial Team',
-      url: `${SITE_CONFIG.url}/`,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: SITE_CONFIG.legalName,
-      logo: {
-        '@type': 'ImageObject',
-        url: `${SITE_CONFIG.url}${SITE_CONFIG.logoUrl}`,
-      },
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': getCanonicalUrl(`/blog/${post.slug}`),
-    },
-  };
+  return generateBlogSchemaGraph({
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    category: post.category,
+    tags: post.tags,
+    author: post.author,
+    imageUrl: post.imageUrl,
+    publishedIsoDate: post.publishedIsoDate,
+    modifiedIsoDate: post.modifiedIsoDate,
+    seoDescription: post.seo?.description,
+    focusKeyword: post.seo?.focusKeyword,
+    secondaryKeywords: post.seo?.secondaryKeywords,
+    canonicalUrl: post.seo?.canonical,
+    content: post.content,
+    htmlContent: post.htmlContent,
+  }).jsonLd;
 }
 
 export default async function BlogDetailPage({
@@ -154,13 +141,8 @@ export default async function BlogDetailPage({
   const { posts: allPosts } = await getBlogPosts({ perPage: 4 });
   const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
 
-  // Structured Data
-  const articleJsonLd = getUnifiedArticleJsonLd(post);
-  const breadcrumbJsonLd = getBreadcrumbJsonLd([
-    { name: 'Home', url: '/' },
-    { name: 'Blog', url: '/blog' },
-    { name: post.title, url: `/blog/${post.slug}` },
-  ]);
+  // Content-matched @graph JSON-LD (BlogPosting + BreadcrumbList + conditional FAQPage/HowTo + local/topic context)
+  const blogSchemaGraph = resolveBlogSchemaGraph(post);
 
   // Contextual procurement internal links based on article tags / category
   const lowerCat = post.category.toLowerCase();
@@ -210,8 +192,7 @@ export default async function BlogDetailPage({
 
   return (
     <main className="min-h-screen bg-white py-8 sm:py-12">
-      <JsonLd data={articleJsonLd} />
-      <JsonLd data={breadcrumbJsonLd} />
+      <JsonLd data={blogSchemaGraph} id="blog-schema-graph" />
 
       <article className="w-full max-w-4xl mx-auto px-4 sm:px-6">
         {/* Breadcrumb Navigation */}

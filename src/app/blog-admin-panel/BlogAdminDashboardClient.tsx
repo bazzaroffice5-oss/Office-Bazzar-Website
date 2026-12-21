@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { generateBlogSchemaGraph } from '@/lib/blog-admin/schema-generator';
 import {
   LayoutDashboard,
   FileText,
@@ -1153,6 +1154,42 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   const displaySeoDesc = formData.seoDescription || formData.excerpt;
   const titleLen = displaySeoTitle.length;
   const descLen = displaySeoDesc.length;
+
+  // Read-only auto-detected Schema Markup (@graph) preview
+  const [showSchemaJson, setShowSchemaJson] = useState(false);
+  const autoSchemaPreview = useMemo(
+    () =>
+      generateBlogSchemaGraph({
+        slug: formData.slug || 'article-slug',
+        title: formData.title || 'Untitled Article',
+        excerpt: formData.excerpt,
+        category: formData.category,
+        tags: formData.tags,
+        author: formData.author,
+        featuredImage: formData.featuredImage,
+        publishedDate: formData.publishedDate,
+        seoDescription: formData.seoDescription,
+        focusKeyword: formData.focusKeyword,
+        secondaryKeywords: formData.secondaryKeywords,
+        canonicalUrl: formData.canonicalUrl,
+        content: formData.content,
+      }),
+    [
+      formData.slug,
+      formData.title,
+      formData.excerpt,
+      formData.category,
+      formData.tags,
+      formData.author,
+      formData.featuredImage,
+      formData.publishedDate,
+      formData.seoDescription,
+      formData.focusKeyword,
+      formData.secondaryKeywords,
+      formData.canonicalUrl,
+      formData.content,
+    ]
+  );
 
   return (
     <div className="min-h-screen bg-[#f0f2f5] text-slate-800 flex flex-col font-sans">
@@ -2425,6 +2462,80 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                               <span>Focus keyword in title</span>
                             </div>
                           </div>
+                        </div>
+
+                        {/* Read-Only Auto-Detected Schema Markup (@graph) Preview */}
+                        <div className="p-4 bg-white rounded-xl border border-slate-200 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div>
+                              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                                Auto-Detected Schema Markup (@graph)
+                              </h4>
+                              <p className="text-[11px] text-slate-500 mt-0.5">
+                                Generated automatically from this post&apos;s content on save &amp; injected SSR on /blog/[slug].
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowSchemaJson((prev) => !prev)}
+                              className="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-[#004b87] transition-colors cursor-pointer"
+                            >
+                              {showSchemaJson ? 'Hide JSON-LD' : 'Preview JSON-LD'}
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {autoSchemaPreview.detectedTypes.map((schemaType) => (
+                              <span
+                                key={schemaType}
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border ${
+                                  schemaType === 'FAQPage'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : schemaType === 'HowTo'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-blue-50 text-[#004b87] border-blue-200'
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>
+                                  {schemaType}
+                                  {schemaType === 'FAQPage' ? ` (${autoSchemaPreview.faqCount} Q&As)` : ''}
+                                  {schemaType === 'HowTo' ? ` (${autoSchemaPreview.howToStepCount} steps)` : ''}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+
+                          {(autoSchemaPreview.detectedCities.length > 0 ||
+                            autoSchemaPreview.detectedTopics.length > 0 ||
+                            autoSchemaPreview.detectedMentions.length > 0) && (
+                            <div className="text-[11px] text-slate-600 space-y-1 pt-1 border-t border-slate-100">
+                              {autoSchemaPreview.detectedCities.length > 0 && (
+                                <div>
+                                  <span className="font-semibold text-slate-700">Cities (spatialCoverage): </span>
+                                  <span>{autoSchemaPreview.detectedCities.join(', ')}</span>
+                                </div>
+                              )}
+                              {autoSchemaPreview.detectedTopics.length > 0 && (
+                                <div>
+                                  <span className="font-semibold text-slate-700">Topics (about): </span>
+                                  <span>{autoSchemaPreview.detectedTopics.join(', ')}</span>
+                                </div>
+                              )}
+                              {autoSchemaPreview.detectedMentions.length > 0 && (
+                                <div>
+                                  <span className="font-semibold text-slate-700">Mentions: </span>
+                                  <span>{autoSchemaPreview.detectedMentions.join(', ')}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {showSchemaJson && (
+                            <pre className="mt-2 p-3 rounded-lg bg-slate-900 text-slate-100 text-[11px] leading-relaxed overflow-x-auto max-h-64 font-mono">
+                              {JSON.stringify(autoSchemaPreview.jsonLd, null, 2)}
+                            </pre>
+                          )}
                         </div>
                       </div>
                     </div>

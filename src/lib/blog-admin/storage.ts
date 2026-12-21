@@ -12,6 +12,7 @@ import {
   getDurableBlogDeletedSlugs,
   getDurableBlogTrashedSlugs,
 } from '@/lib/durable-store';
+import { generateBlogSchemaGraph } from '@/lib/blog-admin/schema-generator';
 
 export interface AdminBlogPost {
   slug: string;
@@ -36,6 +37,9 @@ export interface AdminBlogPost {
   ogImage?: string;
   indexRobots?: boolean;
   content: string; // Markdown body
+  updatedAt?: string;
+  schemaJsonLd?: Record<string, unknown>;
+  schemaTypes?: string[];
 }
 
 export interface MediaItem {
@@ -785,14 +789,40 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
   message: string;
   slug: string;
   gitCommitSha?: string;
+  schemaTypes?: string[];
 }> {
-  const serialized = serializeMdoc(post);
-  const filePath = `content/posts/${post.slug}/index.mdoc`;
+  const nowIso = new Date().toISOString();
+  const schemaResult = generateBlogSchemaGraph({
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    category: post.category,
+    tags: post.tags,
+    author: post.author,
+    featuredImage: post.featuredImage,
+    publishedDate: post.publishedDate,
+    updatedAt: nowIso,
+    seoDescription: post.seoDescription,
+    focusKeyword: post.focusKeyword,
+    secondaryKeywords: post.secondaryKeywords,
+    canonicalUrl: post.canonicalUrl,
+    content: post.content,
+  });
+
+  const enrichedPost: AdminBlogPost = {
+    ...post,
+    updatedAt: nowIso,
+    schemaJsonLd: schemaResult.jsonLd,
+    schemaTypes: schemaResult.detectedTypes,
+  };
+
+  const serialized = serializeMdoc(enrichedPost);
+  const filePath = `content/posts/${enrichedPost.slug}/index.mdoc`;
   const token = process.env.GITHUB_TOKEN || process.env.BLOG_GITHUB_TOKEN;
 
   // 1. Write to local disk if writable
   try {
-    const postDir = path.join(process.cwd(), 'content', 'posts', post.slug);
+    const postDir = path.join(process.cwd(), 'content', 'posts', enrichedPost.slug);
     if (!fs.existsSync(postDir)) {
       fs.mkdirSync(postDir, { recursive: true });
     }
@@ -801,8 +831,8 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
     // Read-only serverless filesystem expected
   }
 
-  // 2. Persist to authoritative durable store (Cloud KV / Local journal)
-  await saveDurablePost(post);
+  // 2. Persist to authoritative durable store (Cloud KV / Local journal / Cloudinary) with auto-generated @graph schema
+  await saveDurablePost(enrichedPost);
 
   // 3. Commit to GitHub repository if token is present
   let gitSha: string | undefined;
@@ -872,6 +902,7 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
     message: statusMsg,
     slug: post.slug,
     gitCommitSha: gitSha,
+    schemaTypes: schemaResult.detectedTypes,
   };
 }
 

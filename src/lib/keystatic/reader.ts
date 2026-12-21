@@ -34,6 +34,7 @@ export interface KeystaticBlogPost {
   imageAlt: string;
   content: any; // Keystatic Document AST
   htmlContent?: string; // Sanitized semantic HTML for rich admin-authored posts
+  schemaJsonLd?: Record<string, unknown>; // Auto-generated content-matched JSON-LD @graph
   seo: {
     title: string;
     description: string;
@@ -42,6 +43,7 @@ export interface KeystaticBlogPost {
     ogDescription: string;
     ogImage: string;
     focusKeyword?: string;
+    secondaryKeywords?: string;
   };
 }
 
@@ -500,12 +502,13 @@ export async function getBlogPosts(options: {
       readTime: estimateReadingTimeFromNodes(durable.content),
       publishedDate: formatDisplayDate(durable.publishedDate),
       publishedIsoDate: isoDate,
-      modifiedIsoDate: isoDate,
+      modifiedIsoDate: durable.updatedAt || isoDate,
       author: durable.author || 'Office Bazzar Team',
       imageUrl,
       imageAlt: durable.imageAlt || durable.title,
       content,
       htmlContent,
+      schemaJsonLd: durable.schemaJsonLd,
       seo: {
         title: durable.seoTitle || `${durable.title} | OfficeBazzar`,
         description: durable.seoDescription || durable.excerpt || '',
@@ -514,6 +517,7 @@ export async function getBlogPosts(options: {
         ogDescription: durable.ogDescription || durable.excerpt || '',
         ogImage: durable.ogImage || imageUrl,
         focusKeyword: durable.focusKeyword,
+        secondaryKeywords: durable.secondaryKeywords,
       },
     });
   }
@@ -714,12 +718,13 @@ export async function getBlogPostBySlug(
       readTime: estimateReadingTimeFromNodes(durable.content),
       publishedDate: formatDisplayDate(durable.publishedDate),
       publishedIsoDate: isoDate,
-      modifiedIsoDate: isoDate,
+      modifiedIsoDate: durable.updatedAt || isoDate,
       author: durable.author || 'Office Bazzar Team',
       imageUrl,
       imageAlt: durable.imageAlt || durable.title,
       content,
       htmlContent,
+      schemaJsonLd: durable.schemaJsonLd,
       seo: {
         title: durable.seoTitle || `${durable.title} | OfficeBazzar`,
         description: durable.seoDescription || durable.excerpt || '',
@@ -728,6 +733,7 @@ export async function getBlogPostBySlug(
         ogDescription: durable.ogDescription || durable.excerpt || '',
         ogImage: durable.ogImage || imageUrl,
         focusKeyword: durable.focusKeyword,
+        secondaryKeywords: durable.secondaryKeywords,
       },
     };
   }
