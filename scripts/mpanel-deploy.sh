@@ -27,6 +27,7 @@ if [ -d "$APP_DIR" ] && [ "$SRC_DIR" != "$APP_DIR" ]; then
       --exclude='.zoho_orders_downtime_outbox.json' \
       --exclude='src/lib/data/custom_products.json' \
       --exclude='src/lib/data/analytics_store.json' \
+      --exclude='src/lib/data/blog_storage_state.json' \
       --exclude='backups/' \
       --exclude='*.zip' \
       --exclude='*.tar.gz' \
@@ -35,7 +36,7 @@ if [ -d "$APP_DIR" ] && [ "$SRC_DIR" != "$APP_DIR" ]; then
   else
     # Fallback without rsync: preserve runtime journals & copy tracked source without touching .env* or node_modules
     PRESERVE_TMP="$(mktemp -d)"
-    for keep_file in src/lib/data/custom_products.json src/lib/data/analytics_store.json; do
+    for keep_file in src/lib/data/custom_products.json src/lib/data/analytics_store.json src/lib/data/blog_storage_state.json; do
       if [ -f "$APP_DIR/$keep_file" ]; then
         mkdir -p "$PRESERVE_TMP/$(dirname "$keep_file")"
         cp -a "$APP_DIR/$keep_file" "$PRESERVE_TMP/$keep_file"
@@ -47,7 +48,7 @@ if [ -d "$APP_DIR" ] && [ "$SRC_DIR" != "$APP_DIR" ]; then
         cp -a "$SRC_DIR/$item" "$APP_DIR/$item"
       fi
     done
-    for keep_file in src/lib/data/custom_products.json src/lib/data/analytics_store.json; do
+    for keep_file in src/lib/data/custom_products.json src/lib/data/analytics_store.json src/lib/data/blog_storage_state.json; do
       if [ -f "$PRESERVE_TMP/$keep_file" ]; then
         mkdir -p "$APP_DIR/$(dirname "$keep_file")"
         cp -a "$PRESERVE_TMP/$keep_file" "$APP_DIR/$keep_file"

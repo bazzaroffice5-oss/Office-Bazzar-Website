@@ -20,7 +20,8 @@ import {
   normalizeBlogSlugCandidate,
 } from '@/lib/keystatic/reader';
 
-export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation from Blog Admin
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export const metadata: Metadata = constructMetadata({
   title: 'Corporate Procurement & Facility Guides',

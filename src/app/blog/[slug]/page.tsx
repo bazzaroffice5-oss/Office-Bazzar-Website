@@ -25,7 +25,8 @@ import {
 } from '@/lib/keystatic/reader';
 import { generateBlogSchemaGraph } from '@/lib/blog-admin/schema-generator';
 
-export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation from Blog Admin
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 export const dynamicParams = true;
 
 export async function generateMetadata({

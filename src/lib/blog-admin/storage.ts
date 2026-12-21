@@ -57,10 +57,17 @@ const GITHUB_REPO_NAME = 'Office-Bazzar-Website';
 const GITHUB_BRANCH = 'main';
 
 // ----------------------------------------------------------------------
-// Cache Invalidation Helper
+// Cache Invalidation Helper (Zero-latency in-memory + Next.js ISR bust)
 // ----------------------------------------------------------------------
 
+let blogCacheVersion = 0;
+
+export function getBlogCacheVersion(): number {
+  return blogCacheVersion;
+}
+
 export function revalidateBlogCache(slug?: string) {
+  blogCacheVersion += 1;
   try {
     revalidatePath('/');
     revalidatePath('/blog');
@@ -429,22 +436,25 @@ export async function saveDurablePost(post: AdminBlogPost): Promise<void> {
     }
   }
 
-  // Update Zoho CRM Notes status
-  try {
-    await recordZohoBlogStatus(post.slug, post.status);
-  } catch (e) {
+  // Offload Zoho CRM Notes status to background so publish completes in 1–2s
+  void recordZohoBlogStatus(post.slug, post.status).catch((e) => {
     console.warn('[Durable Store] Zoho blog status record warning:', e);
-  }
+  });
 
-  // Persist to Cloudinary raw JSON state store (authoritative durable store)
-  await saveDurableBlogPostOverride(post);
+  // Persist to Cloudinary raw JSON state store (bounded 2.5s wait; finishes in background if slow)
+  await Promise.race([
+    saveDurableBlogPostOverride(post).catch((e) => {
+      console.warn('[Durable Store] Cloudinary blog save warning:', e);
+    }),
+    new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+  ]);
 }
 
 /**
  * Permanently deletes an article from durable storage.
  */
 export async function deleteDurablePost(slug: string): Promise<void> {
-  // Update local journal
+  // Update local journal immediately
   const localState = readLocalBlogState();
   if (!localState.deletedSlugs.includes(slug)) {
     localState.deletedSlugs.push(slug);
@@ -456,26 +466,32 @@ export async function deleteDurablePost(slug: string): Promise<void> {
   const kvConfig = getKVConfig();
   if (kvConfig) {
     try {
-      await Promise.all([
-        callKV(['DEL', `blog:post:${slug}`]),
-        callKV(['SREM', 'blog:all_slugs', slug]),
-        callKV(['SADD', 'blog:deleted_slugs', slug]),
-        callKV(['SET', `blog:deleted:${slug}`, '1']),
+      await Promise.race([
+        Promise.all([
+          callKV(['DEL', `blog:post:${slug}`]),
+          callKV(['SREM', 'blog:all_slugs', slug]),
+          callKV(['SADD', 'blog:deleted_slugs', slug]),
+          callKV(['SET', `blog:deleted:${slug}`, '1']),
+        ]),
+        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
       ]);
     } catch (e) {
       console.warn('[Durable Store] Cloud KV delete warning:', e);
     }
   }
 
-  // Update Zoho CRM Account Notes fallback
-  try {
-    await recordZohoDeletedBlog(slug);
-  } catch (e) {
+  // Offload Zoho CRM Account Notes fallback to background
+  void recordZohoDeletedBlog(slug).catch((e) => {
     console.warn('[Durable Store] Zoho delete record warning:', e);
-  }
+  });
 
-  // Delete from Cloudinary raw JSON state store (authoritative durable store)
-  await deleteDurableBlogPostOverride(slug);
+  // Delete from Cloudinary raw JSON state store (bounded 2.5s wait)
+  await Promise.race([
+    deleteDurableBlogPostOverride(slug).catch((e) => {
+      console.warn('[Durable Store] Cloudinary blog delete warning:', e);
+    }),
+    new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+  ]);
 }
 
 // ----------------------------------------------------------------------
@@ -832,62 +848,59 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
     // Read-only serverless filesystem expected
   }
 
-  // 2. Persist to authoritative durable store (Cloud KV / Local journal / Cloudinary) with auto-generated @graph schema
+  // 2. Persist to authoritative durable store (Local journal + Cloud KV + Cloudinary) with auto-generated @graph schema
   await saveDurablePost(enrichedPost);
 
-  // 3. Commit to GitHub repository if token is present
-  let gitSha: string | undefined;
+  // 3. Invalidate in-memory reader cache & Next.js route caches IMMEDIATELY (1–2s live propagation)
+  revalidateBlogCache(enrichedPost.slug);
+
+  // 4. Commit to GitHub repository in background if token is present (never blocks publish latency)
+  const gitSha: string | undefined = undefined;
   if (token) {
-    try {
-      const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`;
+    void (async () => {
+      try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`;
 
-      let existingSha: string | undefined;
-      const getRes = await fetch(`${apiUrl}?ref=${GITHUB_BRANCH}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'OfficeBazzar-Admin-Panel',
-        },
-      });
+        let existingSha: string | undefined;
+        const getRes = await fetch(`${apiUrl}?ref=${GITHUB_BRANCH}`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github.v3+json',
+            'User-Agent': 'OfficeBazzar-Admin-Panel',
+          },
+        });
 
-      if (getRes.ok) {
-        const fileInfo = await getRes.json();
-        existingSha = fileInfo.sha;
+        if (getRes.ok) {
+          const fileInfo = await getRes.json();
+          existingSha = fileInfo.sha;
+        }
+
+        await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github.v3+json',
+            'User-Agent': 'OfficeBazzar-Admin-Panel',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: `${
+              enrichedPost.status === 'published'
+                ? 'feat(blog): publish'
+                : enrichedPost.status === 'trash'
+                ? 'chore(blog): trash'
+                : 'chore(blog): update'
+            } "${enrichedPost.title}"`,
+            content: Buffer.from(serialized).toString('base64'),
+            branch: GITHUB_BRANCH,
+            sha: existingSha,
+          }),
+        });
+      } catch (gitErr) {
+        console.warn('[Admin Storage] Background GitHub commit warning:', gitErr);
       }
-
-      const commitRes = await fetch(apiUrl, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'OfficeBazzar-Admin-Panel',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          message: `${
-            post.status === 'published'
-              ? 'feat(blog): publish'
-              : post.status === 'trash'
-              ? 'chore(blog): trash'
-              : 'chore(blog): update'
-          } "${post.title}"`,
-          content: Buffer.from(serialized).toString('base64'),
-          branch: GITHUB_BRANCH,
-          sha: existingSha,
-        }),
-      });
-
-      if (commitRes.ok) {
-        const commitData = await commitRes.json();
-        gitSha = commitData.commit?.sha;
-      }
-    } catch (gitErr) {
-      console.warn('[Admin Storage] GitHub commit warning:', gitErr);
-    }
+    })();
   }
-
-  // 4. Invalidate relevant caches immediately
-  revalidateBlogCache(post.slug);
 
   const statusMsg =
     post.status === 'published'

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/blog-admin/auth';
-import { duplicateAdminPost } from '@/lib/blog-admin/storage';
+import { duplicateAdminPost, revalidateBlogCache } from '@/lib/blog-admin/storage';
 
 export async function POST(
   request: NextRequest,
@@ -14,6 +14,7 @@ export async function POST(
   const { slug } = await params;
   try {
     const post = await duplicateAdminPost(slug);
+    revalidateBlogCache(post.slug);
     return NextResponse.json({ success: true, post });
   } catch (error) {
     return NextResponse.json(

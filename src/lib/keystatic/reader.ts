@@ -5,15 +5,16 @@ import {
   getDurableDeletedSlugs,
   getDurableTrashedSlugs,
   getDurablePosts,
+  getBlogCacheVersion,
 } from '@/lib/blog-admin/storage';
 import { getDurableBlogState } from '@/lib/durable-store';
 
 // Initialize server-side Keystatic reader reading directly from repo content
 const reader = createReader(process.cwd(), keystaticConfig);
 
-// Module-level TTL memoization for compiled published blog posts (avoids per-request disk + Cloudinary + regex CPU)
+// Module-level TTL memoization for compiled published blog posts (invalidates immediately on Blog Admin publish/update/delete)
 const BLOG_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-let publishedPostsCache: { posts: KeystaticBlogPost[]; fetchedAt: number } | null = null;
+let publishedPostsCache: { posts: KeystaticBlogPost[]; fetchedAt: number; version: number } | null = null;
 let inflightPublishedPostsPromise: Promise<KeystaticBlogPost[]> | null = null;
 
 export interface KeystaticBlogPost {
@@ -282,13 +283,18 @@ export async function getBlogPosts(options: {
 }> {
   const { page = 1, perPage = 12, categorySlug, search, includeDrafts = false } = options;
 
-  // Fast path: reuse module-level memoized published posts array (5-min TTL + in-flight deduplication)
+  // Fast path: reuse module-level memoized published posts array (auto-busted immediately when blogCacheVersion increments)
+  const currentCacheVersion = getBlogCacheVersion();
   if (!includeDrafts) {
     const now = Date.now();
     let basePosts: KeystaticBlogPost[] | null = null;
-    if (publishedPostsCache && now - publishedPostsCache.fetchedAt < BLOG_CACHE_TTL_MS) {
+    if (
+      publishedPostsCache &&
+      publishedPostsCache.version === currentCacheVersion &&
+      now - publishedPostsCache.fetchedAt < BLOG_CACHE_TTL_MS
+    ) {
       basePosts = publishedPostsCache.posts;
-    } else if (inflightPublishedPostsPromise) {
+    } else if (inflightPublishedPostsPromise && publishedPostsCache?.version === currentCacheVersion) {
       basePosts = await inflightPublishedPostsPromise;
     }
 
@@ -569,7 +575,7 @@ export async function getBlogPosts(options: {
   );
 
   if (!includeDrafts) {
-    publishedPostsCache = { posts, fetchedAt: Date.now() };
+    publishedPostsCache = { posts, fetchedAt: Date.now(), version: currentCacheVersion };
     finishInflight(posts);
   }
 

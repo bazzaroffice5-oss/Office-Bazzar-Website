@@ -320,7 +320,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   // Real-time authoritative refresh of all posts from server database
   const fetchPosts = async () => {
     try {
-      const res = await fetch('/api/blog-admin/posts', { cache: 'no-store' });
+      const res = await fetch(`/api/blog-admin/posts?_t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.posts)) {
@@ -901,6 +901,7 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
     try {
       const res = await fetch('/api/blog-admin/posts', {
         method: 'POST',
+        cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(postPayload),
       });

@@ -53,6 +53,7 @@ yarn-error.log*
 .zoho_orders_downtime_outbox.json
 src/lib/data/analytics_store.json
 src/lib/data/analytics_store.json.tmp
+src/lib/data/blog_storage_state.json
 
 # vercel
 .vercel
