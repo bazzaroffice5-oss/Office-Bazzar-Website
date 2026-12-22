@@ -262,10 +262,24 @@ function getKVConfig(): { url: string; token: string } | null {
     process.env.REDIS_REST_TOKEN;
 
   if (!url || !token) return null;
-  return {
-    url: url.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''),
-    token: token.trim().replace(/^["']|["']$/g, ''),
-  };
+  let cleanedUrl = url.trim();
+  const mdMatch = cleanedUrl.match(/^\[[^\]]*\]\(([^)]+)\)$/);
+  if (mdMatch?.[1]) cleanedUrl = mdMatch[1].trim();
+  cleanedUrl = cleanedUrl.replace(/^["'\[\s]+|["'\]\s]+$/g, '').replace(/\/+$/, '');
+  const cleanedToken = token.trim().replace(/^["'\[\s]+|["'\]\s]+$/g, '');
+  if (!cleanedUrl || !cleanedToken) return null;
+  try {
+    const parsed = new URL(
+      cleanedUrl.startsWith('http://') || cleanedUrl.startsWith('https://') ? cleanedUrl : `https://${cleanedUrl}`
+    );
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return {
+      url: `${parsed.protocol}//${parsed.host}`,
+      token: cleanedToken,
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function callKV(command: any[]): Promise<any> {

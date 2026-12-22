@@ -5,6 +5,7 @@
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
+import { devLog, devWarn } from '@/lib/logger';
 import { getProducts, createQuotation } from '@/lib/db/store';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 import { Product } from '@/types';
@@ -481,7 +482,7 @@ export async function processBazzarAIChat(
   const apiKey = process.env.GEMINI_API_KEY;
   const configuredModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
 
-  console.log(
+  devLog(
     `[Bazzar AI Request] IP: ${clientIp} | MsgLen: ${trimmed.length} | HistoryTurns: ${history.length} | PrimaryModel: ${configuredModel}`
   );
 
@@ -694,7 +695,7 @@ export async function processBazzarAIChat(
           finalReplyText = replyText;
           activeModelUsed = modelName;
           lastGeminiStatus = '200';
-          console.log(
+          devLog(
             `[Bazzar AI Gemini Success] Model: ${modelName} | ReplyLen: ${replyText.length} | Cards: ${accumulatedCards.length}`
           );
           break; // Successfully got response from model
@@ -702,7 +703,7 @@ export async function processBazzarAIChat(
       } catch (modelErr: any) {
         lastGeminiStatus = String(modelErr?.status || 'ERROR');
         lastGeminiError = modelErr?.message?.substring(0, 140) || 'Model failed';
-        console.warn(
+        devWarn(
           `[Bazzar AI Model Failed] Model: ${modelName} | Status: ${lastGeminiStatus} | Msg: ${lastGeminiError}`
         );
         // Continue to next candidate model
@@ -728,7 +729,7 @@ export async function processBazzarAIChat(
   }
 
   // If Gemini was unreachable, use honest contextual conversation engine
-  console.log('[Bazzar AI] Using Contextual Conversation Engine Fallback');
+  devLog('[Bazzar AI] Using Contextual Conversation Engine Fallback');
   const fallbackResult = await generateContextualConversationFallback(trimmed, history);
   return {
     ...fallbackResult,

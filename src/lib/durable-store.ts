@@ -425,33 +425,58 @@ function getRequiredCloudinaryCredentials() {
   return { cloudName, apiKey, apiSecret };
 }
 
+function sanitizeKvRestUrl(rawUrl: string): string | null {
+  try {
+    let cleaned = rawUrl.trim();
+    // Handle accidental markdown link [text](https://...) or surrounding quotes/brackets like "[https://...]"
+    const mdMatch = cleaned.match(/^\[[^\]]*\]\(([^)]+)\)$/);
+    if (mdMatch?.[1]) cleaned = mdMatch[1].trim();
+    cleaned = cleaned.replace(/^["'\[\s]+|["'\]\s]+$/g, '').replace(/\/+$/, '');
+    if (!cleaned) return null;
+    if (!cleaned.startsWith('http://') && !cleaned.startsWith('https://')) {
+      cleaned = `https://${cleaned}`;
+    }
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return `${parsed.protocol}//${parsed.host}`;
+  } catch {
+    return null;
+  }
+}
+
 function getKVRestConfig(): { url: string; token: string } | null {
-  const url =
+  const rawUrl =
     process.env.KV_REST_API_URL ||
     process.env.UPSTASH_REDIS_KV_REST_API_URL ||
     process.env.UPSTASH_REDIS_REST_URL ||
     process.env.STORAGE_KV_REST_API_URL ||
     process.env.REDIS_REST_URL;
 
-  const token =
+  const rawToken =
     process.env.KV_REST_API_TOKEN ||
     process.env.UPSTASH_REDIS_KV_REST_API_TOKEN ||
     process.env.UPSTASH_REDIS_REST_TOKEN ||
     process.env.STORAGE_KV_REST_API_TOKEN ||
     process.env.REDIS_REST_TOKEN;
 
-  if (!url || !token) return null;
+  if (!rawUrl || !rawToken) return null;
+  const cleanUrl = sanitizeKvRestUrl(rawUrl);
+  const cleanToken = rawToken.trim().replace(/^["'\[\s]+|["'\]\s]+$/g, '');
+  if (!cleanUrl || !cleanToken) return null;
 
   return {
-    url: url.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''),
-    token: token.trim().replace(/^["']|["']$/g, ''),
+    url: cleanUrl,
+    token: cleanToken,
   };
 }
 
 // One-time KV circuit breaker / backoff when Upstash/Vercel KV returns HTTP 403 (plan limit reached)
 const KV_403_BACKOFF_MS = 15 * 60 * 1000; // 15 minutes
+const KV_ERROR_LOG_COOLDOWN_MS = 60 * 60 * 1000; // Rate-limit repeated KV notices to at most once per hour
 let kvBackoffUntil = 0;
 let kvBackoffNoticeLogged = false;
+let lastKvErrorLogAt = 0;
+let lastKvErrorMessage = '';
 
 function isKvCircuitOpen(): boolean {
   return kvBackoffUntil > 0 && Date.now() < kvBackoffUntil;
@@ -495,7 +520,13 @@ export async function callCloudKV(command: any[]): Promise<any> {
     }
   } catch (err) {
     if (!isKvCircuitOpen()) {
-      devWarn('[DurableStore] KV command notice:', err instanceof Error ? err.message : err);
+      const msg = err instanceof Error ? err.message : String(err);
+      const now = Date.now();
+      if (msg !== lastKvErrorMessage || now - lastKvErrorLogAt >= KV_ERROR_LOG_COOLDOWN_MS) {
+        lastKvErrorMessage = msg;
+        lastKvErrorLogAt = now;
+        devWarn('[DurableStore] KV command notice:', msg);
+      }
     }
   }
   return null;

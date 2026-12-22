@@ -16,12 +16,16 @@ export interface KVConfig {
 
 function normalizeRestUrl(rawUrl: string): string | null {
   try {
-    let cleaned = rawUrl.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+    let cleaned = rawUrl.trim();
+    const mdMatch = cleaned.match(/^\[[^\]]*\]\(([^)]+)\)$/);
+    if (mdMatch?.[1]) cleaned = mdMatch[1].trim();
+    cleaned = cleaned.replace(/^["'\[\s]+|["'\]\s]+$/g, '').replace(/\/+$/, '');
     if (!cleaned) return null;
     if (!cleaned.startsWith('http://') && !cleaned.startsWith('https://')) {
       cleaned = `https://${cleaned}`;
     }
     const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
     return `${parsed.protocol}//${parsed.host}`;
   } catch {
     return null;

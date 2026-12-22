@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { processBazzarAIChat, ConversationTurn, ProductCardSuggestion } from '@/lib/gemini/bazzar-ai';
+import { devLog } from '@/lib/logger';
 
 export type { ProductCardSuggestion };
 
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
 
     const { message, history } = body || {};
 
-    console.log(
+    devLog(
       `[Chat API Incoming] IP: ${clientIp} | MsgLen: ${message?.length || 0} | HistoryTurns: ${
         Array.isArray(history) ? history.length : 0
       }`
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
 
     const result = await processBazzarAIChat(message, conversationHistory, clientIp);
     const duration = Date.now() - startTime;
-    console.log(
+    devLog(
       `[Chat API Response] Success 200 in ${duration}ms | ReplyLen: ${result.reply?.length || 0} | Cards: ${
         result.productCards?.length || 0
       }`
