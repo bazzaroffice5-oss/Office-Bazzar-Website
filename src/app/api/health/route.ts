@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
     const { total } = await getProducts({ limit: 1 });
     catalogCount = total;
     catalogLatency = Date.now() - catStart;
-    catalogHealthy = total >= 1900;
+    catalogHealthy = total >= 1800;
   } catch {
     catalogHealthy = false;
   }

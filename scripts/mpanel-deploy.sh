@@ -83,11 +83,19 @@ fi
 if [ "$SKIP_BUILD" = "1" ]; then
   echo "[mpanel-deploy] SKIP_SERVER_BUILD=1 — skipping server-side npm install & next build."
 else
-  echo "[mpanel-deploy] Installing dependencies (preserving existing node_modules & .env*)..."
-  npm install --no-audit --no-fund --prefer-offline
+  run_capped() {
+    if command -v taskset >/dev/null 2>&1; then
+      UV_THREADPOOL_SIZE=2 VIPS_CONCURRENCY=1 TOKIO_WORKER_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 taskset -c 0 "$@"
+    else
+      UV_THREADPOOL_SIZE=2 VIPS_CONCURRENCY=1 TOKIO_WORKER_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 "$@"
+    fi
+  }
 
-  echo "[mpanel-deploy] Building production .next bundle (max-old-space-size=896)..."
-  NODE_OPTIONS="--max-old-space-size=896" npm run build
+  echo "[mpanel-deploy] Installing dependencies (preserving existing node_modules & .env*, thread-capped)..."
+  run_capped npm install --no-audit --no-fund --prefer-offline
+
+  echo "[mpanel-deploy] Building production .next bundle (max-old-space-size=896, thread-capped)..."
+  NODE_OPTIONS="--max-old-space-size=896" run_capped npm run build
 fi
 
 if [ ! -f ".next/BUILD_ID" ] || [ ! -d ".next/server" ] || [ ! -d ".next/static" ]; then
