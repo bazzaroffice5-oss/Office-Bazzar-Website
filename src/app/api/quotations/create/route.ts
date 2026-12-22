@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import { NextResponse, after } from 'next/server';
 
 export const maxDuration = 60;
@@ -109,7 +110,7 @@ export async function POST(req: Request) {
 
     const existingSubmission = recentSubmissionsMap.get(dedupKey);
     if (existingSubmission && Date.now() - existingSubmission.timestamp < DEDUP_WINDOW_MS) {
-      console.log(`[Quotation API] Returning duplicate submission response for dedupKey [${dedupKey}]`);
+      devLog(`[Quotation API] Returning duplicate submission response for dedupKey [${dedupKey}]`);
       return NextResponse.json(existingSubmission.response, { status: 200 });
     }
 
@@ -301,7 +302,7 @@ export async function POST(req: Request) {
     try {
       await saveDurableQuotation(savedQuotation);
     } catch (durableErr) {
-      console.warn('[Quotation API] Initial durable store save notice:', durableErr);
+      devWarn('[Quotation API] Initial durable store save notice:', durableErr);
     }
 
     // 6. Synchronize Quotation with Zoho CRM (Authoritative Leads + Notes workflow with sufficient 6.5s budget)
@@ -316,7 +317,7 @@ export async function POST(req: Request) {
         zohoSyncResult = result as ZohoSyncResult;
       }
     } catch (zohoErr) {
-      console.warn('[Quotation API] Zoho CRM sync notice:', zohoErr);
+      devWarn('[Quotation API] Zoho CRM sync notice:', zohoErr);
     }
 
     const isCrmSynced = Boolean(zohoSyncResult?.success);
@@ -356,11 +357,11 @@ export async function POST(req: Request) {
         }
       );
     } catch (updateErr) {
-      console.warn('[Quotation API] Durable sync status update notice:', updateErr);
+      devWarn('[Quotation API] Durable sync status update notice:', updateErr);
     }
 
     if (!isCrmSynced) {
-      console.warn(
+      devWarn(
         `[Quotation API] Customer RFQ [${savedQuotation.quotationNumber}] warning: Zoho CRM initial sync deferred:`,
         zohoSyncResult?.error || 'CRM connection unavailable. Proceeding with database registration and dual-email notification dispatch.'
       );
@@ -484,7 +485,7 @@ export async function POST(req: Request) {
 
     if (isProductionHost) {
       await recordQuoteSubmission(quoteLog).catch((logErr) => {
-        console.warn('[Quotation API] Analytics quote log error:', logErr);
+        devWarn('[Quotation API] Analytics quote log error:', logErr);
       });
     }
 

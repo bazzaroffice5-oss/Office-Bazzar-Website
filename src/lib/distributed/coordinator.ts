@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 /**
  * Production-Grade Distributed Coordination Engine for Serverless (Vercel / Next.js)
  *
@@ -201,14 +202,14 @@ export async function callKV<T = any>(command: (string | number)[]): Promise<T |
     });
 
     if (!response.ok) {
-      console.warn(`[DistributedKV] HTTP error ${response.status}: ${await response.text()}`);
+      devWarn(`[DistributedKV] HTTP error ${response.status}: ${await response.text()}`);
       return null;
     }
 
     const data = await response.json();
     return data.result !== undefined ? data.result : data;
   } catch (err) {
-    console.warn(`[DistributedKV] Network failure reaching cloud KV:`, err);
+    devWarn(`[DistributedKV] Network failure reaching cloud KV:`, err);
     return null;
   }
 }
@@ -397,7 +398,7 @@ export async function acquireDistributedLock(
 
   // Fallback to process/file lock if Cloud KV is unconfigured or unavailable
   if (isProductionEnvironment()) {
-    console.warn('[DistributedLock] Cloud KV not configured; using resilient local lock fallback.');
+    devWarn('[DistributedLock] Cloud KV not configured; using resilient local lock fallback.');
   }
 
   // 2. Multi-Process Shared File Fallback Path
@@ -620,13 +621,13 @@ export async function atomicReserveInventory(
         await lock.release();
       }
     } catch (err: any) {
-      console.warn('[DistributedKV] Fallback during atomic reservation:', err);
+      devWarn('[DistributedKV] Fallback during atomic reservation:', err);
     }
   }
 
   // Fallback to process/file coordination if Cloud KV is unconfigured or unavailable
   if (isProductionEnvironment()) {
-    console.warn('[DistributedReservation] Cloud KV unconfigured; using resilient local inventory reservation fallback.');
+    devWarn('[DistributedReservation] Cloud KV unconfigured; using resilient local inventory reservation fallback.');
   }
 
   // B. Multi-Process Shared Coordination Store Fallback
@@ -707,7 +708,7 @@ export async function atomicCommitInventory(reservationId: string): Promise<bool
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedReservation] Cloud KV unconfigured; committing via local coordination.');
+    devWarn('[DistributedReservation] Cloud KV unconfigured; committing via local coordination.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -745,7 +746,7 @@ export async function atomicReleaseInventory(reservationId: string): Promise<boo
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedReservation] Cloud KV unconfigured; releasing via local coordination.');
+    devWarn('[DistributedReservation] Cloud KV unconfigured; releasing via local coordination.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -802,7 +803,7 @@ export async function checkAndSetDurableIdempotency<T = any>(
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedIdempotency] Cloud KV unconfigured; claiming via local coordination.');
+    devWarn('[DistributedIdempotency] Cloud KV unconfigured; claiming via local coordination.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -840,7 +841,7 @@ export async function recordDurableIdempotencyResult(
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedIdempotency] Cloud KV unconfigured; storing via local coordination.');
+    devWarn('[DistributedIdempotency] Cloud KV unconfigured; storing via local coordination.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -882,7 +883,7 @@ export async function clearDurableIdempotency(key: string): Promise<void> {
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedIdempotency] Cloud KV unconfigured; clearing via local coordination.');
+    devWarn('[DistributedIdempotency] Cloud KV unconfigured; clearing via local coordination.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -915,7 +916,7 @@ export async function isDistributedWebhookDuplicate(
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedWebhook] Cloud KV unconfigured; verifying webhook via local coordination.');
+    devWarn('[DistributedWebhook] Cloud KV unconfigured; verifying webhook via local coordination.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -978,7 +979,7 @@ export async function checkDistributedRateLimit(
 
   // In production, do not silently fall back to ephemeral /tmp file
   if (isProductionEnvironment()) {
-    console.warn('[DistributedRateLimit] Cloud KV not configured in production; allowing request to prevent service disruption.');
+    devWarn('[DistributedRateLimit] Cloud KV not configured in production; allowing request to prevent service disruption.');
     return { allowed: true, remaining: limit - 1, resetSec: windowSec };
   }
 
@@ -1030,7 +1031,7 @@ export async function enqueueDurableOutboxOrder(orderPayload: any): Promise<void
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedOutbox] Cloud KV unconfigured; enqueuing via local state.');
+    devWarn('[DistributedOutbox] Cloud KV unconfigured; enqueuing via local state.');
   }
 
   const unlock = await acquireProcessFileLock();
@@ -1065,7 +1066,7 @@ export async function dequeueDurableOutboxOrders(batchSize = 10): Promise<any[]>
   }
 
   if (isProductionEnvironment()) {
-    console.warn('[DistributedOutbox] Cloud KV unconfigured; dequeuing via local state.');
+    devWarn('[DistributedOutbox] Cloud KV unconfigured; dequeuing via local state.');
   }
 
   const unlock = await acquireProcessFileLock();

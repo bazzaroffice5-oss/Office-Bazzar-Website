@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 /**
  * Server-side Zoho CRM OAuth 2.0 Client
  *
@@ -414,7 +415,7 @@ export async function exchangeAuthorizationCode(
         expiresAt: tokenExpiresAt,
       });
       persistenceSource = persistRes.source;
-      console.log(
+      devLog(
         `[Zoho OAuth] New refresh token persisted securely (storage: ${persistRes.source}).`
       );
     } else {
@@ -556,7 +557,7 @@ class CircuitBreaker {
     if (this.consecutiveFailures >= this.failureThreshold || this.state === 'HALF_OPEN') {
       this.state = 'OPEN';
       this.openUntil = Date.now() + this.cooldownMs;
-      console.warn(
+      devWarn(
         `[ZohoCircuitBreaker] Circuit breaker tripped OPEN after ${this.consecutiveFailures} consecutive failures. Cooldown: ${this.cooldownMs / 1000}s.`
       );
     }
@@ -740,7 +741,7 @@ async function executeZohoRequest<T = unknown>(
             const backoffMs = retryAfterSec > 0
               ? Math.min(5000, retryAfterSec * 1000 + jitter)
               : Math.min(3000, Math.pow(2, attempt) * 500 + jitter);
-            console.warn(`[ZohoClient] Rate limit (429) hit for ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
+            devWarn(`[ZohoClient] Rate limit (429) hit for ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
             await new Promise((r) => setTimeout(r, backoffMs));
             continue;
           }
@@ -749,7 +750,7 @@ async function executeZohoRequest<T = unknown>(
         // Handle Transient Gateway Outage (502, 503, 504)
         if ((response.status === 502 || response.status === 503 || response.status === 504) && attempt < MAX_ATTEMPTS && isIdempotent) {
           const backoffMs = Math.pow(2, attempt) * 400 + Math.floor(Math.random() * 200);
-          console.warn(`[ZohoClient] Gateway status ${response.status} for ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
+          devWarn(`[ZohoClient] Gateway status ${response.status} for ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
           await new Promise((r) => setTimeout(r, backoffMs));
           continue;
         }
@@ -775,7 +776,7 @@ async function executeZohoRequest<T = unknown>(
 
         if ((isAbortOrTimeout || isNetworkErr) && attempt < MAX_ATTEMPTS && isIdempotent) {
           const backoffMs = Math.pow(2, attempt) * 300 + Math.floor(Math.random() * 150);
-          console.warn(`[ZohoClient] Network interruption/timeout on ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
+          devWarn(`[ZohoClient] Network interruption/timeout on ${cleanEndpoint}. Retrying in ${backoffMs}ms (attempt ${attempt}/${MAX_ATTEMPTS})...`);
           await new Promise((r) => setTimeout(r, backoffMs));
           continue;
         }

@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 /**
  * Server-Side Zoho CRM Product Catalog Service
  *
@@ -542,7 +543,7 @@ async function fetchZohoProductNotes(force = false): Promise<
       cachedNotesMap = notesMap;
       lastNotesFetchTime = Date.now();
     } catch (err) {
-      console.warn('[ZohoProducts] fetchZohoProductNotes notice:', err);
+      devWarn('[ZohoProducts] fetchZohoProductNotes notice:', err);
     }
     return notesMap;
   })().finally(() => {
@@ -563,7 +564,7 @@ async function saveZohoProductNote(
     throw new Error('Product SKU is required to persist to Zoho CRM.');
   }
   if (!(await isZohoConfigured())) {
-    console.info('[ZohoProducts] Zoho CRM is not configured; skipping Zoho product note save.');
+    devLog('[ZohoProducts] Zoho CRM is not configured; skipping Zoho product note save.');
     return '';
   }
   const cleanSku = product.sku.trim().toUpperCase();
@@ -589,7 +590,7 @@ async function saveZohoProductNote(
 
   let noteContent = JSON.stringify(notePayload);
   if (noteContent.length > 30000 && noteImages[0]?.startsWith('data:')) {
-    console.warn('[ZohoProducts] Note content exceeds 30k limit due to large data URI. Trimming image payload.');
+    devWarn('[ZohoProducts] Note content exceeds 30k limit due to large data URI. Trimming image payload.');
     notePayload.images = ['/assets/placeholder-product.svg'];
     notePayload.image = '/assets/placeholder-product.svg';
     notePayload.imageUrl = '/assets/placeholder-product.svg';
@@ -811,7 +812,7 @@ async function flushZohoNoteSyncQueue(): Promise<void> {
       zohoNoteConsecutive429 = Math.min(zohoNoteConsecutive429 + 1, 4);
       const backoffMs = Math.min(120_000, 15_000 * Math.pow(2, zohoNoteConsecutive429 - 1));
       zohoNoteBackoffUntil = Date.now() + backoffMs;
-      console.info(
+      devLog(
         `[ZohoProducts] Zoho CRM /Notes rate-limited (429). Deferring ${batchEntries.length} coalesced note(s) by ${Math.round(backoffMs / 1000)}s.`
       );
       for (const [skuKey, entry] of batchEntries) {
@@ -820,7 +821,7 @@ async function flushZohoNoteSyncQueue(): Promise<void> {
         }
       }
     } else {
-      console.info('[ZohoProducts] Background /Notes sync notice (non-blocking):', err instanceof Error ? err.message : err);
+      devLog('[ZohoProducts] Background /Notes sync notice (non-blocking):', err instanceof Error ? err.message : err);
     }
   } finally {
     zohoNoteFlushing = false;
@@ -890,7 +891,7 @@ async function deleteZohoProductNote(identifier: string): Promise<boolean> {
       return true;
     }
   } catch (err) {
-    console.warn('[ZohoProducts] Note delete warning:', err);
+    devWarn('[ZohoProducts] Note delete warning:', err);
   }
   return false;
 }
@@ -1028,7 +1029,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         });
       }
     } catch (noteErr) {
-      console.warn('[ZohoProducts] Notice checking Zoho product notes:', noteErr);
+      devWarn('[ZohoProducts] Notice checking Zoho product notes:', noteErr);
     }
 
     // 2b. Overlay durable Cloud KV custom products ONLY for products NOT already in zohoNotes
@@ -1069,7 +1070,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         }
       }
     } catch (dErr) {
-      console.warn('[ZohoProducts] Notice checking durable custom products:', dErr);
+      devWarn('[ZohoProducts] Notice checking durable custom products:', dErr);
     }
   }
 
@@ -1144,7 +1145,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
       }
     }
   } catch (cloudErr) {
-    console.warn('[ZohoProducts] Cloudinary product overrides sync notice:', cloudErr);
+    devWarn('[ZohoProducts] Cloudinary product overrides sync notice:', cloudErr);
   }
 
   // Final filter pass: remove deleted SKUs and normalize any boilerplate/empty descriptions into clean 2-line product descriptions
@@ -1294,7 +1295,7 @@ async function deleteZohoModuleProductRecord(sku: string): Promise<boolean> {
     }
   } catch (err) {
     // Products module might not exist in current Zoho CRM edition; warning is sufficient
-    console.warn('[ZohoProducts] Notice during Products module search/delete:', err);
+    devWarn('[ZohoProducts] Notice during Products module search/delete:', err);
   }
   return false;
 }
@@ -1322,7 +1323,7 @@ export async function deleteZohoProduct(
   try {
     await recordZohoDeletedSku(cleanSku, targetId, targetSlug);
   } catch (recErr) {
-    console.warn('[ZohoProducts] Notice recording deleted SKU:', recErr);
+    devWarn('[ZohoProducts] Notice recording deleted SKU:', recErr);
   }
 
   // 2. Remove from live fast indexes and in-memory caches immediately
@@ -1398,7 +1399,7 @@ export async function deleteZohoProduct(
       try {
         await deleteZohoAttachment(attId);
       } catch (attErr) {
-        console.warn(`[ZohoProducts] Notice deleting attachment ${attId}:`, attErr);
+        devWarn(`[ZohoProducts] Notice deleting attachment ${attId}:`, attErr);
       }
     }
 

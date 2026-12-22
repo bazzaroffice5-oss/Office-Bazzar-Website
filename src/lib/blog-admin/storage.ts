@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -81,7 +82,7 @@ export function revalidateBlogCache(slug?: string) {
     }
   } catch (err) {
     // Non-critical in static export/build phases
-    console.warn('[Cache Revalidation] Note:', err);
+    devWarn('[Cache Revalidation] Note:', err);
   }
 }
 
@@ -198,7 +199,7 @@ async function fetchZohoBlogStatusNotes(force = false): Promise<{ deleted: Set<s
       cachedZohoTrashedBlogs = trashed;
       lastZohoBlogNotesFetch = Date.now();
     } catch (err) {
-      console.warn('[BlogStore] Error fetching Zoho blog status notes:', err);
+      devWarn('[BlogStore] Error fetching Zoho blog status notes:', err);
     }
     return { deleted, trashed };
   })().finally(() => {
@@ -245,7 +246,7 @@ export async function recordZohoBlogStatus(slug: string, status: 'published' | '
       if (createdId) trashedBlogsNoteId = String(createdId);
     }
   } catch (err) {
-    console.warn('[BlogStore] Error persisting Zoho trashed blog note:', err);
+    devWarn('[BlogStore] Error persisting Zoho trashed blog note:', err);
   }
 }
 
@@ -281,7 +282,7 @@ async function recordZohoDeletedBlog(slug: string): Promise<void> {
       if (createdId) deletedBlogsNoteId = String(createdId);
     }
   } catch (err) {
-    console.warn('[BlogStore] Error persisting Zoho deleted blog note:', err);
+    devWarn('[BlogStore] Error persisting Zoho deleted blog note:', err);
   }
 }
 
@@ -306,7 +307,7 @@ export async function getDurableDeletedSlugs(): Promise<Set<string>> {
         });
       }
     } catch (e) {
-      console.warn('[Durable Store] Error reading cloud deleted slugs:', e);
+      devWarn('[Durable Store] Error reading cloud deleted slugs:', e);
     }
   }
 
@@ -392,7 +393,7 @@ export async function getDurablePosts(): Promise<Map<string, AdminBlogPost>> {
         });
       }
     } catch (e) {
-      console.warn('[Durable Store] Error reading cloud posts:', e);
+      devWarn('[Durable Store] Error reading cloud posts:', e);
     }
   }
 
@@ -432,19 +433,19 @@ export async function saveDurablePost(post: AdminBlogPost): Promise<void> {
         callKV(['DEL', `blog:deleted:${post.slug}`]),
       ]);
     } catch (e) {
-      console.warn('[Durable Store] Cloud KV save warning:', e);
+      devWarn('[Durable Store] Cloud KV save warning:', e);
     }
   }
 
   // Offload Zoho CRM Notes status to background so publish completes in 1–2s
   void recordZohoBlogStatus(post.slug, post.status).catch((e) => {
-    console.warn('[Durable Store] Zoho blog status record warning:', e);
+    devWarn('[Durable Store] Zoho blog status record warning:', e);
   });
 
   // Persist to Cloudinary raw JSON state store (bounded 2.5s wait; finishes in background if slow)
   await Promise.race([
     saveDurableBlogPostOverride(post).catch((e) => {
-      console.warn('[Durable Store] Cloudinary blog save warning:', e);
+      devWarn('[Durable Store] Cloudinary blog save warning:', e);
     }),
     new Promise<void>((resolve) => setTimeout(resolve, 2500)),
   ]);
@@ -476,19 +477,19 @@ export async function deleteDurablePost(slug: string): Promise<void> {
         new Promise<void>((resolve) => setTimeout(resolve, 1500)),
       ]);
     } catch (e) {
-      console.warn('[Durable Store] Cloud KV delete warning:', e);
+      devWarn('[Durable Store] Cloud KV delete warning:', e);
     }
   }
 
   // Offload Zoho CRM Account Notes fallback to background
   void recordZohoDeletedBlog(slug).catch((e) => {
-    console.warn('[Durable Store] Zoho delete record warning:', e);
+    devWarn('[Durable Store] Zoho delete record warning:', e);
   });
 
   // Delete from Cloudinary raw JSON state store (bounded 2.5s wait)
   await Promise.race([
     deleteDurableBlogPostOverride(slug).catch((e) => {
-      console.warn('[Durable Store] Cloudinary blog delete warning:', e);
+      devWarn('[Durable Store] Cloudinary blog delete warning:', e);
     }),
     new Promise<void>((resolve) => setTimeout(resolve, 2500)),
   ]);
@@ -897,7 +898,7 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
           }),
         });
       } catch (gitErr) {
-        console.warn('[Admin Storage] Background GitHub commit warning:', gitErr);
+        devWarn('[Admin Storage] Background GitHub commit warning:', gitErr);
       }
     })();
   }
@@ -1003,7 +1004,7 @@ export async function deleteAdminPost(slug: string): Promise<{ success: boolean;
         });
       }
     } catch (err) {
-      console.warn('[Admin Storage] GitHub delete warning:', err);
+      devWarn('[Admin Storage] GitHub delete warning:', err);
     }
   }
 
@@ -1119,7 +1120,7 @@ export async function saveUploadedMedia(
       };
     }
   } catch (err) {
-    console.warn('[BlogMedia] Primary processor notice, attempting direct Cloudinary upload:', err);
+    devWarn('[BlogMedia] Primary processor notice, attempting direct Cloudinary upload:', err);
   }
 
   // 2. Fallback path: Compress via Sharp if available and upload directly to Cloudinary (no read-only disk dependency)
@@ -1141,7 +1142,7 @@ export async function saveUploadedMedia(
         .toBuffer();
       cleanName = cleanName.replace(/\.[^.]+$/, '.webp');
     } catch (e) {
-      console.warn('[BlogMedia] Sharp compression skipped, uploading raw buffer to Cloudinary:', e);
+      devWarn('[BlogMedia] Sharp compression skipped, uploading raw buffer to Cloudinary:', e);
       finalBuffer = buffer;
     }
   }
@@ -1188,7 +1189,7 @@ export async function saveUploadedMedia(
         message: 'Image saved to local development storage.',
       };
     } catch (err) {
-      console.warn('[BlogMedia] Local disk write failed:', err);
+      devWarn('[BlogMedia] Local disk write failed:', err);
     }
   }
 

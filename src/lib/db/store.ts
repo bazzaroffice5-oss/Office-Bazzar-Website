@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import { cache } from 'react';
 import {
   Product,
@@ -524,7 +525,7 @@ async function syncCustomProducts(force = false) {
       }
     }
   } catch (cloudErr) {
-    console.warn('[Store] Cloudinary state store sync notice:', cloudErr);
+    devWarn('[Store] Cloudinary state store sync notice:', cloudErr);
   }
 
   // 2. Apply durable (Cloud KV) next, then local disk (custom_products.json) LAST so explicit admin saves ALWAYS win
@@ -679,14 +680,14 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
         refreshedFromZoho = true;
       }
     } catch (err) {
-      console.warn('[Store] Non-blocking Zoho catalog fallback:', err instanceof Error ? err.message : err);
+      devWarn('[Store] Non-blocking Zoho catalog fallback:', err instanceof Error ? err.message : err);
     }
 
     try {
       // Always re-apply authoritative custom/KV/Cloudinary overrides whenever Zoho refreshed productsList
       await syncCustomProducts(refreshedFromZoho);
     } catch (err) {
-      console.warn('[Store] Non-blocking custom product sync fallback:', err instanceof Error ? err.message : err);
+      devWarn('[Store] Non-blocking custom product sync fallback:', err instanceof Error ? err.message : err);
     }
 
     try {
@@ -1412,7 +1413,7 @@ export async function updateOrderStatus(
 
   // Sync update to Zoho CRM Sales_Orders
   updateZohoSalesOrderStatus(order.orderNumber, status, order.paymentStatus, order.paymentId, order.customerName).catch((e) =>
-    console.warn(`[Order Service] Failed to update Zoho Sales Order status for ${order.orderNumber}:`, e)
+    devWarn(`[Order Service] Failed to update Zoho Sales Order status for ${order.orderNumber}:`, e)
   );
 
   return order;
@@ -1435,13 +1436,13 @@ export async function getAllAdminProducts(forceRefresh = false): Promise<Product
         refreshedFromZoho = true;
       }
     } catch (err) {
-      console.warn('[Store] Non-blocking Zoho admin list fallback:', err instanceof Error ? err.message : err);
+      devWarn('[Store] Non-blocking Zoho admin list fallback:', err instanceof Error ? err.message : err);
     }
 
     try {
       await syncCustomProducts(forceRefresh || refreshedFromZoho);
     } catch (err) {
-      console.warn('[Store] Non-blocking custom sync admin fallback:', err instanceof Error ? err.message : err);
+      devWarn('[Store] Non-blocking custom sync admin fallback:', err instanceof Error ? err.message : err);
     }
   }
 
@@ -1612,10 +1613,10 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   // so Admin Publish/Add completes in < 1s instead of stalling 20-60s on remote network retries.
   void Promise.allSettled([
     saveCustomProductDurable(newProduct).catch((dErr) =>
-      console.warn('[Store] Background KV custom product save notice:', dErr)
+      devWarn('[Store] Background KV custom product save notice:', dErr)
     ),
     saveDurableProductOverride(newProduct).catch((cErr) =>
-      console.warn('[Store] Background Cloudinary product override save notice:', cErr)
+      devWarn('[Store] Background Cloudinary product override save notice:', cErr)
     ),
   ]).then(() => {
     lastSyncCustomTime = 0;
@@ -1675,13 +1676,13 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   // 3. Offload remote tombstones across Cloud KV, Zoho registry, and Cloudinary strictly to non-blocking background promises
   const parallelDeletes: Promise<unknown>[] = [
     saveCustomProductDurable({ id: idToTombstone, sku: skuToTombstone, slug: slugToTombstone, isActive: false, isDeleted: true } as any).catch(
-      (dErr) => console.warn('[Store] Background KV tombstone notice:', dErr)
+      (dErr) => devWarn('[Store] Background KV tombstone notice:', dErr)
     ),
     recordZohoDeletedSku(skuToTombstone, idToTombstone, slugToTombstone).catch(
-      (zErr) => console.warn('[Store] Background Zoho deleted SKU notice:', zErr)
+      (zErr) => devWarn('[Store] Background Zoho deleted SKU notice:', zErr)
     ),
     deleteDurableProductOverride(skuToTombstone).catch(
-      (cErr) => console.warn('[Store] Background Cloudinary delete override notice:', cErr)
+      (cErr) => devWarn('[Store] Background Cloudinary delete override notice:', cErr)
     ),
   ];
   if (idToTombstone && idToTombstone.toUpperCase() !== skuToTombstone) {

@@ -25,13 +25,13 @@ jobs:
           node-version: '20.20.2'
           cache: 'npm'
 
-      - name: Install dependencies (GitHub runner)
+      - name: Install dependencies (GitHub runner only)
         run: npm ci --no-audit --no-fund
 
       - name: TypeScript type check
         run: npx tsc --noEmit
 
-      - name: Build Next.js production bundle (GitHub runner)
+      - name: Build Next.js production bundle (GitHub runner only)
         env:
           NODE_OPTIONS: '--max-old-space-size=2048'
         run: npx next build
@@ -43,9 +43,17 @@ jobs:
           test -d .next/static
           echo "Verified BUILD_ID=$(cat .next/BUILD_ID)"
 
-      - name: Package lightweight release archive (no node_modules or runtime data)
+      - name: Package lightweight release archive (excludes .next/cache, .git, .env, logs, archives)
         run: |
           tar -czf ob-release.tar.gz \
+            --exclude='.next/cache' \
+            --exclude='.next/cache/*' \
+            --exclude='.git' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='*.log' \
+            --exclude='*.zip' \
+            --exclude='*.tar.gz' \
             .next \
             public \
             content \
@@ -100,7 +108,7 @@ jobs:
             ob-release.tar.gz \
             "${SSH_USER}@${SSH_HOST}:Office-Bazzar-Website/ob-release.tar.gz"
 
-      - name: Extract prebuilt .next & restart Port 3000 (zero server-side build)
+      - name: Extract prebuilt .next, run disk/log cleanup & restart Port 3000 (zero server-side build)
         env:
           RAW_HOST: ${{ secrets.MILESWEB_HOST }}
           RAW_USER: ${{ secrets.MILESWEB_USER }}
@@ -125,7 +133,7 @@ jobs:
             rm -rf "$LOCK_DIR"
             mkdir "$LOCK_DIR"
           fi
-          trap 'rm -rf "$LOCK_DIR"' EXIT
+          trap 'rm -f "$APP_DIR/ob-release.tar.gz"; rm -rf "$LOCK_DIR"' EXIT
 
           # Preserve server-only secrets & durable runtime journals
           BACKUP_DIR="/tmp/ob_runtime_preserve_$$"
@@ -137,7 +145,7 @@ jobs:
             fi
           done
 
-          # Atomic swap of prebuilt .next + release files (never touches node_modules)
+          # Atomic swap of prebuilt .next + release files (never touches node_modules or .env*)
           rm -rf .next
           tar -xzf ob-release.tar.gz
           rm -f ob-release.tar.gz
@@ -151,13 +159,44 @@ jobs:
           done
           rm -rf "$BACKUP_DIR"
 
+          # Post-deploy disk & log hygiene safeguards (prevents 50 GB disk spikes):
+          # 1. Remove any .next/cache files older than 2 days (and any image cache dir)
+          if [ -d "$APP_DIR/.next/cache" ]; then
+            find "$APP_DIR/.next/cache" -type f -mtime +2 -delete 2>/dev/null || true
+            rm -rf "$APP_DIR/.next/cache/images" 2>/dev/null || true
+          fi
+          # 2. Clear npm cache & npm debug logs
+          rm -rf "$HOME/.npm/_cacache" "$HOME/.npm/_logs" 2>/dev/null || true
+          # 3. Truncate (never rm) any .log file > 50 MB inside ~/Office-Bazzar-Website so active handles stay valid
+          find "$APP_DIR" -maxdepth 4 -type f -name '*.log' -size +50M -exec truncate -s 0 {} \; 2>/dev/null || true
+          # 4. Remove any leftover transfer archives
+          rm -f "$APP_DIR/next-build.tar.gz" "$APP_DIR/.next.zip" "$APP_DIR/server-src.zip" 2>/dev/null || true
+
           echo "[deploy] Active BUILD_ID=$(cat .next/BUILD_ID)"
 
-          # Single lightweight restart on Port 3000 (Automatic mode respawns Next.js)
-          if command -v fuser >/dev/null 2>&1; then
-            fuser -k 3000/tcp >/dev/null 2>&1 || true
-          elif command -v pkill >/dev/null 2>&1; then
-            pkill -f "next-server" >/dev/null 2>&1 || true
-          fi
+          # Cleanly reload Node.js on Port 3000 so fresh .next/BUILD_ID is served (never stale chunks)
+          fuser -k 3000/tcp >/dev/null 2>&1 || true
+          pkill -f "next-server" >/dev/null 2>&1 || true
+          pkill -f "next start" >/dev/null 2>&1 || true
+          mkdir -p "$APP_DIR/tmp" && touch "$APP_DIR/tmp/restart.txt" 2>/dev/null || true
           echo "[deploy] Port 3000 reload signalled cleanly."
           EOF
+
+      - name: Post-deploy health verification (https://www.officebazzar.com/api/health)
+        run: |
+          echo "Waiting 8s for Port 3000 Next.js process to respawn..."
+          sleep 8
+          STATUS="000"
+          for attempt in 1 2 3 4 5 6; do
+            STATUS="$(curl -sS -o /tmp/health_body.txt -w '%{http_code}' --max-time 15 https://www.officebazzar.com/api/health || echo '000')"
+            echo "Health check attempt ${attempt}/6 -> HTTP ${STATUS}"
+            if [ "$STATUS" = "200" ]; then
+              cat /tmp/health_body.txt
+              echo ""
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Post-deploy health check failed! Expected HTTP 200 from https://www.officebazzar.com/api/health, got HTTP ${STATUS}."
+          cat /tmp/health_body.txt 2>/dev/null || true
+          exit 1

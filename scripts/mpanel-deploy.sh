@@ -98,8 +98,14 @@ fi
 BUILD_ID="$(cat .next/BUILD_ID)"
 echo "[mpanel-deploy] Build verified successfully. BUILD_ID=$BUILD_ID"
 
-# Clean any leftover archive/temp files in app directory to keep disk usage minimal
+# Clean any leftover archive/temp files, stale cache, and oversized logs (>50MB) safely
 rm -f next-build.tar.gz ob-release.tar.gz .next.zip server-src.zip 2>/dev/null || true
+if [ -d ".next/cache" ]; then
+  find ".next/cache" -type f -mtime +2 -delete 2>/dev/null || true
+  rm -rf ".next/cache/images" 2>/dev/null || true
+fi
+rm -rf "$HOME/.npm/_cacache" "$HOME/.npm/_logs" 2>/dev/null || true
+find "." -maxdepth 4 -type f -name '*.log' -size +50M -exec truncate -s 0 {} \; 2>/dev/null || true
 
 # Trigger graceful reload of PersistentApp (Automatic mode on Port 3000)
 echo "[mpanel-deploy] Signalling Port 3000 Next.js process to reload..."

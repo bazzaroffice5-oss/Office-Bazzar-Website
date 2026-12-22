@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import crypto from 'crypto';
 import { Quotation, QuotationSyncStatus } from '@/types';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
@@ -486,7 +487,7 @@ export async function callCloudKV(command: any[]): Promise<any> {
       kvBackoffUntil = Date.now() + KV_403_BACKOFF_MS;
       if (!kvBackoffNoticeLogged) {
         kvBackoffNoticeLogged = true;
-        console.warn(
+        devWarn(
           '[DurableStore] Upstash/Vercel KV returned HTTP 403 (plan limit reached). Backing off KV calls for 15 minutes and using Cloudinary (office-bazzar-db) durable fallback.'
         );
       }
@@ -494,7 +495,7 @@ export async function callCloudKV(command: any[]): Promise<any> {
     }
   } catch (err) {
     if (!isKvCircuitOpen()) {
-      console.warn('[DurableStore] KV command notice:', err instanceof Error ? err.message : err);
+      devWarn('[DurableStore] KV command notice:', err instanceof Error ? err.message : err);
     }
   }
   return null;
@@ -695,7 +696,7 @@ async function fetchRawJsonFromCloudinary<T>(publicId: string): Promise<T | null
 
   if (!adminRes.ok) {
     const errText = await adminRes.text();
-    console.warn(`[DurableStore] Cloudinary Admin API query notice for ${publicId} (${adminRes.status}):`, errText);
+    devWarn(`[DurableStore] Cloudinary Admin API query notice for ${publicId} (${adminRes.status}):`, errText);
     return null;
   }
 
@@ -715,7 +716,7 @@ async function fetchRawJsonFromCloudinary<T>(publicId: string): Promise<T | null
 
   if (!contentRes.ok) {
     const errText = await contentRes.text();
-    console.warn(`[DurableStore] Failed fetching content from versioned URL for ${publicId}:`, errText);
+    devWarn(`[DurableStore] Failed fetching content from versioned URL for ${publicId}:`, errText);
     return null;
   }
 
@@ -906,7 +907,7 @@ export async function getDurableProductState(force = false): Promise<ProductOver
       cloudState = remote!;
     }
   } catch (err) {
-    console.warn('[DurableStore] Product state Cloudinary read notice:', err);
+    devWarn('[DurableStore] Product state Cloudinary read notice:', err);
   }
 
   // 3. Reconcile & Automatic Read-Repair
@@ -1194,7 +1195,7 @@ export async function getDurableBlogState(force = false): Promise<BlogOverridesS
       cloudState = remote!;
     }
   } catch (err) {
-    console.warn('[DurableStore] Blog state Cloudinary read notice:', err);
+    devWarn('[DurableStore] Blog state Cloudinary read notice:', err);
   }
 
   // 3. Reconcile & Automatic Read-Repair
@@ -1413,7 +1414,7 @@ export async function getDurableQuotationState(force = false): Promise<Quotation
       cloudState = remote!;
     }
   } catch (err) {
-    console.warn('[DurableStore] Quotation state Cloudinary read notice:', err);
+    devWarn('[DurableStore] Quotation state Cloudinary read notice:', err);
   }
 
   let resolved: QuotationOverridesState;
@@ -1531,7 +1532,7 @@ export async function updateDurableQuotationSyncStatus(
     try {
       await uploadRawJsonToCloudinary(QUOTATION_DB_PUBLIC_ID, state);
     } catch (uploadErr) {
-      console.warn('[DurableStore] Secondary Cloudinary sync status update notice:', uploadErr);
+      devWarn('[DurableStore] Secondary Cloudinary sync status update notice:', uploadErr);
     }
   });
 }
@@ -1605,7 +1606,7 @@ export async function getNextAtomicRoundRobinSequence(
       };
     }
   } catch (err) {
-    console.warn('[DurableStore] Atomic round-robin INCR notice:', err);
+    devWarn('[DurableStore] Atomic round-robin INCR notice:', err);
   }
 
   // Safe local fallback if KV has a transient hiccup

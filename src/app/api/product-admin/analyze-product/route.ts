@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -546,7 +547,7 @@ export async function POST(request: NextRequest) {
             ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
           ).filter((k) => !specifications[k]);
 
-          console.log(
+          devLog(
             `[ProductAdmin Analyze] engine=gemini_vision tone=${activeTone.name} images=${loadedImages.length} retried=${clicheRetried} extractedFacts=${JSON.stringify(extractedFacts)}`
           );
 
@@ -564,7 +565,7 @@ export async function POST(request: NextRequest) {
         }
       } catch (visionErr) {
         visionError = visionErr instanceof Error ? visionErr.message : 'Gemini Vision request failed';
-        console.warn('[ProductAdmin Analyze] Gemini Vision fallback notice:', visionError);
+        devWarn('[ProductAdmin Analyze] Gemini Vision fallback notice:', visionError);
       }
     }
 
@@ -598,7 +599,7 @@ export async function POST(request: NextRequest) {
       ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
     ).filter((k) => !fallback.specifications[k]);
 
-    console.log(
+    devLog(
       `[ProductAdmin Analyze] engine=heuristic_fallback tone=${activeTone.name} extractedFacts=${JSON.stringify(fallbackFacts)}`
     );
 

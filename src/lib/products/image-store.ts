@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 /**
  * Durable Product Image Storage & Retrieval Engine
  *
@@ -176,7 +177,7 @@ async function uploadToCloudinary(
 
     if (!res.ok) {
       const errText = await res.text();
-      console.warn('[ImageStore] Cloudinary upload returned error:', res.status, errText);
+      devWarn('[ImageStore] Cloudinary upload returned error:', res.status, errText);
       return null;
     }
 
@@ -185,7 +186,7 @@ async function uploadToCloudinary(
       return data.secure_url;
     }
   } catch (err) {
-    console.warn('[ImageStore] Cloudinary upload notice:', err);
+    devWarn('[ImageStore] Cloudinary upload notice:', err);
   }
   return null;
 }
@@ -242,7 +243,7 @@ export async function saveProductImage({
       };
     }
   } catch (procErr) {
-    console.warn('[ImageStore] Advanced processor notice, falling back:', procErr);
+    devWarn('[ImageStore] Advanced processor notice, falling back:', procErr);
   }
 
   const cleanExt = (filename.split('.').pop() || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -267,7 +268,7 @@ export async function saveProductImage({
       finalMime = 'image/webp';
       finalExt = 'webp';
     } catch (sharpErr) {
-      console.warn('[ImageStore] Sharp compression fallback:', sharpErr);
+      devWarn('[ImageStore] Sharp compression fallback:', sharpErr);
       processedBuffer = buffer;
     }
   }
@@ -283,7 +284,7 @@ export async function saveProductImage({
     const tmpFile = path.join(tmpDir, cleanFilename);
     fs.writeFileSync(tmpFile, processedBuffer);
   } catch (tmpErr) {
-    console.warn('[ImageStore] Tmp write notice:', tmpErr);
+    devWarn('[ImageStore] Tmp write notice:', tmpErr);
   }
 
   // 2. Cloudinary Durable Media Hosting (Zero local/KV bloat, permanent CDN URL)
@@ -291,7 +292,7 @@ export async function saveProductImage({
   try {
     cloudinaryUrl = await uploadToCloudinary(processedBuffer, cleanFilename, finalMime);
   } catch (cErr) {
-    console.warn('[ImageStore] Cloudinary upload notice:', cErr);
+    devWarn('[ImageStore] Cloudinary upload notice:', cErr);
   }
 
   if (cloudinaryUrl) {
@@ -313,7 +314,7 @@ export async function saveProductImage({
   try {
     zohoAttId = await uploadZohoAttachment(processedBuffer, cleanFilename, finalMime);
   } catch (attErr) {
-    console.warn('[ImageStore] Zoho attachment notice:', attErr);
+    devWarn('[ImageStore] Zoho attachment notice:', attErr);
   }
 
   if (zohoAttId) {
@@ -381,7 +382,7 @@ export async function saveProductImage({
       sku ? callKV(['SET', `prod_img_sku:${baseName}`, cleanFilename, 'EX', KV_IMAGE_TTL_SECONDS]) : Promise.resolve(null),
     ]);
   } catch (kvErr) {
-    console.warn('[ImageStore] Cloud KV write notice:', kvErr);
+    devWarn('[ImageStore] Cloud KV write notice:', kvErr);
   }
 
   // 6. Local journal backup (capped at 30 most recent items to prevent disk bloat)
@@ -405,7 +406,7 @@ export async function saveProductImage({
     }
     writeLocalJournal(journal);
   } catch (jErr) {
-    console.warn('[ImageStore] Journal backup notice:', jErr);
+    devWarn('[ImageStore] Journal backup notice:', jErr);
   }
 
   const publicUrl = `/api/products/images/${cleanFilename}`;
@@ -489,7 +490,7 @@ export async function getProductImage(
       return { buffer, mimeType };
     }
   } catch (kvErr) {
-    console.warn('[ImageStore] Cloud KV read notice:', kvErr);
+    devWarn('[ImageStore] Cloud KV read notice:', kvErr);
   }
 
   // Layer 3: Local journal backup
@@ -652,7 +653,7 @@ async function deleteFromCloudinary(publicId: string): Promise<void> {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     });
   } catch (err) {
-    console.warn('[ImageStore] Cloudinary destroy notice:', err instanceof Error ? err.message : err);
+    devWarn('[ImageStore] Cloudinary destroy notice:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -787,7 +788,7 @@ export async function cleanupBloatedKVImages(maxKeysToScan = 500): Promise<{
       }
     }
   } catch (err) {
-    console.warn('[ImageStore] KV cleanup notice:', err);
+    devWarn('[ImageStore] KV cleanup notice:', err);
   }
 
   return { deletedCount, freedBytesEstimate, scannedKeys };

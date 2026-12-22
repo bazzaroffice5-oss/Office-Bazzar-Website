@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -99,7 +100,7 @@ function loadLocalAnalyticsJournal(): void {
       memoryPageViews = mergePageViewLists(memoryPageViews, parsed.pageViews);
     }
   } catch (err) {
-    console.warn('[AnalyticsStore] Local journal read notice:', err instanceof Error ? err.message : err);
+    devWarn('[AnalyticsStore] Local journal read notice:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -126,7 +127,7 @@ function saveLocalAnalyticsJournal(): void {
       } catch {}
     }
   } catch (err) {
-    console.warn('[AnalyticsStore] Local journal write notice:', err instanceof Error ? err.message : err);
+    devWarn('[AnalyticsStore] Local journal write notice:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -236,7 +237,7 @@ async function querySupabase<T>(endpoint: string, options: RequestInit = {}): Pr
       return (await res.json()) as T;
     }
   } catch (err) {
-    console.warn('[AnalyticsStore] Supabase query notice:', err instanceof Error ? err.message : err);
+    devWarn('[AnalyticsStore] Supabase query notice:', err instanceof Error ? err.message : err);
   }
   return null;
 }
@@ -360,7 +361,7 @@ async function saveAnalyticsToCloudinary(payload: DurableAnalyticsPayload): Prom
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     });
   } catch (err) {
-    console.warn('[AnalyticsStore] Cloudinary save notice:', err instanceof Error ? err.message : err);
+    devWarn('[AnalyticsStore] Cloudinary save notice:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -403,7 +404,7 @@ export async function recordQuoteSubmission(quote: QuoteLogRecord): Promise<void
     };
     saveAnalyticsToCloudinary(payload).catch(() => {});
   } catch (err) {
-    console.warn('[AnalyticsStore] Non-blocking quote log notice:', err instanceof Error ? err.message : err);
+    devWarn('[AnalyticsStore] Non-blocking quote log notice:', err instanceof Error ? err.message : err);
   }
 }
 
@@ -448,7 +449,7 @@ export async function recordPageView(view: PageViewRecord): Promise<void> {
       saveAnalyticsToCloudinary(payload).catch(() => {});
     }
   } catch (err) {
-    console.warn('[AnalyticsStore] Non-blocking page view log notice:', err instanceof Error ? err.message : err);
+    devWarn('[AnalyticsStore] Non-blocking page view log notice:', err instanceof Error ? err.message : err);
   }
 }
 

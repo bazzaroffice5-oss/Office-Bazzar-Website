@@ -1,3 +1,4 @@
+import { devLog, devWarn } from '@/lib/logger';
 import { createReader } from '@keystatic/core/reader';
 import keystaticConfig from '../../../keystatic.config';
 import { BLOG_POSTS } from '@/lib/data/blog';
@@ -371,7 +372,7 @@ export async function getBlogPosts(options: {
   try {
     rawPosts = await reader.collections.posts.all();
   } catch (error) {
-    console.warn('[Keystatic Reader] Error reading from disk:', error);
+    devWarn('[Keystatic Reader] Error reading from disk:', error);
   }
 
   // Filter out any permanently deleted posts
@@ -609,7 +610,7 @@ export async function getBlogPosts(options: {
     totalPosts: posts.length,
   };
   } catch (err) {
-    console.warn('[Keystatic Reader] Non-blocking getBlogPosts fallback:', err instanceof Error ? err.message : err);
+    devWarn('[Keystatic Reader] Non-blocking getBlogPosts fallback:', err instanceof Error ? err.message : err);
     finishInflight(publishedPostsCache?.posts || []);
     const fallback = publishedPostsCache?.posts || [];
     const startIdx = (page - 1) * perPage;
@@ -797,7 +798,7 @@ export async function getBlogPostBySlug(
       };
     }
   } catch (err) {
-    console.warn(`[Keystatic Reader] Error fetching post by slug "${slug}":`, err);
+    devWarn(`[Keystatic Reader] Error fetching post by slug "${slug}":`, err);
   }
 
   // 4. Fallback to static post definition ONLY if NOT deleted/trashed
@@ -873,7 +874,7 @@ export async function getBlogPostBySlug(
     });
     if (strippedMatch) return strippedMatch;
   } catch (fallbackErr) {
-    console.warn(`[Keystatic Reader] Cross-source fallback notice for "${slug}":`, fallbackErr);
+    devWarn(`[Keystatic Reader] Cross-source fallback notice for "${slug}":`, fallbackErr);
   }
 
   return null;
