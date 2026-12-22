@@ -80,6 +80,16 @@ else
   echo "[mpanel-deploy] Deploying directly inside $SRC_DIR"
 fi
 
+# Pre-build safe log/cache pruning (never touches .env*, node_modules, or src/lib/data/*.json)
+echo "[mpanel-deploy] Running pre-build cache & log hygiene..."
+rm -f next-build.tar.gz ob-release.tar.gz .next.zip server-src.zip 2>/dev/null || true
+if [ -d ".next/cache" ]; then
+  find ".next/cache" -type f -mtime +2 -delete 2>/dev/null || true
+  rm -rf ".next/cache/images" 2>/dev/null || true
+fi
+rm -rf "$HOME/.npm/_cacache" "$HOME/.npm/_logs" 2>/dev/null || true
+find "." -maxdepth 4 -type f -name '*.log' -size +50M -exec truncate -s 0 {} \; 2>/dev/null || true
+
 if [ "$SKIP_BUILD" = "1" ]; then
   echo "[mpanel-deploy] SKIP_SERVER_BUILD=1 — skipping server-side npm install & next build."
 else
@@ -122,6 +132,23 @@ if command -v fuser >/dev/null 2>&1; then
 elif command -v pkill >/dev/null 2>&1; then
   pkill -f "next-server" >/dev/null 2>&1 || true
   pkill -f "next start" >/dev/null 2>&1 || true
+fi
+
+# Bounded synchronous post-deploy health check on http://127.0.0.1:3000/api/health (zero stray child processes)
+if command -v curl >/dev/null 2>&1; then
+  HEALTH_CODE="000"
+  for attempt in 1 2 3; do
+    sleep 3
+    HEALTH_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -m 10 http://127.0.0.1:3000/api/health 2>/dev/null || echo '000')"
+    if [ "$HEALTH_CODE" = "200" ]; then
+      echo "[mpanel-deploy] Post-deploy health check PASSED: http://127.0.0.1:3000/api/health -> HTTP 200"
+      break
+    fi
+    echo "[mpanel-deploy] Post-deploy health check attempt ${attempt}/3 -> HTTP ${HEALTH_CODE}"
+  done
+  if [ "$HEALTH_CODE" != "200" ]; then
+    echo "[mpanel-deploy] NOTICE: http://127.0.0.1:3000/api/health returned HTTP ${HEALTH_CODE} (PersistentApp may still be starting)."
+  fi
 fi
 
 echo "[mpanel-deploy] Done. PersistentApp (Automatic mode, Port 3000) will serve BUILD_ID=$BUILD_ID."

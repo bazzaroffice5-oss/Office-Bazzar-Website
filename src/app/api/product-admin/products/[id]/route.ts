@@ -4,6 +4,7 @@ import { getProductAdminSession } from '@/lib/product-admin/auth';
 import { updateZohoProduct, deleteZohoProduct, updateProductInLiveCache, removeProductFromLiveCache, invalidateZohoProductCache, getProductsFromZoho, isDefacementText } from '@/lib/zoho/products';
 import { saveProduct, deleteProduct, getProductById, getProductBySlug, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage, purgeObsoleteProductImages } from '@/lib/products/image-store';
+import { isOversizedInlineBase64Image } from '@/lib/products/custom-store';
 import { buildSimpleProductDescription } from '@/lib/utils/image';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 import { Product } from '@/types';
@@ -252,6 +253,15 @@ export async function PUT(
       if (frontUrl || hasGalleryFields) {
         const nextGallery: string[] = [];
         for (const u of [frontUrl, backUrl, view3Url, view4Url, ...extraUploadedUrls]) {
+          if (u && isOversizedInlineBase64Image(u)) {
+            return NextResponse.json(
+              {
+                error:
+                  'Inline base64 image payloads over 32KB are not allowed. Please upload the image file (automatically stored on Cloudinary) or provide a Cloudinary/HTTPS image URL.',
+              },
+              { status: 400, headers: NO_CACHE_HEADERS }
+            );
+          }
           if (u && !nextGallery.includes(u)) nextGallery.push(u);
         }
         if (extraImageUrlsRaw && extraImageUrlsRaw.trim()) {

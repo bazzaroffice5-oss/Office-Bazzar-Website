@@ -7,8 +7,40 @@
 
 import { Product } from '@/types';
 import { callKV } from '@/lib/distributed/kv-client';
+import { devWarn } from '@/lib/logger';
 
 export type DurableProduct = Product & { isDeleted?: boolean; zohoProductId?: string };
+
+/**
+ * Guardrail against RAM/disk bloat in custom_products.json:
+ * Reject/strip inline data:image/*;base64 payloads larger than 32KB so product images
+ * always persist as lightweight Cloudinary/HTTPS/local URLs instead of multi-MB base64 blobs.
+ */
+export const MAX_INLINE_DATA_IMAGE_CHARS = 32_768;
+
+export function isOversizedInlineBase64Image(val: unknown): boolean {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  return /^data:image\/[a-z0-9.+-]+;base64,/i.test(trimmed) && trimmed.length > MAX_INLINE_DATA_IMAGE_CHARS;
+}
+
+export function sanitizeProductImagesForStorage(images: unknown): string[] {
+  if (!Array.isArray(images)) return [];
+  const clean: string[] = [];
+  for (const item of images) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    if (isOversizedInlineBase64Image(trimmed)) {
+      devWarn(
+        `[CustomStore] Stripped oversized inline base64 image (${Math.round(trimmed.length / 1024)}KB > 32KB). Upload to Cloudinary instead.`
+      );
+      continue;
+    }
+    if (!clean.includes(trimmed)) clean.push(trimmed);
+  }
+  return clean;
+}
 
 function readDiskProducts(): DurableProduct[] {
   if (typeof window === 'undefined') {
@@ -108,12 +140,20 @@ export async function saveCustomProductDurable(product: DurableProduct): Promise
   invalidateDurableCustomProductCache();
 
   const isTombstone = Boolean(product.isDeleted);
+  const sanitizedImages = sanitizeProductImagesForStorage(product.images);
   const recordToWrite: DurableProduct = {
     ...product,
     sku: cleanSku,
+    images: sanitizedImages,
     isDeleted: isTombstone,
     isActive: isTombstone ? false : product.isActive,
   };
+  if (isOversizedInlineBase64Image((recordToWrite as any).image)) {
+    (recordToWrite as any).image = sanitizedImages[0] || '';
+  }
+  if (isOversizedInlineBase64Image((recordToWrite as any).imageUrl)) {
+    (recordToWrite as any).imageUrl = sanitizedImages[0] || '';
+  }
 
   // 1. Ephemeral lambda disk (strictly preserve isDeleted: true for tombstones!)
   try {
