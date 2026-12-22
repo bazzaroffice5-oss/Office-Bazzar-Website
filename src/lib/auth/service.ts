@@ -117,12 +117,21 @@ export function isAllowedOtpRecipient(email: string): boolean {
 export function isValidSameSiteOrigin(request: NextRequest | Request): boolean {
   const origin = request.headers.get('origin');
   const referer = request.headers.get('referer');
-  const host = (request.headers.get('host') || '').split(':')[0].toLowerCase();
+  const secFetchSite = (request.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+    .split(',')[0]
+    .split(':')[0]
+    .trim()
+    .toLowerCase();
   const isProd = process.env.NODE_ENV === 'production';
 
   const sourceHeader = origin || referer;
   if (!sourceHeader) {
-    // Reject requests with no Origin/Referer in production (blocks curl/bot scripts)
+    // Allow explicit same-origin browser requests (Sec-Fetch-Site: same-origin) even if Referer is stripped
+    if (secFetchSite === 'same-origin') {
+      return true;
+    }
+    // Reject requests with no Origin/Referer/Sec-Fetch-Site in production (blocks curl/bot scripts)
     return !isProd;
   }
 

@@ -276,6 +276,11 @@ const nextConfig: NextConfig = {
 
     const blogLegacyRedirects = [
       {
+        source: '/get-quote',
+        destination: '/request-quote',
+        permanent: true,
+      },
+      {
         source: '/blogs',
         destination: '/blog',
         permanent: true,

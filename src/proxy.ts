@@ -3,7 +3,10 @@ import type { NextRequest } from 'next/server';
 import { checkDistributedRateLimit } from '@/lib/distributed/coordinator';
 
 export async function proxy(request: NextRequest) {
-  const host = request.headers.get('host')?.toLowerCase();
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
 
   // 1. Domain Canonicalization:
   // If request arrives at non-WWW apex domain (officebazzar.com), permanently redirect (HTTP 301) to official primary domain (www.officebazzar.com)
