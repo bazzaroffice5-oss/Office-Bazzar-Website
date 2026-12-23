@@ -120,12 +120,19 @@ function resolveKVConfig(): KVConfig | null {
   return null;
 }
 
+const KV_403_BACKOFF_MS = 15 * 60 * 1000;
+let kvBackoffUntil = 0;
+
 export async function callKV<T = any>(command: (string | number)[]): Promise<T | null> {
+  if (kvBackoffUntil > 0 && Date.now() < kvBackoffUntil) {
+    return null;
+  }
+
   const config = getKVConfig();
   if (!config) return null;
 
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 2500);
+  const timeoutId = setTimeout(() => controller.abort(), 1500);
   try {
     const response = await fetch(`${config.url}`, {
       method: 'POST',
@@ -138,8 +145,17 @@ export async function callKV<T = any>(command: (string | number)[]): Promise<T |
       signal: controller.signal,
     }).finally(() => clearTimeout(timeoutId));
 
+    if (response.status === 403 || response.status === 401) {
+      kvBackoffUntil = Date.now() + KV_403_BACKOFF_MS;
+      return null;
+    }
+
     if (!response.ok) {
       return null;
+    }
+
+    if (kvBackoffUntil !== 0) {
+      kvBackoffUntil = 0;
     }
 
     const data = await response.json();

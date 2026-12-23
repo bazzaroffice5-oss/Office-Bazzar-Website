@@ -392,15 +392,19 @@ export async function getDurableTrashedSlugs(): Promise<Set<string>> {
 export async function getDurablePosts(): Promise<Map<string, AdminBlogPost>> {
   const postMap = new Map<string, AdminBlogPost>();
 
-  // 1. Local state posts
-  const localState = readLocalBlogState();
-  for (const [slug, post] of Object.entries(localState.posts)) {
-    if (post && post.slug) {
-      postMap.set(slug, post);
+  // 1. Read Cloudinary raw JSON state store first
+  try {
+    const cloudBlogState = await getDurableBlogState();
+    if (cloudBlogState && cloudBlogState.posts) {
+      for (const [slug, post] of Object.entries(cloudBlogState.posts)) {
+        if (post && post.slug) {
+          postMap.set(slug, post as AdminBlogPost);
+        }
+      }
     }
-  }
+  } catch {}
 
-  // 2. Cloud KV posts
+  // 2. Cloud KV posts (short-circuits immediately if KV 403 circuit is open)
   const kvConfig = getKVConfig();
   if (kvConfig) {
     try {
@@ -429,40 +433,43 @@ export async function getDurablePosts(): Promise<Map<string, AdminBlogPost>> {
     }
   }
 
-  // 3. Read Cloudinary raw JSON state store (guaranteed durable store)
-  try {
-    const cloudBlogState = await getDurableBlogState();
-    if (cloudBlogState && cloudBlogState.posts) {
-      for (const [slug, post] of Object.entries(cloudBlogState.posts)) {
-        if (post && post.slug) {
-          postMap.set(slug, post as AdminBlogPost);
-        }
-      }
+  // 3. Overlay authoritative local journal LAST so immediate local publish/update/delete wins within 1s
+  const localState = readLocalBlogState();
+  const localDeleted = new Set(localState.deletedSlugs.map((s) => s.toLowerCase()));
+  for (const deletedSlug of localDeleted) {
+    postMap.delete(deletedSlug);
+  }
+  for (const [slug, post] of Object.entries(localState.posts)) {
+    if (post && post.slug && !localDeleted.has(slug.toLowerCase())) {
+      postMap.set(slug, post);
     }
-  } catch {}
+  }
 
   return postMap;
 }
 
 /**
- * Persist an article to durable storage (cloud KV + local journal).
+ * Persist an article to durable storage (local journal immediately + non-blocking KV/Cloudinary sync).
  */
 export async function saveDurablePost(post: AdminBlogPost): Promise<void> {
-  // Update local journal
+  // Update local journal immediately (authoritative on-disk persistence)
   const localState = readLocalBlogState();
   localState.deletedSlugs = localState.deletedSlugs.filter((s) => s !== post.slug);
   localState.posts[post.slug] = post;
   writeLocalBlogState(localState);
 
-  // Update cloud KV
+  // Update cloud KV with tight timeout (0ms short-circuit when Upstash 403 circuit is open)
   const kvConfig = getKVConfig();
   if (kvConfig) {
     try {
-      await Promise.all([
-        callKV(['SET', `blog:post:${post.slug}`, JSON.stringify(post)]),
-        callKV(['SADD', 'blog:all_slugs', post.slug]),
-        callKV(['SREM', 'blog:deleted_slugs', post.slug]),
-        callKV(['DEL', `blog:deleted:${post.slug}`]),
+      await Promise.race([
+        Promise.all([
+          callKV(['SET', `blog:post:${post.slug}`, JSON.stringify(post)]),
+          callKV(['SADD', 'blog:all_slugs', post.slug]),
+          callKV(['SREM', 'blog:deleted_slugs', post.slug]),
+          callKV(['DEL', `blog:deleted:${post.slug}`]),
+        ]),
+        new Promise<void>((resolve) => setTimeout(resolve, 800)),
       ]);
     } catch (e) {
       devWarn('[Durable Store] Cloud KV save warning:', e);
@@ -474,12 +481,12 @@ export async function saveDurablePost(post: AdminBlogPost): Promise<void> {
     devWarn('[Durable Store] Zoho blog status record warning:', e);
   });
 
-  // Persist to Cloudinary raw JSON state store (bounded 2.5s wait; finishes in background if slow)
+  // Update in-memory Cloudinary cache immediately & sync Cloudinary with bounded 1.2s wait
   await Promise.race([
     saveDurableBlogPostOverride(post).catch((e) => {
       devWarn('[Durable Store] Cloudinary blog save warning:', e);
     }),
-    new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    new Promise<void>((resolve) => setTimeout(resolve, 1200)),
   ]);
 }
 
@@ -495,7 +502,7 @@ export async function deleteDurablePost(slug: string): Promise<void> {
   delete localState.posts[slug];
   writeLocalBlogState(localState);
 
-  // Update cloud KV
+  // Update cloud KV with tight timeout (0ms short-circuit when Upstash 403 circuit is open)
   const kvConfig = getKVConfig();
   if (kvConfig) {
     try {
@@ -506,7 +513,7 @@ export async function deleteDurablePost(slug: string): Promise<void> {
           callKV(['SADD', 'blog:deleted_slugs', slug]),
           callKV(['SET', `blog:deleted:${slug}`, '1']),
         ]),
-        new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+        new Promise<void>((resolve) => setTimeout(resolve, 800)),
       ]);
     } catch (e) {
       devWarn('[Durable Store] Cloud KV delete warning:', e);
@@ -518,12 +525,12 @@ export async function deleteDurablePost(slug: string): Promise<void> {
     devWarn('[Durable Store] Zoho delete record warning:', e);
   });
 
-  // Delete from Cloudinary raw JSON state store (bounded 2.5s wait)
+  // Update in-memory Cloudinary cache immediately & sync Cloudinary delete with bounded 1.2s wait
   await Promise.race([
     deleteDurableBlogPostOverride(slug).catch((e) => {
       devWarn('[Durable Store] Cloudinary blog delete warning:', e);
     }),
-    new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    new Promise<void>((resolve) => setTimeout(resolve, 1200)),
   ]);
 }
 
@@ -1013,42 +1020,44 @@ export async function deleteAdminPost(slug: string): Promise<{ success: boolean;
   // 3. Delete from durable store and register permanent deletion tombstone
   await deleteDurablePost(slug);
 
-  // 4. Delete from GitHub if token is configured
-  if (token) {
-    try {
-      const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`;
-      const getRes = await fetch(`${apiUrl}?ref=${GITHUB_BRANCH}`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'OfficeBazzar-Admin-Panel',
-        },
-      });
+  // 4. Purge caches synchronously BEFORE returning so /, /blog, /blogs, /sitemap.xml, and /blog/[slug] update immediately
+  revalidateBlogCache(slug);
 
-      if (getRes.ok) {
-        const fileInfo = await getRes.json();
-        await fetch(apiUrl, {
-          method: 'DELETE',
+  // 5. Delete from GitHub in background if token is configured (never blocks delete latency)
+  if (token) {
+    void (async () => {
+      try {
+        const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${filePath}`;
+        const getRes = await fetch(`${apiUrl}?ref=${GITHUB_BRANCH}`, {
           headers: {
             Authorization: `Bearer ${token}`,
             Accept: 'application/vnd.github.v3+json',
             'User-Agent': 'OfficeBazzar-Admin-Panel',
-            'Content-Type': 'application/json',
           },
-          body: JSON.stringify({
-            message: `chore(blog): delete post "${slug}"`,
-            sha: fileInfo.sha,
-            branch: GITHUB_BRANCH,
-          }),
         });
-      }
-    } catch (err) {
-      devWarn('[Admin Storage] GitHub delete warning:', err);
-    }
-  }
 
-  // 5. Purge caches
-  revalidateBlogCache(slug);
+        if (getRes.ok) {
+          const fileInfo = await getRes.json();
+          await fetch(apiUrl, {
+            method: 'DELETE',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: 'application/vnd.github.v3+json',
+              'User-Agent': 'OfficeBazzar-Admin-Panel',
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              message: `chore(blog): delete post "${slug}"`,
+              sha: fileInfo.sha,
+              branch: GITHUB_BRANCH,
+            }),
+          });
+        }
+      } catch (err) {
+        devWarn('[Admin Storage] GitHub delete warning:', err);
+      }
+    })();
+  }
 
   return {
     success: true,

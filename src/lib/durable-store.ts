@@ -488,6 +488,8 @@ export async function callCloudKV(command: any[]): Promise<any> {
   const config = getKVRestConfig();
   if (!config) return null;
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 2000);
   try {
     const res = await fetch(config.url, {
       method: 'POST',
@@ -497,7 +499,8 @@ export async function callCloudKV(command: any[]): Promise<any> {
       },
       body: JSON.stringify(command),
       cache: 'no-store',
-    });
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timeoutId));
 
     if (res.ok) {
       if (kvBackoffUntil !== 0) {
@@ -508,7 +511,7 @@ export async function callCloudKV(command: any[]): Promise<any> {
       return data?.result;
     }
 
-    if (res.status === 403) {
+    if (res.status === 403 || res.status === 401) {
       kvBackoffUntil = Date.now() + KV_403_BACKOFF_MS;
       if (!kvBackoffNoticeLogged) {
         kvBackoffNoticeLogged = true;
@@ -1266,6 +1269,34 @@ export async function saveDurableBlogPostOverride(post: any): Promise<void> {
   const cleanSlug = (post.slug || '').trim().toLowerCase();
   if (!cleanSlug) throw new Error('Blog URL slug is required for durable persistence.');
 
+  // Update in-memory blog cache immediately so /, /blog, and /blog/[slug] see the change within 1s
+  if (cachedBlogState) {
+    const optimistic: BlogOverridesState = {
+      ...cachedBlogState,
+      posts: {
+        ...cachedBlogState.posts,
+        [cleanSlug]: {
+          ...post,
+          slug: cleanSlug,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+      deletedSlugs: cachedBlogState.deletedSlugs.filter((s) => s.toLowerCase() !== cleanSlug),
+      trashedSlugs:
+        post.status === 'trash'
+          ? Array.from(new Set([...cachedBlogState.trashedSlugs, cleanSlug]))
+          : cachedBlogState.trashedSlugs.filter((s) => s.toLowerCase() !== cleanSlug),
+      unpublishedSlugs:
+        post.status === 'draft'
+          ? Array.from(new Set([...cachedBlogState.unpublishedSlugs, cleanSlug]))
+          : cachedBlogState.unpublishedSlugs.filter((s) => s.toLowerCase() !== cleanSlug),
+      version: (cachedBlogState.version || 1) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    cachedBlogState = optimistic;
+    lastBlogFetchTime = Date.now();
+  }
+
   return await withDistributedLock('blogs', async () => {
     const state = await getDurableBlogState(true);
 
@@ -1364,6 +1395,22 @@ export async function setDurableBlogStatus(
 export async function deleteDurableBlogPostOverride(slug: string): Promise<void> {
   const clean = slug.trim().toLowerCase();
   if (!clean) return;
+
+  // Update in-memory blog cache immediately so deleted post vanishes on /, /blog, and /blog/[slug] within 1s
+  if (cachedBlogState) {
+    const nextPosts = { ...cachedBlogState.posts };
+    delete nextPosts[clean];
+    cachedBlogState = {
+      ...cachedBlogState,
+      posts: nextPosts,
+      deletedSlugs: Array.from(new Set([...cachedBlogState.deletedSlugs, clean])),
+      trashedSlugs: cachedBlogState.trashedSlugs.filter((s) => s.toLowerCase() !== clean),
+      unpublishedSlugs: cachedBlogState.unpublishedSlugs.filter((s) => s.toLowerCase() !== clean),
+      version: (cachedBlogState.version || 1) + 1,
+      updatedAt: new Date().toISOString(),
+    };
+    lastBlogFetchTime = Date.now();
+  }
 
   return await withDistributedLock('blogs', async () => {
     const state = await getDurableBlogState(true);
