@@ -27,6 +27,29 @@ type CanonicalCategory = (typeof CANONICAL_CATEGORIES)[number];
 
 const UNKNOWN_SPEC_LABEL = 'Verify on pack / On request';
 
+// Lightweight bounded in-memory TTL cache (max 60 entries, 10 min TTL) so repeated clicks return instantaneously
+const VISION_CACHE_TTL_MS = 10 * 60 * 1000;
+const VISION_CACHE_MAX_ENTRIES = 60;
+const visionAnalysisCache = new Map<string, { expiresAt: number; payload: Record<string, unknown> }>();
+
+function getCachedVisionAnalysis(key: string): Record<string, unknown> | null {
+  const entry = visionAnalysisCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    visionAnalysisCache.delete(key);
+    return null;
+  }
+  return entry.payload;
+}
+
+function setCachedVisionAnalysis(key: string, payload: Record<string, unknown>): void {
+  if (visionAnalysisCache.size >= VISION_CACHE_MAX_ENTRIES) {
+    const oldestKey = visionAnalysisCache.keys().next().value;
+    if (oldestKey) visionAnalysisCache.delete(oldestKey);
+  }
+  visionAnalysisCache.set(key, { expiresAt: Date.now() + VISION_CACHE_TTL_MS, payload });
+}
+
 interface ExtractedProductFacts {
   brand: string;
   category: CanonicalCategory | '';
@@ -366,10 +389,10 @@ async function loadImageAsInlineData(src: string): Promise<LoadedInlineImage | n
     }
   }
 
-  // 3. Remote HTTPS/HTTP image URL (Cloudinary or external) — strictly bounded to 1200ms
+  // 3. Remote HTTPS/HTTP image URL (Cloudinary or external) — fast abort at 2000ms
   if (/^https?:\/\//i.test(normalized)) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1200);
+    const timer = setTimeout(() => controller.abort(), 2000);
     try {
       const res = await fetch(normalized, {
         method: 'GET',
@@ -618,6 +641,16 @@ export async function POST(request: NextRequest) {
     }
 
     const imageHints = [imageUrl, ...galleryUrls].filter(Boolean);
+    const cacheKey = !imageDataUrl
+      ? `${imageUrl.toLowerCase()}|${title.toLowerCase()}|${sku}|${categoryInput.toLowerCase()}|${packSizeInput.toLowerCase()}|${activeTone.name}|${Object.keys(lockedSpecKeys).filter((k) => lockedSpecKeys[k]).sort().join(',')}`
+      : '';
+    if (cacheKey) {
+      const cached = getCachedVisionAnalysis(cacheKey);
+      if (cached) {
+        return NextResponse.json({ ...cached, cached: true });
+      }
+    }
+
     const parsedSignals = extractStructuredSignalsFromContext({
       title,
       sku,
@@ -659,7 +692,7 @@ export async function POST(request: NextRequest) {
         const candidateImages = [imageDataUrl, imageUrl, ...galleryUrls].filter(Boolean).slice(0, 2);
         const loadedRaw = await Promise.race([
           Promise.all(candidateImages.map((src) => loadImageAsInlineData(src).catch(() => null))),
-          new Promise<Array<LoadedInlineImage | null>>((resolve) => setTimeout(() => resolve([]), 1200)),
+          new Promise<Array<LoadedInlineImage | null>>((resolve) => setTimeout(() => resolve([]), 2000)),
         ]);
         const loadedImages: LoadedInlineImage[] = loadedRaw.filter(
           (img): img is LoadedInlineImage => Boolean(img)
@@ -733,7 +766,7 @@ export async function POST(request: NextRequest) {
               },
             },
           }),
-          1800,
+          7500,
           'Gemini Stage 1 Vision timeout'
         );
 
@@ -847,7 +880,7 @@ export async function POST(request: NextRequest) {
                   },
                 },
               }),
-              1500,
+              3000,
               'Gemini Stage 2 timeout'
             );
 
@@ -886,7 +919,7 @@ export async function POST(request: NextRequest) {
             `[ProductAdmin Analyze] engine=gemini_vision tone=${activeTone.name} images=${loadedImages.length} retried=${clicheRetried} extractedFacts=${JSON.stringify(extractedFacts)}`
           );
 
-          return NextResponse.json({
+          const visionPayload = {
             engine: 'gemini_vision',
             visionUsed: loadedImages.length > 0,
             imagesAnalyzed: loadedImages.length,
@@ -896,7 +929,12 @@ export async function POST(request: NextRequest) {
             specifications,
             bullets: finalBullets,
             needsManualFields,
-          });
+          };
+          if (cacheKey) {
+            setCachedVisionAnalysis(cacheKey, visionPayload);
+          }
+
+          return NextResponse.json(visionPayload);
         }
       } catch (visionErr) {
         visionError = visionErr instanceof Error ? visionErr.message : 'Gemini Vision request failed';
@@ -982,19 +1020,26 @@ export async function POST(request: NextRequest) {
       `[ProductAdmin Analyze] engine=heuristic_fallback tone=${activeTone.name} extractedFacts=${JSON.stringify(fallbackFacts)}`
     );
 
-    return NextResponse.json({
+    const fallbackNotice = !geminiApiKey
+      ? 'Vision API key not configured; generated from title, category, and filename signals.'
+      : visionError
+      ? 'Vision was slow or unavailable; generated from title, category, and filename signals.'
+      : undefined;
+
+    const fallbackPayload = {
       engine: 'heuristic_fallback',
       visionUsed: false,
       imagesAnalyzed: 0,
       toneName: activeTone.name,
       clicheRetried: false,
-      apiKeyMissing: !geminiApiKey,
-      visionError,
+      fallbackNotice,
       extractedFacts: fallbackFacts,
       specifications: resolvedFallbackSpecs,
       bullets: fallbackBullets,
       needsManualFields,
-    });
+    };
+
+    return NextResponse.json(fallbackPayload);
   } catch (error) {
     console.error('[ProductAdmin Analyze] Error:', error);
     return NextResponse.json({ error: 'Failed to analyze product.' }, { status: 500 });

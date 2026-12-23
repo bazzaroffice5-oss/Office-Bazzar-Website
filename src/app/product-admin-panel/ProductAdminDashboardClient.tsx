@@ -423,7 +423,7 @@ export default function ProductAdminDashboardClient({
     setAnalyzingProduct(true);
     const controller = new AbortController();
     analyzeAbortRef.current = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    const timeoutId = setTimeout(() => controller.abort(), 9000);
     try {
       const galleryUrls = [
         formBackImageUrl.trim(),
@@ -488,27 +488,17 @@ export default function ProductAdminDashboardClient({
         }
         if (!opts.silentToast) {
           const missing: string[] = Array.isArray(data?.needsManualFields) ? data.needsManualFields : [];
-          if (data?.apiKeyMissing) {
-            showToast(
-              'error',
-              `GEMINI_API_KEY is missing in server .env — Vision disabled. Used title fallback${missing.length ? ` (fill manually: ${missing.join(', ')})` : ''}.`
-            );
-          } else if (data?.visionError) {
-            showToast(
-              'error',
-              `Gemini Vision failed (${String(data.visionError).slice(0, 90)}). Used title fallback${missing.length ? ` (fill manually: ${missing.join(', ')})` : ''}.`
-            );
-          } else {
-            const engineLabel = data?.visionUsed
-              ? `Analyzed ${data.imagesAnalyzed || 1} image(s) (${data.toneName || 'Corporate'} tone).`
-              : `Analyzed from title & specs (${data.toneName || 'Corporate'} tone).`;
-            showToast(
-              'success',
-              missing.length > 0
-                ? `${engineLabel} Fill manually if known: ${missing.join(', ')}.`
-                : engineLabel
-            );
-          }
+          const engineLabel = data?.visionUsed
+            ? `Analyzed ${data.imagesAnalyzed || 1} image(s) (${data.toneName || 'Concise B2B'} tone).`
+            : `Generated grounded specs & bullets (${data.toneName || 'Concise B2B'} tone).`;
+          const quietNote =
+            !data?.visionUsed && data?.fallbackNotice ? ' (Title & filename signals used)' : '';
+          showToast(
+            'success',
+            missing.length > 0
+              ? `${engineLabel}${quietNote} Verify on pack if known: ${missing.join(', ')}.`
+              : `${engineLabel}${quietNote}`
+          );
         }
         return;
       }
