@@ -73,6 +73,23 @@ export function normalizeBlogSlugCandidate(rawSlug: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+function resolveSafeBlogImageUrl(...candidates: Array<unknown>): string {
+  const fallback = '/images/categories/office-supplies-stationery.jpg';
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const trimmed = candidate.trim();
+    if (!trimmed) continue;
+    if (/^(?:blob:|data:)/i.test(trimmed)) continue;
+    if (/^https?:\/\//i.test(trimmed)) {
+      return trimmed.replace(/^http:\/\//i, 'https://');
+    }
+    if (trimmed.startsWith('/')) {
+      return trimmed;
+    }
+  }
+  return fallback;
+}
+
 function formatDisplayDate(dateStr: string): string {
   try {
     const d = new Date(dateStr);
@@ -418,7 +435,7 @@ export async function getBlogPosts(options: {
     const title = durable?.title || entry.title || 'Untitled Post';
     const excerpt = durable?.excerpt || entry.excerpt || '';
     const canonical = durable?.canonicalUrl || entry.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${slug}`;
-    const imageUrl = durable?.featuredImage || entry.featuredImage || '/images/categories/office-supplies-stationery.jpg';
+    const imageUrl = resolveSafeBlogImageUrl(durable?.featuredImage, durable?.coverImage, durable?.imageUrl, entry.featuredImage);
     const category = durable?.category || entry.category || 'Housekeeping & Hygiene';
     const tags = durable?.tags || (Array.isArray(entry.tags) ? entry.tags.filter(Boolean) : []);
 
@@ -493,7 +510,7 @@ export async function getBlogPosts(options: {
     const canonicalSlug = normalizeBlogSlugCandidate(durable.slug || cleanSlug) || cleanSlug;
     const isoDate = durable.publishedDate ? new Date(durable.publishedDate).toISOString() : new Date().toISOString();
     const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${canonicalSlug}`;
-    const imageUrl = durable.featuredImage || '/images/categories/office-supplies-stationery.jpg';
+    const imageUrl = resolveSafeBlogImageUrl(durable.featuredImage, durable.coverImage, durable.imageUrl);
     const content = normalizeContentToAst(durable.content);
     const htmlContent = convertBlogContentToSafeHtml(durable.content);
 
@@ -711,7 +728,7 @@ export async function getBlogPostBySlug(
 
     const isoDate = durable.publishedDate ? new Date(durable.publishedDate).toISOString() : new Date().toISOString();
     const canonical = durable.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${resolvedSlug}`;
-    const imageUrl = durable.featuredImage || '/images/categories/office-supplies-stationery.jpg';
+    const imageUrl = resolveSafeBlogImageUrl(durable.featuredImage, durable.coverImage, durable.imageUrl);
     const content = normalizeContentToAst(durable.content);
     const htmlContent = convertBlogContentToSafeHtml(durable.content);
 
@@ -769,7 +786,7 @@ export async function getBlogPostBySlug(
       const title = entry.title || 'Untitled Post';
       const excerpt = entry.excerpt || '';
       const canonical = entry.canonicalUrl || `${PRIMARY_CANONICAL_HOST}/blog/${cleanSlug}`;
-      const imageUrl = entry.featuredImage || '/images/categories/office-supplies-stationery.jpg';
+      const imageUrl = resolveSafeBlogImageUrl(entry.featuredImage);
 
       return {
         id: `keystatic-${cleanSlug}`,

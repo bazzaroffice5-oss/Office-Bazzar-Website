@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/blog-admin/auth';
-import { listAllAdminPosts, saveAdminPost, revalidateBlogCache } from '@/lib/blog-admin/storage';
+import { listAllAdminPosts, saveAdminPost, revalidateBlogCache, sanitizeBlogImageUrl } from '@/lib/blog-admin/storage';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -45,6 +45,22 @@ export async function POST(request: NextRequest) {
       .replace(/^-+|-+$/g, '');
 
     postData.slug = cleanSlug;
+    const rawFeaturedImage =
+      postData.featuredImage ?? postData.coverImage ?? postData.imageUrl ?? '';
+    const featuredCheck = sanitizeBlogImageUrl(rawFeaturedImage);
+    if (featuredCheck.error) {
+      return NextResponse.json({ error: featuredCheck.error }, { status: 400, headers: NO_CACHE_HEADERS });
+    }
+    postData.featuredImage = featuredCheck.url;
+
+    if (postData.ogImage !== undefined) {
+      const ogCheck = sanitizeBlogImageUrl(postData.ogImage);
+      if (ogCheck.error) {
+        return NextResponse.json({ error: ogCheck.error }, { status: 400, headers: NO_CACHE_HEADERS });
+      }
+      postData.ogImage = ogCheck.url;
+    }
+
     if (!postData.publishedDate) {
       postData.publishedDate = new Date().toISOString().split('T')[0];
     }

@@ -885,12 +885,30 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
       return;
     }
 
+    const trimmedFeaturedImage = (formData.featuredImage || '').trim();
+    if (/^(?:blob:|data:)/i.test(trimmedFeaturedImage)) {
+      setSaveMessage({
+        type: 'error',
+        text: 'Temporary blob: or inline data: image URIs are not allowed. Paste a live https:// (Cloudinary) URL or upload the image.',
+      });
+      return;
+    }
+    if (trimmedFeaturedImage && !/^https?:\/\//i.test(trimmedFeaturedImage) && !trimmedFeaturedImage.startsWith('/')) {
+      setSaveMessage({
+        type: 'error',
+        text: 'Featured image URL must start with https:// (e.g. https://res.cloudinary.com/...) or /.',
+      });
+      return;
+    }
+
     setIsSaving(true);
     setSaveMessage(null);
 
     const targetStatus = overrideStatus || formData.status;
     const postPayload: AdminBlogPost = {
       ...formData,
+      featuredImage: trimmedFeaturedImage,
+      ogImage: (formData.ogImage || '').trim(),
       status: targetStatus,
       tags: tagInput
         .split(',')
@@ -1122,17 +1140,40 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
 
   const handleFeaturedImagePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     const items = e.clipboardData?.items;
-    if (!items) return;
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      if (item && item.type && item.type.startsWith('image/')) {
-        const pastedFile = item.getAsFile();
-        if (pastedFile) {
-          e.preventDefault();
-          void uploadBlogImageFile(pastedFile, 'featured');
-          return;
+    if (items) {
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item && item.type && item.type.startsWith('image/')) {
+          const pastedFile = item.getAsFile();
+          if (pastedFile) {
+            e.preventDefault();
+            void uploadBlogImageFile(pastedFile, 'featured');
+            return;
+          }
         }
       }
+    }
+    const pastedText = e.clipboardData?.getData('text/plain')?.trim() || '';
+    if (/^(?:blob:|data:)/i.test(pastedText)) {
+      e.preventDefault();
+      setMediaUploadFeedback({
+        type: 'error',
+        message: 'Temporary blob: or inline data: URIs are not allowed. Paste a live https:// (Cloudinary) URL.',
+      });
+      return;
+    }
+    if (/^https?:\/\//i.test(pastedText)) {
+      const targetEl = e.target as HTMLElement | null;
+      if (targetEl && (targetEl.tagName === 'INPUT' || targetEl.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      setFormData((prev) => ({
+        ...prev,
+        featuredImage: pastedText.replace(/^http:\/\//i, 'https://'),
+      }));
+      setMediaUploadFeedback({
+        type: 'success',
+        message: 'Direct image URL applied.',
+      });
     }
   };
 
@@ -2712,11 +2753,35 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                       </div>
                     )}
 
-                    {formData.featuredImage ? (
+                    <div className="space-y-1.5">
+                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                        Direct Image URL (Cloudinary / HTTPS)
+                      </label>
+                      <input
+                        type="url"
+                        value={formData.featuredImage}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (/^(?:blob:|data:)/i.test(val.trim())) {
+                            setMediaUploadFeedback({
+                              type: 'error',
+                              message: 'Temporary blob: or inline data: URIs are not allowed. Paste a live https://res.cloudinary.com/... URL.',
+                            });
+                            return;
+                          }
+                          setMediaUploadFeedback(null);
+                          setFormData((prev) => ({ ...prev, featuredImage: val }));
+                        }}
+                        placeholder="https://res.cloudinary.com/.../image.webp"
+                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:border-[#004b87] focus:bg-white"
+                      />
+                    </div>
+
+                    {/^(?:https?:\/\/|\/)/i.test(formData.featuredImage.trim()) ? (
                       <div className="space-y-3">
                         <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
                           <Image
-                            src={formData.featuredImage}
+                            src={formData.featuredImage.trim()}
                             alt={formData.imageAlt || 'Featured image'}
                             fill
                             className="object-cover"

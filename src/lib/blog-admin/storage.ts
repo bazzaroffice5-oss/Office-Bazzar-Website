@@ -67,6 +67,38 @@ export function getBlogCacheVersion(): number {
   return blogCacheVersion;
 }
 
+export function sanitizeBlogImageUrl(raw: unknown): { url: string; error?: string } {
+  if (typeof raw !== 'string') return { url: '' };
+  const trimmed = raw.trim();
+  if (!trimmed) return { url: '' };
+  if (/^blob:/i.test(trimmed)) {
+    return {
+      url: '',
+      error: 'Temporary blob: image URLs are not allowed. Paste a live https:// (Cloudinary) URL or upload the image.',
+    };
+  }
+  if (/^data:/i.test(trimmed)) {
+    return {
+      url: '',
+      error: 'Inline data: image URIs are not allowed. Paste a live https:// (Cloudinary) URL or upload the image.',
+    };
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return { url: parsed.protocol === 'http:' ? trimmed.replace(/^http:\/\//i, 'https://') : trimmed };
+      }
+    } catch {
+      return { url: '', error: 'Please enter a valid https:// image URL.' };
+    }
+  }
+  if (trimmed.startsWith('/')) {
+    return { url: trimmed };
+  }
+  return { url: '', error: 'Image URL must start with https:// (e.g. https://res.cloudinary.com/...) or /.' };
+}
+
 export function revalidateBlogCache(slug?: string) {
   blogCacheVersion += 1;
   try {
@@ -809,6 +841,11 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
   schemaTypes?: string[];
 }> {
   const nowIso = new Date().toISOString();
+  const safeFeatured = sanitizeBlogImageUrl(post.featuredImage);
+  const safeOg = sanitizeBlogImageUrl(post.ogImage);
+  const normalizedFeaturedImage = safeFeatured.url;
+  const normalizedOgImage = safeOg.url || post.ogImage?.trim() === '' ? safeOg.url : normalizedFeaturedImage;
+
   const schemaResult = generateBlogSchemaGraph({
     slug: post.slug,
     title: post.title,
@@ -816,8 +853,8 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
     category: post.category,
     tags: post.tags,
     author: post.author,
-    featuredImage: post.featuredImage,
-    ogImage: post.ogImage,
+    featuredImage: normalizedFeaturedImage,
+    ogImage: normalizedOgImage,
     publishedDate: post.publishedDate,
     updatedAt: nowIso,
     seoDescription: post.seoDescription,
@@ -829,6 +866,8 @@ export async function saveAdminPost(post: AdminBlogPost): Promise<{
 
   const enrichedPost: AdminBlogPost = {
     ...post,
+    featuredImage: normalizedFeaturedImage,
+    ogImage: normalizedOgImage,
     updatedAt: nowIso,
     schemaJsonLd: schemaResult.jsonLd,
     schemaTypes: schemaResult.detectedTypes,

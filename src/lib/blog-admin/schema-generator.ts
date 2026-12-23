@@ -346,15 +346,19 @@ function toAbsoluteHttpsUrl(rawUrl?: string, fallbackPath: string = DEFAULT_LAND
   return `${base}${trimmed.startsWith('/') ? trimmed : `/${trimmed}`}`;
 }
 
+function isDisallowedImageUri(url: string): boolean {
+  return /^(?:blob:|data:)/i.test(url.trim());
+}
+
 function extractFirstBodyImage(rawText: string, html: string): string | undefined {
   if (html) {
     const imgMatch = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-    if (imgMatch?.[1] && !GENERIC_ICON_PATTERN.test(imgMatch[1])) {
+    if (imgMatch?.[1] && !GENERIC_ICON_PATTERN.test(imgMatch[1]) && !isDisallowedImageUri(imgMatch[1])) {
       return imgMatch[1].trim();
     }
   }
   const mdMatch = rawText.match(/!\[[^\]]*\]\(([^)\s]+)\)/);
-  if (mdMatch?.[1] && !GENERIC_ICON_PATTERN.test(mdMatch[1])) {
+  if (mdMatch?.[1] && !GENERIC_ICON_PATTERN.test(mdMatch[1]) && !isDisallowedImageUri(mdMatch[1])) {
     return mdMatch[1].trim();
   }
   return undefined;
@@ -370,7 +374,7 @@ function resolvePreferredFeaturedImage(input: BlogSchemaInput, rawText: string, 
 
   for (const candidate of candidates) {
     const trimmed = typeof candidate === 'string' ? candidate.trim() : '';
-    if (trimmed && !GENERIC_ICON_PATTERN.test(trimmed)) {
+    if (trimmed && !GENERIC_ICON_PATTERN.test(trimmed) && !isDisallowedImageUri(trimmed)) {
       return toAbsoluteHttpsUrl(trimmed, DEFAULT_LANDSCAPE_BLOG_IMAGE);
     }
   }
