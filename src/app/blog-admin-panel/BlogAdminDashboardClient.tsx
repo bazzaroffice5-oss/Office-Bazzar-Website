@@ -80,6 +80,26 @@ function escapeHtmlAttr(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+function normalizeBlogLinkUrl(raw: string): { url: string; isExternal: boolean; error?: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { url: '', isExternal: false, error: 'Please enter a URL.' };
+  if (/^(?:javascript|data|vbscript):/i.test(trimmed)) {
+    return { url: '', isExternal: false, error: 'Unsafe URL protocol is not allowed.' };
+  }
+  let normalized = trimmed;
+  if (
+    !normalized.startsWith('/') &&
+    !normalized.startsWith('#') &&
+    !/^(?:https?:|mailto:|tel:)/i.test(normalized)
+  ) {
+    normalized = `https://${normalized}`;
+  }
+  const isExternal =
+    /^https?:\/\//i.test(normalized) &&
+    !normalized.toLowerCase().includes('officebazzar.com');
+  return { url: normalized, isExternal };
+}
+
 function sanitizeVisualHtml(html: string): string {
   if (!html) return '';
   let clean = html
@@ -98,11 +118,12 @@ function sanitizeVisualHtml(html: string): string {
     .replace(/<i(\s[^>]*)?>/gi, '<em>')
     .replace(/<\/i>/gi, '</em>');
 
-  // Ensure external links open cleanly in new tab
-  clean = clean.replace(/<a\s+([^>]*href\s*=\s*['"]([^'"]+)['"][^>]*)>/gi, (_m, attrs, href) => {
-    const isExternal = /^https?:\/\//i.test(href) && !href.toLowerCase().includes('officebazzar.com');
-    const cleanHref = escapeHtmlAttr(href.trim());
-    return isExternal
+  // Normalize links: preserve href, enforce target/rel on external links, keep internal links clean
+  clean = clean.replace(/<a\s+([^>]*href\s*=\s*['"]([^'"]+)['"][^>]*)>/gi, (_m, _attrs, href) => {
+    const normalized = normalizeBlogLinkUrl(href);
+    if (!normalized.url) return '<a href="#">';
+    const cleanHref = escapeHtmlAttr(normalized.url);
+    return normalized.isExternal
       ? `<a href="${cleanHref}" target="_blank" rel="noopener noreferrer">`
       : `<a href="${cleanHref}">`;
   });
@@ -311,6 +332,16 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
   const [trashingSlug, setTrashingSlug] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
   const [restoringSlug, setRestoringSlug] = useState<string | null>(null);
+
+  // Inline Link Editor state (preserves selection range across toolbar click)
+  const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
+  const [linkUrlInput, setLinkUrlInput] = useState('');
+  const [linkTextInput, setLinkTextInput] = useState('');
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [editingExistingLink, setEditingExistingLink] = useState(false);
+  const savedVisualRangeRef = useRef<Range | null>(null);
+  const savedAnchorElRef = useRef<HTMLAnchorElement | null>(null);
+  const savedCodeSelectionRef = useRef<{ start: number; end: number } | null>(null);
 
   // Quick Draft state on Dashboard
   const [quickDraftTitle, setQuickDraftTitle] = useState('');
@@ -771,10 +802,165 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
     }
   };
 
+  const openLinkEditor = () => {
+    setLinkError(null);
+    if (editorActiveTab === 'code') {
+      const textarea = document.getElementById('blog-content-textarea') as HTMLTextAreaElement | null;
+      if (textarea) {
+        const start = textarea.selectionStart ?? 0;
+        const end = textarea.selectionEnd ?? start;
+        savedCodeSelectionRef.current = { start, end };
+        setLinkTextInput(textarea.value.substring(start, end));
+      } else {
+        savedCodeSelectionRef.current = null;
+        setLinkTextInput('');
+      }
+      savedVisualRangeRef.current = null;
+      savedAnchorElRef.current = null;
+      setEditingExistingLink(false);
+      setLinkUrlInput('');
+      setLinkPopoverOpen(true);
+      return;
+    }
+
+    const el = visualEditorRef.current;
+    const sel = typeof window !== 'undefined' ? window.getSelection() : null;
+    let anchorEl: HTMLAnchorElement | null = null;
+    let selectedText = '';
+
+    if (el && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0).cloneRange();
+      savedVisualRangeRef.current = range;
+      selectedText = sel.toString();
+
+      let node: Node | null = range.commonAncestorContainer;
+      while (node && node !== el) {
+        if (node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).tagName === 'A') {
+          anchorEl = node as HTMLAnchorElement;
+          break;
+        }
+        node = node.parentNode;
+      }
+    } else {
+      savedVisualRangeRef.current = null;
+    }
+
+    savedAnchorElRef.current = anchorEl;
+    setEditingExistingLink(Boolean(anchorEl));
+    setLinkUrlInput(anchorEl ? anchorEl.getAttribute('href') || '' : '');
+    setLinkTextInput(selectedText || (anchorEl ? anchorEl.textContent || '' : ''));
+    setLinkPopoverOpen(true);
+  };
+
+  const applyInlineLink = () => {
+    const normalized = normalizeBlogLinkUrl(linkUrlInput);
+    if (normalized.error || !normalized.url) {
+      setLinkError(normalized.error || 'Please enter a valid URL.');
+      return;
+    }
+
+    const attrs = normalized.isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const displayLabel = linkTextInput.trim() || normalized.url;
+
+    if (editorActiveTab === 'code') {
+      const textarea = document.getElementById('blog-content-textarea') as HTMLTextAreaElement | null;
+      const saved = savedCodeSelectionRef.current;
+      const anchorHtml = `<a href="${escapeHtmlAttr(normalized.url)}"${attrs}>${escapeHtmlAttr(displayLabel)}</a>`;
+      if (textarea && saved) {
+        const text = textarea.value;
+        const nextContent = text.substring(0, saved.start) + anchorHtml + text.substring(saved.end);
+        setFormData((prev) => ({ ...prev, content: nextContent }));
+        setTimeout(() => {
+          textarea.focus();
+          const caret = saved.start + anchorHtml.length;
+          textarea.setSelectionRange(caret, caret);
+        }, 30);
+      } else {
+        setFormData((prev) => ({ ...prev, content: `${prev.content}${anchorHtml}` }));
+      }
+      setLinkPopoverOpen(false);
+      setLinkError(null);
+      return;
+    }
+
+    const el = visualEditorRef.current;
+    if (!el) return;
+
+    const existingAnchor = savedAnchorElRef.current;
+    if (existingAnchor && el.contains(existingAnchor)) {
+      existingAnchor.setAttribute('href', normalized.url);
+      if (normalized.isExternal) {
+        existingAnchor.setAttribute('target', '_blank');
+        existingAnchor.setAttribute('rel', 'noopener noreferrer');
+      } else {
+        existingAnchor.removeAttribute('target');
+        existingAnchor.removeAttribute('rel');
+      }
+      if (linkTextInput.trim()) {
+        existingAnchor.textContent = displayLabel;
+      }
+      syncVisualToState();
+      setLinkPopoverOpen(false);
+      setLinkError(null);
+      return;
+    }
+
+    const anchor = document.createElement('a');
+    anchor.setAttribute('href', normalized.url);
+    if (normalized.isExternal) {
+      anchor.setAttribute('target', '_blank');
+      anchor.setAttribute('rel', 'noopener noreferrer');
+    }
+    anchor.textContent = displayLabel;
+
+    el.focus();
+    const sel = window.getSelection();
+    const savedRange = savedVisualRangeRef.current;
+
+    if (savedRange && el.contains(savedRange.commonAncestorContainer)) {
+      savedRange.deleteContents();
+      savedRange.insertNode(anchor);
+      const afterRange = document.createRange();
+      afterRange.setStartAfter(anchor);
+      afterRange.collapse(true);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(afterRange);
+      }
+    } else {
+      const p = document.createElement('p');
+      p.appendChild(anchor);
+      el.appendChild(p);
+    }
+
+    syncVisualToState();
+    setLinkPopoverOpen(false);
+    setLinkError(null);
+  };
+
+  const removeInlineLink = () => {
+    const el = visualEditorRef.current;
+    const existingAnchor = savedAnchorElRef.current;
+    if (el && existingAnchor && el.contains(existingAnchor)) {
+      const textNode = document.createTextNode(existingAnchor.textContent || '');
+      existingAnchor.parentNode?.replaceChild(textNode, existingAnchor);
+      syncVisualToState();
+    }
+    savedAnchorElRef.current = null;
+    setEditingExistingLink(false);
+    setLinkPopoverOpen(false);
+    setLinkError(null);
+  };
+
   // Unified WordPress-style formatting toolbar handler (works in both Visual and Code / Text modes)
   const applyEditorFormat = (
     action: 'h2' | 'h3' | 'bold' | 'italic' | 'ul' | 'ol' | 'quote' | 'link' | 'table'
   ) => {
+    if (action === 'link') {
+      openLinkEditor();
+      return;
+    }
+
     if (editorActiveTab === 'code') {
       switch (action) {
         case 'h2':
@@ -798,15 +984,6 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
         case 'quote':
           insertCodeSnippet('<blockquote><p>', '</p></blockquote>\n');
           return;
-        case 'link': {
-          const url = window.prompt('Enter link URL (internal /path or https://...):', 'https://www.officebazzar.com/');
-          if (!url || !url.trim()) return;
-          const cleanUrl = url.trim();
-          const isExternal = /^https?:\/\//i.test(cleanUrl) && !cleanUrl.toLowerCase().includes('officebazzar.com');
-          const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-          insertCodeSnippet(`<a href="${escapeHtmlAttr(cleanUrl)}"${attrs}>`, '</a>');
-          return;
-        }
         case 'table':
           insertCodeSnippet(
             '<table>\n  <thead><tr><th>Item</th><th>Description</th><th>Specification</th></tr></thead>\n  <tbody><tr><td>Product A</td><td>Heavy Duty</td><td>High Grade</td></tr></tbody>\n</table>\n',
@@ -850,18 +1027,6 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
         document.execCommand('formatBlock', false, '<blockquote>');
         syncVisualToState();
         break;
-      case 'link': {
-        const sel = window.getSelection();
-        const selectedText = sel && sel.toString().trim() ? sel.toString().trim() : '';
-        const url = window.prompt('Enter link URL (internal /path or https://...):', 'https://www.officebazzar.com/');
-        if (!url || !url.trim()) return;
-        const cleanUrl = url.trim();
-        const isExternal = /^https?:\/\//i.test(cleanUrl) && !cleanUrl.toLowerCase().includes('officebazzar.com');
-        const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-        const label = selectedText || cleanUrl;
-        insertHtmlAtVisualCaret(`<a href="${escapeHtmlAttr(cleanUrl)}"${attrs}>${label}</a>`);
-        break;
-      }
       case 'table':
         insertHtmlAtVisualCaret(
           '<table><thead><tr><th>Item</th><th>Description</th><th>Specification</th></tr></thead><tbody><tr><td>Product A</td><td>Heavy Duty</td><td>High Grade</td></tr></tbody></table><p><br/></p>'
@@ -2280,6 +2445,88 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         </button>
                       </div>
                     </div>
+
+                    {linkPopoverOpen && (
+                      <div className="px-4 py-3 bg-blue-50/70 border-b border-blue-200 flex flex-col gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                              Link Text
+                            </label>
+                            <input
+                              type="text"
+                              value={linkTextInput}
+                              onChange={(e) => setLinkTextInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  applyInlineLink();
+                                } else if (e.key === 'Escape') {
+                                  setLinkPopoverOpen(false);
+                                }
+                              }}
+                              placeholder="Selected text or anchor label"
+                              className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#004b87]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
+                              URL (Internal /path or https://...)
+                            </label>
+                            <input
+                              type="text"
+                              autoFocus
+                              value={linkUrlInput}
+                              onChange={(e) => {
+                                setLinkUrlInput(e.target.value);
+                                if (linkError) setLinkError(null);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  applyInlineLink();
+                                } else if (e.key === 'Escape') {
+                                  setLinkPopoverOpen(false);
+                                }
+                              }}
+                              placeholder="/category/office-stationery or https://..."
+                              className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-[#004b87]"
+                            />
+                          </div>
+                        </div>
+                        {linkError && (
+                          <p className="text-[11px] font-semibold text-rose-600">{linkError}</p>
+                        )}
+                        <div className="flex items-center justify-end gap-2">
+                          {editingExistingLink && (
+                            <button
+                              type="button"
+                              onClick={removeInlineLink}
+                              className="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold cursor-pointer"
+                            >
+                              Unlink
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLinkPopoverOpen(false);
+                              setLinkError(null);
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={applyInlineLink}
+                            className="px-3 py-1 rounded-lg bg-[#004b87] hover:bg-[#0a355c] text-white text-xs font-semibold cursor-pointer"
+                          >
+                            {editingExistingLink ? 'Update Link' : 'Apply Link'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {editorActiveTab === 'visual' ? (
                       <div className="relative">

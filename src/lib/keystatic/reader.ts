@@ -128,12 +128,54 @@ function escapeHtmlAttr(str: string): string {
 }
 
 function sanitizeBlogHtml(html: string): string {
-  return html
+  let clean = html
     .replace(/<(script|style|iframe|object|embed|meta|link)[^>]*>[\s\S]*?<\/\1>/gi, '')
     .replace(/<(script|style|iframe|object|embed|meta|link)[^>]*\/?>/gi, '')
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/href\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, 'href="#"')
-    .replace(/src\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, '');
+    .replace(/href\s*=\s*(['"])\s*(?:javascript|data|vbscript):[^'"]*\1/gi, 'href="#"')
+    .replace(/src\s*=\s*(['"])\s*(?:javascript|vbscript):[^'"]*\1/gi, '');
+
+  // Convert any inline Markdown links [label](url) inside HTML text segments
+  clean = clean.replace(
+    /(^|>)([^<]+)(?=<|$)/g,
+    (_seg, open, textContent) =>
+      open +
+      textContent.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m: string, label: string, url: string) => {
+        const cleanUrl = url.trim();
+        if (/^(?:javascript|data|vbscript):/i.test(cleanUrl)) return label;
+        const normalized =
+          !cleanUrl.startsWith('/') &&
+          !cleanUrl.startsWith('#') &&
+          !/^(?:https?:|mailto:|tel:)/i.test(cleanUrl)
+            ? `https://${cleanUrl}`
+            : cleanUrl;
+        const isExternal =
+          /^https?:\/\//i.test(normalized) && !normalized.toLowerCase().includes('officebazzar.com');
+        const attrs = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return `<a href="${escapeHtmlAttr(normalized)}"${attrs}>${label}</a>`;
+      })
+  );
+
+  // Preserve href and ensure external links have target="_blank" rel="noopener noreferrer"
+  clean = clean.replace(/<a\s+([^>]*href\s*=\s*['"]([^'"]+)['"][^>]*)>/gi, (_m, _attrs, href) => {
+    const trimmed = href.trim();
+    if (!trimmed || /^(?:javascript|data|vbscript):/i.test(trimmed)) {
+      return '<a href="#">';
+    }
+    const normalized =
+      !trimmed.startsWith('/') &&
+      !trimmed.startsWith('#') &&
+      !/^(?:https?:|mailto:|tel:)/i.test(trimmed)
+        ? `https://${trimmed}`
+        : trimmed;
+    const isExternal =
+      /^https?:\/\//i.test(normalized) && !normalized.toLowerCase().includes('officebazzar.com');
+    return isExternal
+      ? `<a href="${escapeHtmlAttr(normalized)}" target="_blank" rel="noopener noreferrer">`
+      : `<a href="${escapeHtmlAttr(normalized)}">`;
+  });
+
+  return clean;
 }
 
 function formatInlineMarkdownToHtml(text: string): string {
@@ -428,6 +470,7 @@ export async function getBlogPosts(options: {
 
     const rawContent = durable ? durable.content : await entry.content();
     const content = normalizeContentToAst(rawContent);
+    const htmlContent = typeof rawContent === 'string' ? convertBlogContentToSafeHtml(rawContent) : undefined;
     const isoDate = effectivePublishedDate
       ? new Date(effectivePublishedDate).toISOString()
       : new Date().toISOString();
@@ -456,6 +499,7 @@ export async function getBlogPosts(options: {
       imageUrl,
       imageAlt: durable?.imageAlt || entry.imageAlt || title,
       content,
+      htmlContent,
       seo: {
         title: durable?.seoTitle || entry.seoTitle || `${title} | OfficeBazzar`,
         description: durable?.seoDescription || entry.seoDescription || excerpt,
