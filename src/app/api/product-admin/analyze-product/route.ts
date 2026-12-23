@@ -272,6 +272,22 @@ interface LoadedInlineImage {
   data: string;
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} (${ms}ms)`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 function guessMimeType(filePathOrUrl: string, contentType?: string | null): string {
   if (contentType && contentType.startsWith('image/')) {
     return contentType.split(';')[0].trim();
@@ -350,10 +366,10 @@ async function loadImageAsInlineData(src: string): Promise<LoadedInlineImage | n
     }
   }
 
-  // 3. Remote HTTPS/HTTP image URL (Cloudinary or external)
+  // 3. Remote HTTPS/HTTP image URL (Cloudinary or external) — strictly bounded to 1200ms
   if (/^https?:\/\//i.test(normalized)) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6500);
+    const timer = setTimeout(() => controller.abort(), 1200);
     try {
       const res = await fetch(normalized, {
         method: 'GET',
@@ -640,13 +656,14 @@ export async function POST(request: NextRequest) {
 
     if (geminiApiKey) {
       try {
-        const candidateImages = [imageDataUrl, imageUrl, ...galleryUrls].filter(Boolean).slice(0, 3);
-        const loadedImages: LoadedInlineImage[] = [];
-        for (const src of candidateImages) {
-          const loaded = await loadImageAsInlineData(src);
-          if (loaded) loadedImages.push(loaded);
-          if (loadedImages.length >= 3) break;
-        }
+        const candidateImages = [imageDataUrl, imageUrl, ...galleryUrls].filter(Boolean).slice(0, 2);
+        const loadedRaw = await Promise.race([
+          Promise.all(candidateImages.map((src) => loadImageAsInlineData(src).catch(() => null))),
+          new Promise<Array<LoadedInlineImage | null>>((resolve) => setTimeout(() => resolve([]), 1200)),
+        ]);
+        const loadedImages: LoadedInlineImage[] = loadedRaw.filter(
+          (img): img is LoadedInlineImage => Boolean(img)
+        );
 
         const ai = new GoogleGenAI({ apiKey: geminiApiKey });
         const model = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
@@ -688,33 +705,37 @@ export async function POST(request: NextRequest) {
           .filter(Boolean)
           .join('\n');
 
-        const stage1Response = await ai.models.generateContent({
-          model,
-          contents: [
-            {
-              role: 'user',
-              parts: [...loadedImages.map((img) => ({ inlineData: img })), { text: stage1Prompt }],
-            },
-          ],
-          config: {
-            temperature: 0.1,
-            maxOutputTokens: 512,
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                brand: { type: Type.STRING },
-                category: { type: Type.STRING },
-                modelVariant: { type: Type.STRING },
-                materialBuild: { type: Type.STRING },
-                size: { type: Type.STRING },
-                packSize: { type: Type.STRING },
-                intendedUse: { type: Type.STRING },
+        const stage1Response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: [
+              {
+                role: 'user',
+                parts: [...loadedImages.map((img) => ({ inlineData: img })), { text: stage1Prompt }],
               },
-              required: ['brand', 'category', 'modelVariant', 'materialBuild', 'size', 'packSize', 'intendedUse'],
+            ],
+            config: {
+              temperature: 0.1,
+              maxOutputTokens: 512,
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  brand: { type: Type.STRING },
+                  category: { type: Type.STRING },
+                  modelVariant: { type: Type.STRING },
+                  materialBuild: { type: Type.STRING },
+                  size: { type: Type.STRING },
+                  packSize: { type: Type.STRING },
+                  intendedUse: { type: Type.STRING },
+                },
+                required: ['brand', 'category', 'modelVariant', 'materialBuild', 'size', 'packSize', 'intendedUse'],
+              },
             },
-          },
-        });
+          }),
+          1800,
+          'Gemini Stage 1 Vision timeout'
+        );
 
         const stage1Raw = stage1Response.text?.trim();
         if (stage1Raw) {
@@ -799,32 +820,36 @@ export async function POST(request: NextRequest) {
               .filter(Boolean)
               .join('\n');
 
-            const res2 = await ai.models.generateContent({
-              model,
-              contents: [{ role: 'user', parts: [{ text: stage2Prompt }] }],
-              config: {
-                temperature: 0.2,
-                maxOutputTokens: 640,
-                responseMimeType: 'application/json',
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    bullets: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          highlight: { type: Type.STRING },
-                          text: { type: Type.STRING },
+            const res2 = await withTimeout(
+              ai.models.generateContent({
+                model,
+                contents: [{ role: 'user', parts: [{ text: stage2Prompt }] }],
+                config: {
+                  temperature: 0.2,
+                  maxOutputTokens: 640,
+                  responseMimeType: 'application/json',
+                  responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                      bullets: {
+                        type: Type.ARRAY,
+                        items: {
+                          type: Type.OBJECT,
+                          properties: {
+                            highlight: { type: Type.STRING },
+                            text: { type: Type.STRING },
+                          },
+                          required: ['highlight', 'text'],
                         },
-                        required: ['highlight', 'text'],
                       },
                     },
+                    required: ['bullets'],
                   },
-                  required: ['bullets'],
                 },
-              },
-            });
+              }),
+              1500,
+              'Gemini Stage 2 timeout'
+            );
 
             const parsed2 = JSON.parse(res2.text?.trim() || '{}');
             const rawList = Array.isArray(parsed2?.bullets) ? parsed2.bullets : [];
@@ -838,12 +863,14 @@ export async function POST(request: NextRequest) {
             return { bullets: cleanBullets.slice(0, 5), hadRejection };
           };
 
-          let stage2 = await runStage2Bullets();
-          if (stage2.hadRejection || stage2.bullets.length < 3) {
-            clicheRetried = true;
-            stage2 = await runStage2Bullets(
-              'Previous output contained banned marketing clichés or ungrounded claims. Use ONLY the literal facts in Grounded Facts JSON with plain B2B catalog phrasing.'
-            );
+          let stage2: { bullets: AboutThisItemBullet[]; hadRejection: boolean } = {
+            bullets: [],
+            hadRejection: false,
+          };
+          try {
+            stage2 = await runStage2Bullets();
+          } catch {
+            // Fast fallback to grounded deterministic 3-tone bullets if Stage 2 exceeds timeout
           }
 
           const finalBullets =

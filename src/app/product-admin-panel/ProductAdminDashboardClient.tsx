@@ -376,6 +376,8 @@ export default function ProductAdminDashboardClient({
 
   const [analyzingProduct, setAnalyzingProduct] = useState(false);
   const analyzingInFlightRef = useRef(false);
+  const analyzeAbortRef = useRef<AbortController | null>(null);
+  const lastAnalyzedImageRef = useRef<string>('');
   const [lastExtractedFacts, setLastExtractedFacts] = useState<{
     engine: string;
     toneName: string;
@@ -419,6 +421,9 @@ export default function ProductAdminDashboardClient({
     if (analyzingInFlightRef.current) return;
     analyzingInFlightRef.current = true;
     setAnalyzingProduct(true);
+    const controller = new AbortController();
+    analyzeAbortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
     try {
       const galleryUrls = [
         formBackImageUrl.trim(),
@@ -430,6 +435,7 @@ export default function ProductAdminDashboardClient({
       const res = await fetch('/api/product-admin/analyze-product', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           title: trimmedName,
           sku: formSku.trim().toUpperCase(),
@@ -509,6 +515,10 @@ export default function ProductAdminDashboardClient({
     } catch {
       // Fall through to local deterministic analyzer (never outputs generic placeholders)
     } finally {
+      clearTimeout(timeoutId);
+      if (analyzeAbortRef.current === controller) {
+        analyzeAbortRef.current = null;
+      }
       analyzingInFlightRef.current = false;
       setAnalyzingProduct(false);
     }
@@ -551,8 +561,12 @@ export default function ProductAdminDashboardClient({
   };
 
   const runSmartImageReanalysis = (opts: { file?: File; imageUrl?: string }) => {
+    if (analyzingInFlightRef.current) return;
     if (!formName.trim() && !opts.file && !opts.imageUrl) return;
     if (opts.file) {
+      const fileSig = `file:${opts.file.name}:${opts.file.size}:${opts.file.lastModified}`;
+      if (lastAnalyzedImageRef.current === fileSig) return;
+      lastAnalyzedImageRef.current = fileSig;
       void fileToDataUrl(opts.file).then((dataUrl) => {
         if (!dataUrl) return;
         void invokeProductAnalysisApi({
@@ -564,11 +578,14 @@ export default function ProductAdminDashboardClient({
         });
       });
     } else if (opts.imageUrl?.trim()) {
+      const cleanUrl = opts.imageUrl.trim();
+      if (lastAnalyzedImageRef.current === `url:${cleanUrl}`) return;
+      lastAnalyzedImageRef.current = `url:${cleanUrl}`;
       void invokeProductAnalysisApi({
         nextTone: aboutToneIndex,
         onlyEmptyOrGenericSpecs: true,
         forceUpdateBullets: false,
-        overrideImageUrl: opts.imageUrl.trim(),
+        overrideImageUrl: cleanUrl,
         silentToast: true,
       });
     }
