@@ -275,6 +275,113 @@ export async function sendZohoEmail(params: {
       }
     }
 
+    // 3. Tertiary fallback for internal alerts: Zoho CRM Send Mail API
+    // When SMTP/Resend and Zoho Mail API are unavailable/unconfigured, use the verified
+    // Zoho CRM Send Mail API (the same working transport that delivers Customer Emails)
+    // with 1 bounded retry on transient timeout/5xx errors so marketing@officebazzar.com never fails silently.
+    if (await isZohoConfigured()) {
+      try {
+        const fromAddr = await resolveZohoCrmFromAddress();
+        let targetModule = params.quoteId ? 'Quotes' : params.leadId ? 'Leads' : params.contactId ? 'Contacts' : null;
+        let targetRecordId = params.quoteId || params.leadId || params.contactId;
+
+        if (!targetRecordId) {
+          try {
+            const { syncCustomerToZohoContact } = await import('./contacts');
+            const contactRes = await syncCustomerToZohoContact({
+              name: params.toName || 'Office Bazzar Marketing',
+              email: recipient,
+            });
+            if (contactRes.success && contactRes.contactId) {
+              targetModule = 'Contacts';
+              targetRecordId = contactRes.contactId;
+            }
+          } catch (contactErr) {
+            internalErrors.push(
+              `Zoho CRM contact lookup error: ${contactErr instanceof Error ? contactErr.message : String(contactErr)}`
+            );
+          }
+        }
+
+        if (targetModule && targetRecordId) {
+          const crmMailPayload = {
+            data: [
+              {
+                from: {
+                  user_name: 'Office Bazzar',
+                  email: fromAddr.email,
+                },
+                to: [
+                  {
+                    user_name: params.toName || 'Office Bazzar Marketing',
+                    email: recipient,
+                  },
+                ],
+                subject: params.subject,
+                content: params.html,
+                mail_format: 'html',
+              },
+            ],
+          };
+
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              const crmRes = await Promise.race([
+                zohoFetch<any>(`/${targetModule}/${targetRecordId}/actions/send_mail`, {
+                  method: 'POST',
+                  body: JSON.stringify(crmMailPayload),
+                }),
+                new Promise<never>((_, reject) =>
+                  setTimeout(() => reject(new Error('Zoho CRM Send Mail timeout (6500ms exceeded)')), 6500)
+                ),
+              ]);
+              const item = crmRes?.data?.[0];
+              if (item && (item.code === 'SUCCESS' || item.status === 'success')) {
+                const messageId = item.details?.message_id || item.details?.id || `zoho_crm_${Date.now()}`;
+                return {
+                  recipient,
+                  success: true,
+                  messageId: String(messageId),
+                  provider: 'zoho_crm_send_mail',
+                };
+              }
+              internalErrors.push(
+                `Zoho CRM Send Mail (${targetModule}) rejected: code=${item?.code || 'UNKNOWN'} ${item?.message || JSON.stringify(crmRes)}`
+              );
+              break;
+            } catch (crmErr: any) {
+              const details = crmErr?.details as any;
+              const code = details?.code || crmErr?.code || '';
+              const status = Number(crmErr?.status || 0);
+              if (code === 'OAUTH_SCOPE_MISMATCH') {
+                missingScopesSet.add('ZohoCRM.send_mail.all.CREATE');
+                internalErrors.push(
+                  `Zoho CRM Send Mail (${targetModule}) HTTP 401 OAUTH_SCOPE_MISMATCH`
+                );
+                break;
+              }
+              const isTransient =
+                /timeout|ECONNRESET|ETIMEDOUT/i.test(String(crmErr?.message || '')) ||
+                status === 429 ||
+                status >= 500;
+              if (isTransient && attempt < 2) {
+                await new Promise((resolve) => setTimeout(resolve, 600));
+                continue;
+              }
+              internalErrors.push(
+                `Zoho CRM Send Mail (${targetModule}) error${code ? ` [${code}]` : ''}: ${details?.message || crmErr?.message || String(crmErr)}`
+              );
+              break;
+            }
+          }
+        }
+      } catch (crmOuterErr) {
+        internalErrors.push(
+          `Zoho CRM fallback error: ${crmOuterErr instanceof Error ? crmOuterErr.message : String(crmOuterErr)}`
+        );
+      }
+    }
+
     return {
       recipient,
       success: false,

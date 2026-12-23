@@ -79,14 +79,37 @@ export function getEmailFromAddress(): string {
  * ADMIN 1: sales4@officebazzar.com
  * ADMIN 2: marketing@officebazzar.com
  */
+function escapeEmailHtml(value: unknown): string {
+  const str = value === null || value === undefined ? '' : String(value);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeEmailSubjectPart(value: unknown): string {
+  return (value === null || value === undefined ? '' : String(value))
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+}
+
 export function getNotificationRecipients(): { salesEmail: string; marketingEmail: string } {
-  const marketingEmail = (
+  const configured = (
     process.env.QUOTE_MARKETING_EMAIL ||
     BUSINESS_CONFIG.contact.marketingEmail ||
     'marketing@officebazzar.com'
   )
     .replace(/[\r\n]/g, '')
     .trim();
+
+  const marketingEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured)
+    ? configured
+    : 'marketing@officebazzar.com';
 
   // Internal quote notifications route exclusively to marketing@officebazzar.com
   return { salesEmail: marketingEmail, marketingEmail };
@@ -173,16 +196,16 @@ export function buildQuotationEmailHtml(
 
   const itemsRows = quotation.items
     .map((item) => {
-      const productUrl = `${siteUrl}/product/${item.productId || item.sku}`;
+      const productUrl = `${siteUrl}/product/${encodeURIComponent(item.productId || item.sku)}`;
       const originalQty = item.originalQuantity ?? item.quantity;
       return `
       <tr style="border-bottom: 1px solid #e5e7eb;">
         <td style="padding: 12px 10px; font-size: 13px; color: #111827;">
-          <a href="${productUrl}" target="_blank" style="color: #004b87; text-decoration: none; font-weight: 700; font-size: 13px;">${item.productName}</a><br />
-          <span style="color: #6b7280; font-size: 12px;"><strong>SKU:</strong> ${item.sku} &bull; Pack: ${item.packSize || 'Standard'}</span>
+          <a href="${escapeEmailHtml(productUrl)}" target="_blank" style="color: #004b87; text-decoration: none; font-weight: 700; font-size: 13px;">${escapeEmailHtml(item.productName)}</a><br />
+          <span style="color: #6b7280; font-size: 12px;"><strong>SKU:</strong> ${escapeEmailHtml(item.sku)} &bull; Pack: ${escapeEmailHtml(item.packSize || 'Standard')}</span>
         </td>
         <td style="padding: 12px 10px; font-size: 13px; text-align: center; color: #111827; font-weight: 700;">
-          ${originalQty}
+          ${escapeEmailHtml(originalQty)}
         </td>
         <td style="padding: 12px 10px; font-size: 13px; text-align: right; color: #4b5563;">
           ₹${item.indicativeUnitPrice.toLocaleString('en-IN')}
@@ -199,7 +222,7 @@ export function buildQuotationEmailHtml(
 <html>
 <head>
   <meta charset="utf-8">
-  <title>New Quote Request — ${quotation.quotationNumber} | Office Bazzar</title>
+  <title>New Quote Request — ${escapeEmailHtml(quotation.quotationNumber)} | Office Bazzar</title>
 </head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; margin: 0; padding: 20px;">
   <div style="max-width: 650px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
@@ -209,13 +232,13 @@ export function buildQuotationEmailHtml(
     </div>
 
     <div style="background-color: #eff6ff; border-bottom: 1px solid #dbeafe; padding: 10px 24px; font-size: 12px; color: #1e40af;">
-      <strong>Assigned Lead Owner:</strong> ${quotation.assignedTo || recipientEmail} &nbsp;&bull;&nbsp; Round-Robin Customer Lead Assignment
+      <strong>Assigned Lead Owner:</strong> ${escapeEmailHtml(quotation.assignedTo || recipientEmail)} &nbsp;&bull;&nbsp; Round-Robin Customer Lead Assignment
     </div>
 
     <div style="background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 14px 24px;">
       <div>
         <span style="font-size: 12px; color: #004b87; text-transform: uppercase; font-weight: 700;">RFQ Reference</span>
-        <div style="font-size: 18px; font-weight: 800; color: #004b87;">${quotation.quotationNumber}</div>
+        <div style="font-size: 18px; font-weight: 800; color: #004b87;">${escapeEmailHtml(quotation.quotationNumber)}</div>
       </div>
       <div style="margin-top: 6px; font-size: 12px; color: #374151;">
         <strong>Quotation Submission Date:</strong> ${new Date(quotation.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
@@ -229,37 +252,37 @@ export function buildQuotationEmailHtml(
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px;">
         <tr>
           <td style="padding: 6px 0; color: #6b7280; width: 35%;">Customer Name:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${quotation.customerName || 'Not Provided'}</td>
+          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.customerName || 'Not Provided')}</td>
         </tr>
         <tr>
           <td style="padding: 6px 0; color: #6b7280;">Company Name:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${quotation.companyName || 'Not Provided'}</td>
+          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.companyName || 'Not Provided')}</td>
         </tr>
         <tr>
           <td style="padding: 6px 0; color: #6b7280;">Email Address:</td>
-          <td style="padding: 6px 0; color: #111827;"><a href="mailto:${quotation.email}" style="color: #004b87;">${quotation.email || 'Not Provided'}</a></td>
+          <td style="padding: 6px 0; color: #111827;"><a href="mailto:${escapeEmailHtml(quotation.email)}" style="color: #004b87;">${escapeEmailHtml(quotation.email || 'Not Provided')}</a></td>
         </tr>
         <tr>
           <td style="padding: 6px 0; color: #6b7280;">Phone Number:</td>
-          <td style="padding: 6px 0; color: #111827;"><a href="tel:${quotation.phone}" style="color: #004b87;">${quotation.phone || 'Not Provided'}</a></td>
+          <td style="padding: 6px 0; color: #111827;"><a href="tel:${escapeEmailHtml(quotation.phone)}" style="color: #004b87;">${escapeEmailHtml(quotation.phone || 'Not Provided')}</a></td>
         </tr>
         <tr>
           <td style="padding: 6px 0; color: #6b7280;">GSTIN:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${quotation.gstin || 'Not Provided'}</td>
+          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.gstin || 'Not Provided')}</td>
         </tr>
         <tr>
           <td style="padding: 6px 0; color: #6b7280;">Delivery Address:</td>
-          <td style="padding: 6px 0; color: #111827;">${quotation.deliveryLocation || 'Not Provided'}</td>
+          <td style="padding: 6px 0; color: #111827;">${escapeEmailHtml(quotation.deliveryLocation || 'Not Provided')}</td>
         </tr>
         <tr>
           <td style="padding: 6px 0; color: #6b7280;">PIN Code:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${quotation.pincode || 'Not Provided'}</td>
+          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.pincode || 'Not Provided')}</td>
         </tr>
       </table>
 
       <div style="background-color: #f8fafc; border-left: 4px solid #004b87; padding: 12px 16px; margin: 20px 0; border-radius: 0 4px 4px 0;">
         <div style="font-size: 12px; color: #004b87; font-weight: 700; text-transform: uppercase;">Customer Message:</div>
-        <div style="font-size: 13px; color: #1e293b; margin-top: 4px; white-space: pre-wrap;">${quotation.additionalRequirements || 'Not Provided'}</div>
+        <div style="font-size: 13px; color: #1e293b; margin-top: 4px; white-space: pre-wrap;">${escapeEmailHtml(quotation.additionalRequirements || 'Not Provided')}</div>
       </div>
 
       <h3 style="font-size: 14px; text-transform: uppercase; color: #374151; letter-spacing: 0.5px; border-bottom: 2px solid #f3f4f6; padding-bottom: 8px; margin-top: 24px;">
@@ -624,13 +647,13 @@ export async function sendAdminQuotationEmail(
     // Continue if log check fails
   }
 
-  const subject = `New Quote Request — ${quotation.quotationNumber} (${quotation.companyName || quotation.customerName}) | Office Bazzar`;
+  const safeSubjectEntity = sanitizeEmailSubjectPart(quotation.companyName || quotation.customerName) || 'Customer';
+  const subject = `New Quote Request — ${sanitizeEmailSubjectPart(quotation.quotationNumber)} (${safeSubjectEntity}) | Office Bazzar`;
   const html = buildQuotationEmailHtml(quotation, cleanRecipient, partnerEmail);
   const text = buildQuotationEmailText(quotation, cleanRecipient, partnerEmail);
 
-  // Send ONLY to the assigned internal admin via verified direct transport (SMTP / Resend / Zoho Mail API).
-  // Never route internal alerts through Zoho CRM buyer-record send_mail (@viafreezohocrm.in), which can
-  // return a messageId without landing in the marketing@officebazzar.com inbox.
+  // Dispatch internal alert to marketing@officebazzar.com: tries verified direct SMTP/Resend first,
+  // then Zoho Mail REST API, then falls back to Zoho CRM Send Mail API with CRM record context.
   const zohoResult: ZohoEmailDispatchResult = await sendZohoEmail({
     toEmail: cleanRecipient,
     toName: roleLabel,
@@ -638,6 +661,9 @@ export async function sendAdminQuotationEmail(
     subject,
     html,
     text,
+    quoteId: crmContext?.zohoQuoteId,
+    leadId: crmContext?.zohoLeadId,
+    contactId: crmContext?.zohoContactId,
     attachInventoryPdf: false,
     isInternalNotification: true,
   });

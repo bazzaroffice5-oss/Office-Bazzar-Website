@@ -228,51 +228,67 @@ export async function sendViaResendApi(options: MailOptions): Promise<SendMailRe
   const fromHeader = formatFromHeader(config.fromName, config.fromEmail);
   const toList = Array.isArray(options.to) ? options.to : [options.to];
   const replyToClean = options.replyTo ? extractBareEmail(options.replyTo) : extractBareEmail(config.fromEmail);
+  const maxAttempts = 2;
+  let lastError = '';
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${config.resendApiKey}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        from: fromHeader,
-        to: toList,
-        reply_to: replyToClean || undefined,
-        subject: options.subject,
-        html: options.html,
-        text: options.text || options.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-      }),
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeoutId));
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.resendApiKey}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromHeader,
+          to: toList,
+          reply_to: replyToClean || undefined,
+          subject: options.subject,
+          html: options.html,
+          text: options.text || options.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+        }),
+        signal: controller.signal,
+      }).finally(() => clearTimeout(timeoutId));
 
-    const data: any = await res.json().catch(() => ({}));
-    if (res.ok && data?.id) {
+      const data: any = await res.json().catch(() => ({}));
+      if (res.ok && data?.id) {
+        return {
+          success: true,
+          messageId: String(data.id),
+          provider: 'RESEND',
+        };
+      }
+
+      const detail = data?.message || data?.error || JSON.stringify(data);
+      lastError = `Resend API rejected (HTTP ${res.status}): ${detail}`;
+      const isTransientHttp = res.status === 429 || res.status >= 500;
+      if (isTransientHttp && attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        continue;
+      }
       return {
-        success: true,
-        messageId: String(data.id),
+        success: false,
+        error: lastError,
         provider: 'RESEND',
       };
+    } catch (err) {
+      lastError = `Resend API error: ${err instanceof Error ? err.message : String(err)}`;
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        continue;
+      }
     }
-
-    const detail = data?.message || data?.error || JSON.stringify(data);
-    return {
-      success: false,
-      error: `Resend API rejected (HTTP ${res.status}): ${detail}`,
-      provider: 'RESEND',
-    };
-  } catch (err) {
-    return {
-      success: false,
-      error: `Resend API error: ${err instanceof Error ? err.message : String(err)}`,
-      provider: 'RESEND',
-    };
   }
+
+  return {
+    success: false,
+    error: lastError || 'Resend API delivery failed.',
+    provider: 'RESEND',
+  };
 }
 
 /**
@@ -369,48 +385,50 @@ export async function sendSmtpEmailWithRetry(options: MailOptions): Promise<Send
     text: options.text || options.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
   };
 
-  try {
-    const info = await transporter.sendMail(mailPayload);
-    const check = verifySmtpAcceptance(info, targetRecipients);
-    if (check.ok) {
-      return {
-        success: true,
-        messageId: info.messageId,
-        provider: 'SMTP',
-      };
-    }
-    errors.push(check.error || 'SMTP delivery not confirmed for recipient');
-  } catch (firstError: any) {
-    const isTransient =
-      firstError?.code === 'ETIMEDOUT' ||
-      firstError?.code === 'ECONNRESET' ||
-      firstError?.code === 'ESOCKET' ||
-      firstError?.command === 'CONN';
-
-    if (isTransient) {
-      console.warn('[SMTP] First attempt failed with transient error. Retrying after 800ms backoff...', firstError.message);
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      try {
-        const retryTransporter = createServerlessTransporter();
-        if (retryTransporter) {
-          const retryInfo = await retryTransporter.sendMail(mailPayload);
-          const retryCheck = verifySmtpAcceptance(retryInfo, targetRecipients);
-          if (retryCheck.ok) {
-            return {
-              success: true,
-              messageId: retryInfo.messageId,
-              provider: 'SMTP',
-            };
-          }
-          errors.push(retryCheck.error || 'SMTP retry did not confirm recipient acceptance');
-        }
-      } catch (retryError: any) {
-        console.error('[SMTP] Retry attempt failed:', retryError);
-        errors.push(`SMTP (${config.host}) retry error: ${retryError?.message || String(retryError)}`);
+  const maxSmtpAttempts = 3; // initial attempt + up to 2 short bounded retries on transient SMTP errors
+  for (let attempt = 1; attempt <= maxSmtpAttempts; attempt++) {
+    const activeTransporter = attempt === 1 ? transporter : createServerlessTransporter();
+    if (!activeTransporter) break;
+    try {
+      const info = await activeTransporter.sendMail(mailPayload);
+      const check = verifySmtpAcceptance(info, targetRecipients);
+      if (check.ok) {
+        return {
+          success: true,
+          messageId: info.messageId,
+          provider: 'SMTP',
+        };
       }
-    } else {
-      console.error('[SMTP] Send failed:', firstError);
-      errors.push(`SMTP (${config.host}) error: ${firstError?.message || String(firstError)}`);
+      errors.push(check.error || 'SMTP delivery not confirmed for recipient');
+      break;
+    } catch (smtpError: any) {
+      const errCode = smtpError?.code || '';
+      const respCode = Number(smtpError?.responseCode || 0);
+      const errDetail = [
+        errCode ? `code=${errCode}` : '',
+        respCode ? `smtp=${respCode}` : '',
+        smtpError?.message || String(smtpError),
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      const isTransient =
+        errCode === 'ETIMEDOUT' ||
+        errCode === 'ECONNRESET' ||
+        errCode === 'ESOCKET' ||
+        errCode === 'EAI_AGAIN' ||
+        smtpError?.command === 'CONN' ||
+        (respCode >= 400 && respCode < 500);
+
+      if (isTransient && attempt < maxSmtpAttempts) {
+        console.warn(`[SMTP] Attempt ${attempt} transient failure (${errDetail}). Retrying...`);
+        await new Promise((resolve) => setTimeout(resolve, attempt * 600));
+        continue;
+      }
+
+      console.error(`[SMTP] Send failed (attempt ${attempt}):`, errDetail);
+      errors.push(`SMTP (${config.host}:${config.port}) error: ${errDetail}`);
+      break;
     }
   }
 
