@@ -25,6 +25,8 @@ const CANONICAL_CATEGORIES = [
 
 type CanonicalCategory = (typeof CANONICAL_CATEGORIES)[number];
 
+const UNKNOWN_SPEC_LABEL = 'Check label / On request';
+
 interface ExtractedProductFacts {
   brand: string;
   category: CanonicalCategory | '';
@@ -32,26 +34,151 @@ interface ExtractedProductFacts {
   materialBuild: string;
   size: string;
   packSize: string;
+  color: string;
+  compatibility: string;
   intendedUse: string;
 }
 
 const TONE_MODES = [
   {
-    name: 'Corporate',
+    name: 'Concise B2B',
     directive:
-      'Corporate B2B tone — crisp, formal procurement phrasing focused on workplace reliability and standardization. Keep sentences concise and strictly factual.',
+      'Concise B2B tone — crisp, direct office-supply bullets covering daily use case, build/size, compatibility, and bulk/ARC replenishment in short punchy sentences.',
   },
   {
-    name: 'Technical/Spec',
+    name: 'Spec-Focused',
     directive:
-      'Technical/Spec tone — dense, specification-first phrasing highlighting exact dimensions, volume, material grade, and UOM. No fluff.',
+      'Spec-Focused tone — specification-first phrasing leading with measurable material, dimensions/GSM/volume, model/printer compatibility, and pack/UOM format. Zero filler.',
   },
   {
-    name: 'Direct Catalog',
+    name: 'Procurement-Ready',
     directive:
-      'Direct Catalog tone — short, scannable catalog entries stating what the item is, its exact format/pack, and its workplace application in plain language.',
+      'Procurement-Ready tone — structured corporate buying language focused on departmental standardization, compatibility verification, stock control, and bulk/ARC supply suitability.',
   },
 ] as const;
+
+function extractStructuredSignalsFromContext(input: {
+  title: string;
+  sku: string;
+  category: string;
+  subcategory: string;
+  packSize: string;
+  imageHints: string[];
+}): {
+  size: string;
+  packSize: string;
+  material: string;
+  color: string;
+  compatibility: string;
+} {
+  const filenameTokens = input.imageHints
+    .map((u) => {
+      const clean = u.split('?')[0].split('/').pop() || '';
+      return clean.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
+    })
+    .join(' ');
+
+  const corpus = [input.title, input.packSize, input.subcategory, filenameTokens]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 1. Dimensions / GSM / Volume / Capacity
+  const sizeParts: string[] = [];
+  const dimMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*[x×]\s*\d+(?:\.\d+)?(?:\s*[x×]\s*\d+(?:\.\d+)?)?\s*(?:mm|cm|in|inch|inches|ft|m))\b/i);
+  if (dimMatch?.[1]) sizeParts.push(dimMatch[1].replace(/\s+/g, ' ').replace(/x/i, '×'));
+
+  const volWeightMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|gsm|micron|microns|mm|cm))\b/i);
+  if (volWeightMatch?.[1]) {
+    const normalized = volWeightMatch[1]
+      .replace(/\s+/g, ' ')
+      .replace(/\bltr\b|\blitres?\b|\bliters?\b/i, 'L')
+      .replace(/\bgms?\b/i, 'g')
+      .replace(/\bgsm\b/i, 'GSM');
+    if (!sizeParts.some((s) => s.toLowerCase().includes(normalized.toLowerCase()))) {
+      sizeParts.push(normalized);
+    }
+  }
+
+  const paperFormatMatch = corpus.match(/\b(A3|A4|A5|A6|B4|B5|FS|Foolscap|Legal|Letter)\b/i);
+  if (paperFormatMatch?.[1]) {
+    const fmt = paperFormatMatch[1].toUpperCase();
+    if (!sizeParts.some((s) => s.toUpperCase() === fmt)) {
+      sizeParts.unshift(fmt);
+    }
+  }
+
+  const tipMatch = corpus.match(/\b(0\.\d+\s*mm|1\.\d+\s*mm)\b/i);
+  if (tipMatch?.[1] && !sizeParts.some((s) => s.toLowerCase().includes(tipMatch[1].toLowerCase()))) {
+    sizeParts.push(tipMatch[1].replace(/\s+/g, ' '));
+  }
+
+  // 2. Pack / Unit quantity
+  let packSize = '';
+  const packPatterns = [
+    /\b((?:pack|box|set|carton|case|bundle|roll|strip|pouch|jar|can|bottle|ream)\s+of\s+\d+(?:\s*(?:pcs|pieces|units|sheets|rolls|pens|pads|bags|bottles))?)\b/i,
+    /\b(\d+\s*[x×]\s*\d+(?:\.\d+)?\s*(?:ml|l|g|kg|pcs|sheets|rolls))\b/i,
+    /\b(\d+\s*(?:pcs|pieces|sheets|rolls|pads|bags|envelopes|clips|pins|sticks|pouches|units))\b/i,
+  ];
+  for (const re of packPatterns) {
+    const m = corpus.match(re);
+    if (m?.[1]) {
+      packSize = m[1].replace(/\s+/g, ' ').trim();
+      break;
+    }
+  }
+
+  // 3. Material / Build
+  const materialMap: Array<[RegExp, string]> = [
+    [/\bmicrofiber\b/i, 'Microfiber'],
+    [/\b(?:304\s*)?stainless\s*steel\b/i, 'Stainless Steel'],
+    [/\b(?:heavy[\s-]?duty\s*)?abs\b/i, 'ABS Plastic'],
+    [/\bhdpe\b/i, 'HDPE Plastic'],
+    [/\bldpe\b/i, 'LDPE Polythene'],
+    [/\bpolypropylene\b|\bpp\s+body\b|\bpp\s+sheet\b/i, 'Polypropylene (PP)'],
+    [/\bpvc\b/i, 'PVC'],
+    [/\bcorrugated\b/i, 'Corrugated Kraft Board'],
+    [/\bkraft\s+paper\b/i, 'Kraft Paper'],
+    [/\bbopp\b/i, 'BOPP Film with Acrylic Adhesive'],
+    [/\bacrylic\b/i, 'Acrylic'],
+    [/\balumin(?:i)?um\b/i, 'Aluminum'],
+    [/\bcotton\b/i, 'Cotton Yarn'],
+    [/\bnylon\b/i, 'Nylon'],
+    [/\bwood[\s-]?free\s+paper\b|\bcopier\s+paper\b/i, 'Wood-Free Paper'],
+    [/\bliquid\s+concentrate\b|\bconcentrate\b/i, 'Liquid Concentrate'],
+  ];
+  const materials: string[] = [];
+  for (const [re, label] of materialMap) {
+    if (re.test(corpus) && !materials.includes(label)) {
+      materials.push(label);
+    }
+    if (materials.length >= 2) break;
+  }
+
+  // 4. Color
+  const colorMatch = corpus.match(/\b(black|blue|red|green|yellow|white|grey|gray|orange|pink|purple|brown|silver|transparent|clear|assorted)\b/i);
+  const color = colorMatch?.[1]
+    ? colorMatch[1].charAt(0).toUpperCase() + colorMatch[1].slice(1).toLowerCase()
+    : '';
+
+  // 5. Printer / Model Compatibility
+  const compatParts: string[] = [];
+  const tonerModelMatch = corpus.match(/\b((?:HP|Canon|Brother|Epson|Samsung|Ricoh|Kyocera|Xerox)\s+[A-Z0-9][A-Z0-9/-]{1,14}(?:\s+[A-Z0-9-]{2,12})?)\b/i);
+  if (tonerModelMatch?.[1]) compatParts.push(tonerModelMatch[1].trim());
+  const codeMatch = corpus.match(/\b((?:Q2612A|CC388A|CE278A|CF228A|W1103A|CRG[\s-]?\d+|TN[\s-]?\d+|DR[\s-]?\d+|12A|88A|78A|36A|35A|05A|80A|303|325|328|925|003|664|005))\b/i);
+  if (codeMatch?.[1] && !compatParts.some((c) => c.toLowerCase().includes(codeMatch[1].toLowerCase()))) {
+    compatParts.push(codeMatch[1].toUpperCase());
+  }
+
+  return {
+    size: sizeParts.slice(0, 2).join(', '),
+    packSize,
+    material: materials.join(', '),
+    color,
+    compatibility: compatParts.join(' / '),
+  };
+}
 
 const BANNED_CLICHE_REGEX =
   /\b(elevate|revolutionize|seamless|seamlessly|game[\s-]?changer|unmatched|cutting[\s-]?edge|next[\s-]?generation|streamline your workflow|empower|synergy|unlock|delight|ultimate solution|world[\s-]?class|state[\s-]?of[\s-]?the[\s-]?art|redefine|transform your|hassle[\s-]?free|commercial standard|standard commercial|commercial grade|regular format|standard commercial size|commercial office-grade material|1 pack \/ unit|unit in business|gst|hsn)\b/i;
@@ -233,68 +360,104 @@ function buildFactLockedDeterministicBullets(
   toneName: (typeof TONE_MODES)[number]['name']
 ): AboutThisItemBullet[] {
   const bullets: AboutThisItemBullet[] = [];
-  const brandLabel = facts.brand || 'Office Bazzar';
+  const brandLabel = facts.brand && facts.brand !== UNKNOWN_SPEC_LABEL ? facts.brand : 'Office Bazzar';
   const categoryLabel = facts.category || 'Office Stationery';
+  const hasRealSize = Boolean(facts.size && facts.size !== UNKNOWN_SPEC_LABEL);
+  const hasRealMaterial = Boolean(facts.materialBuild && facts.materialBuild !== UNKNOWN_SPEC_LABEL);
+  const hasRealPack = Boolean(facts.packSize && facts.packSize !== UNKNOWN_SPEC_LABEL);
+  const hasRealModel = Boolean(facts.modelVariant && facts.modelVariant !== UNKNOWN_SPEC_LABEL);
+  const compatOrVariant = [facts.compatibility, hasRealModel ? facts.modelVariant : '', facts.color]
+    .filter(Boolean)
+    .filter((v, idx, arr) => arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx)
+    .join(' • ');
 
-  // 1. Brand & Category
-  if (toneName === 'Technical/Spec') {
+  if (toneName === 'Spec-Focused') {
     bullets.push({
-      highlight: 'BRAND & CATEGORY',
-      text: `${brandLabel} ${title}${facts.modelVariant ? ` (${facts.modelVariant})` : ''} classified under ${categoryLabel}.`,
+      highlight: 'APPLICATION',
+      text:
+        facts.intendedUse ||
+        `${brandLabel} ${title} engineered for regular ${categoryLabel.toLowerCase()} usage across commercial offices and facilities.`,
     });
-  } else if (toneName === 'Direct Catalog') {
+
     bullets.push({
-      highlight: 'BRAND & CATEGORY',
-      text: `${title} by ${brandLabel} for ${categoryLabel} supply requirements.`,
+      highlight: 'BUILD & DIMENSIONS',
+      text: [
+        hasRealMaterial ? `Material: ${facts.materialBuild}` : 'Material: Verified on product label / available on request',
+        hasRealSize ? `Size / Capacity: ${facts.size}` : 'Size / Capacity: Check label / On request',
+      ].join('; ') + '.',
+    });
+
+    if (compatOrVariant) {
+      bullets.push({
+        highlight: 'COMPATIBILITY & VARIANT',
+        text: `Matched to ${compatOrVariant} for accurate departmental replacement and fit.`,
+      });
+    }
+
+    bullets.push({
+      highlight: 'PACKAGING & ARC SUPPLY',
+      text: hasRealPack
+        ? `Supplied as ${facts.packSize}; ready for recurring bulk orders and Annual Rate Contracts (ARC).`
+        : `Pack / UOM verified on label or on request; available for recurring corporate bulk and ARC procurement.`,
+    });
+  } else if (toneName === 'Procurement-Ready') {
+    bullets.push({
+      highlight: 'WORKPLACE USE CASE',
+      text:
+        facts.intendedUse ||
+        `Standardized ${categoryLabel.toLowerCase()} item from ${brandLabel} suited for multi-department corporate and institutional deployment.`,
+    });
+
+    bullets.push({
+      highlight: 'SPECIFICATION PROFILE',
+      text:
+        hasRealMaterial || hasRealSize
+          ? `Configured with ${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? facts.size : ''].filter(Boolean).join(' — ')} for predictable day-to-day performance.`
+          : `Exact build and dimension sheet provided on label or upon quotation request to avoid spec mismatch.`,
+    });
+
+    if (compatOrVariant) {
+      bullets.push({
+        highlight: 'MODEL & FIT',
+        text: `Variant / compatibility: ${compatOrVariant} — simplifies catalog matching during repeat indents.`,
+      });
+    }
+
+    bullets.push({
+      highlight: 'BULK & ARC SUITABILITY',
+      text: hasRealPack
+        ? `Unit of supply: ${facts.packSize}, structured for consolidated invoicing, scheduled replenishment, and Pan-India B2B dispatch.`
+        : `Available for scheduled bulk procurement, consolidated B2B billing, and Annual Rate Contract (ARC) supply.`,
     });
   } else {
+    // Concise B2B
     bullets.push({
-      highlight: 'BRAND & CATEGORY',
-      text: `Supplied as ${brandLabel} ${title} within the ${categoryLabel} procurement range.`,
-    });
-  }
-
-  // 2. Size & Pack Size (only when grounded facts exist)
-  if (facts.size || facts.packSize) {
-    const sizePart = facts.size ? `Size / capacity: ${facts.size}` : '';
-    const packPart = facts.packSize ? `Pack configuration: ${facts.packSize}` : '';
-    const combined = [sizePart, packPart].filter(Boolean).join('; ');
-    bullets.push({
-      highlight: 'SIZE & PACK SIZE',
+      highlight: 'DAILY USE CASE',
       text:
-        toneName === 'Direct Catalog'
-          ? `${[facts.size, facts.packSize].filter(Boolean).join(' • ')} for straightforward stock counting and issue.`
-          : `${combined} for standardized inventory tracking and replenishment.`,
+        facts.intendedUse ||
+        `${title} by ${brandLabel} for dependable day-to-day ${categoryLabel.toLowerCase()} operations.`,
     });
-  }
 
-  // 3. Visible Form / Material
-  if (facts.materialBuild) {
     bullets.push({
-      highlight: 'MATERIAL & BUILD',
+      highlight: 'BUILD & SIZE',
       text:
-        toneName === 'Technical/Spec'
-          ? `Constructed with ${facts.materialBuild} suited to routine institutional handling.`
-          : toneName === 'Direct Catalog'
-          ? `Built with ${facts.materialBuild} for everyday office durability.`
-          : `Features ${facts.materialBuild} built for consistent daily workplace use.`,
+        hasRealMaterial || hasRealSize
+          ? `${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? `Size: ${facts.size}` : ''].filter(Boolean).join(' • ')} for consistent workplace handling.`
+          : `Dimensions and build details confirmed on packaging label or on request.`,
     });
-  }
 
-  // 4. Intended Workplace Use
-  const useText =
-    facts.intendedUse ||
-    `Designed for daily ${categoryLabel.toLowerCase()} operations across offices, institutions, and commercial facilities.`;
-  bullets.push({
-    highlight: 'WORKPLACE USE',
-    text: useText.endsWith('.') ? useText : `${useText}.`,
-  });
+    if (compatOrVariant) {
+      bullets.push({
+        highlight: 'COMPATIBILITY',
+        text: `Fits ${compatOrVariant} requirements cleanly without guesswork.`,
+      });
+    }
 
-  // 5. Model / Variant if not already covered and we have fewer than 4 bullets
-  if (bullets.length < 4 && facts.modelVariant) {
     bullets.push({
-      highlight: 'MODEL & VARIANT',
-      text: `${facts.modelVariant} variant formatted for repeatable departmental reordering.`,
+      highlight: 'BULK & REORDER READY',
+      text: hasRealPack
+        ? `Packed as ${facts.packSize} for quick stock issue, bulk procurement, and ARC fulfillment.`
+        : `Ready for bulk office orders and scheduled ARC replenishment across branches.`,
     });
   }
 
@@ -335,13 +498,21 @@ export async function POST(request: NextRequest) {
     }
 
     const imageHints = [imageUrl, ...galleryUrls].filter(Boolean);
+    const parsedSignals = extractStructuredSignalsFromContext({
+      title,
+      sku,
+      category: categoryInput,
+      subcategory,
+      packSize: packSizeInput,
+      imageHints,
+    });
     const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
     let visionError: string | undefined;
     let clicheRetried = false;
 
     const keepExistingReal = (key: string): string => {
       const val = String(existingSpecs[key] || '').trim();
-      return val && !isGenericSpecPlaceholder(val) ? val : '';
+      return val && val !== UNKNOWN_SPEC_LABEL && !isGenericSpecPlaceholder(val) ? val : '';
     };
 
     const allowedSourceCorpus = [
@@ -350,6 +521,11 @@ export async function POST(request: NextRequest) {
       categoryInput,
       subcategory,
       packSizeInput,
+      parsedSignals.size,
+      parsedSignals.packSize,
+      parsedSignals.material,
+      parsedSignals.color,
+      parsedSignals.compatibility,
       ...Object.values(existingSpecs).map((v) => String(v || '')),
     ].join(' ');
 
@@ -385,6 +561,9 @@ export async function POST(request: NextRequest) {
           `Current Brand Input: ${brandInput || '(unspecified)'}`,
           `Current Category Input: ${categoryInput || '(unspecified)'}`,
           `Current Pack Input: ${packSizeInput || '(unspecified)'}`,
+          parsedSignals.size || parsedSignals.packSize || parsedSignals.material || parsedSignals.color || parsedSignals.compatibility
+            ? `Parsed Title/Filename Signals: ${JSON.stringify(parsedSignals)}`
+            : '',
           existingNonGenericSummary ? `Existing Verified Specs:\n${existingNonGenericSummary}` : '',
           ``,
           `EXTRACTION RULES (STRICT):`,
@@ -431,36 +610,51 @@ export async function POST(request: NextRequest) {
         const stage1Raw = stage1Response.text?.trim();
         if (stage1Raw) {
           const parsedFacts = JSON.parse(stage1Raw);
+          const resolvedModel =
+            sanitizeAiSpecValue(parsedFacts?.modelVariant) ||
+            keepExistingReal('Model / Variant') ||
+            [parsedSignals.compatibility, parsedSignals.color].filter(Boolean).join(' • ');
           const extractedFacts: ExtractedProductFacts = {
             brand: sanitizeAiSpecValue(parsedFacts?.brand) || keepExistingReal('Brand') || '',
             category: normalizeCanonicalCategory(parsedFacts?.category, categoryInput),
-            modelVariant: sanitizeAiSpecValue(parsedFacts?.modelVariant) || keepExistingReal('Model / Variant'),
-            materialBuild: sanitizeAiSpecValue(parsedFacts?.materialBuild) || keepExistingReal('Material / Build'),
-            size: sanitizeAiSpecValue(parsedFacts?.size) || keepExistingReal('Size / Capacity'),
-            packSize: sanitizeAiSpecValue(parsedFacts?.packSize) || keepExistingReal('Pack Size / UOM'),
+            modelVariant: resolvedModel,
+            materialBuild:
+              sanitizeAiSpecValue(parsedFacts?.materialBuild) ||
+              keepExistingReal('Material / Build') ||
+              parsedSignals.material,
+            size:
+              sanitizeAiSpecValue(parsedFacts?.size) ||
+              keepExistingReal('Size / Capacity') ||
+              parsedSignals.size,
+            packSize:
+              sanitizeAiSpecValue(parsedFacts?.packSize) ||
+              keepExistingReal('Pack Size / UOM') ||
+              parsedSignals.packSize,
+            color: parsedSignals.color,
+            compatibility: parsedSignals.compatibility,
             intendedUse:
               typeof parsedFacts?.intendedUse === 'string'
                 ? parsedFacts.intendedUse.replace(/\bOB-[A-Z0-9-]+\b/gi, '').trim().slice(0, 180)
                 : '',
           };
 
-          // Respect lockedSpecKeys strictly during Stage 2 mapping
+          // Respect lockedSpecKeys strictly; never fabricate unknown dimensions — mark as "Check label / On request"
           const specifications: StandardizedProductSpecs = {
             Brand: lockedSpecKeys['brand']
               ? String(existingSpecs['Brand'] || existingSpecs['brand'] || brandInput || '').trim()
-              : extractedFacts.brand || brandInput || '',
+              : extractedFacts.brand || brandInput || UNKNOWN_SPEC_LABEL,
             'Model / Variant': lockedSpecKeys['model / variant']
               ? String(existingSpecs['Model / Variant'] || '').trim()
-              : extractedFacts.modelVariant,
+              : extractedFacts.modelVariant || UNKNOWN_SPEC_LABEL,
             'Material / Build': lockedSpecKeys['material / build']
               ? String(existingSpecs['Material / Build'] || '').trim()
-              : extractedFacts.materialBuild,
+              : extractedFacts.materialBuild || UNKNOWN_SPEC_LABEL,
             'Size / Capacity': lockedSpecKeys['size / capacity']
               ? String(existingSpecs['Size / Capacity'] || '').trim()
-              : extractedFacts.size,
+              : extractedFacts.size || UNKNOWN_SPEC_LABEL,
             'Pack Size / UOM': lockedSpecKeys['pack size / uom']
               ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-              : extractedFacts.packSize,
+              : extractedFacts.packSize || UNKNOWN_SPEC_LABEL,
           };
 
           const factCorpus = `${allowedSourceCorpus} ${JSON.stringify(extractedFacts)}`;
@@ -545,7 +739,7 @@ export async function POST(request: NextRequest) {
 
           const needsManualFields = (
             ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
-          ).filter((k) => !specifications[k]);
+          ).filter((k) => !specifications[k] || specifications[k] === UNKNOWN_SPEC_LABEL);
 
           devLog(
             `[ProductAdmin Analyze] engine=gemini_vision tone=${activeTone.name} images=${loadedImages.length} retried=${clicheRetried} extractedFacts=${JSON.stringify(extractedFacts)}`
@@ -583,13 +777,47 @@ export async function POST(request: NextRequest) {
       forceRegenerate: true,
     });
 
+    const resolvedFallbackSpecs: StandardizedProductSpecs = {
+      Brand: lockedSpecKeys['brand']
+        ? String(existingSpecs['Brand'] || existingSpecs['brand'] || brandInput || '').trim()
+        : fallback.specifications.Brand || brandInput || UNKNOWN_SPEC_LABEL,
+      'Model / Variant': lockedSpecKeys['model / variant']
+        ? String(existingSpecs['Model / Variant'] || '').trim()
+        : fallback.specifications['Model / Variant'] ||
+          [parsedSignals.compatibility, parsedSignals.color].filter(Boolean).join(' • ') ||
+          UNKNOWN_SPEC_LABEL,
+      'Material / Build': lockedSpecKeys['material / build']
+        ? String(existingSpecs['Material / Build'] || '').trim()
+        : fallback.specifications['Material / Build'] || parsedSignals.material || UNKNOWN_SPEC_LABEL,
+      'Size / Capacity': lockedSpecKeys['size / capacity']
+        ? String(existingSpecs['Size / Capacity'] || '').trim()
+        : fallback.specifications['Size / Capacity'] || parsedSignals.size || UNKNOWN_SPEC_LABEL,
+      'Pack Size / UOM': lockedSpecKeys['pack size / uom']
+        ? String(existingSpecs['Pack Size / UOM'] || '').trim()
+        : fallback.specifications['Pack Size / UOM'] || parsedSignals.packSize || UNKNOWN_SPEC_LABEL,
+    };
+
     const fallbackFacts: ExtractedProductFacts = {
-      brand: fallback.specifications.Brand || '',
+      brand: resolvedFallbackSpecs.Brand === UNKNOWN_SPEC_LABEL ? '' : resolvedFallbackSpecs.Brand,
       category: normalizeCanonicalCategory(categoryInput, title),
-      modelVariant: fallback.specifications['Model / Variant'] || '',
-      materialBuild: fallback.specifications['Material / Build'] || '',
-      size: fallback.specifications['Size / Capacity'] || '',
-      packSize: fallback.specifications['Pack Size / UOM'] || '',
+      modelVariant:
+        resolvedFallbackSpecs['Model / Variant'] === UNKNOWN_SPEC_LABEL
+          ? ''
+          : resolvedFallbackSpecs['Model / Variant'],
+      materialBuild:
+        resolvedFallbackSpecs['Material / Build'] === UNKNOWN_SPEC_LABEL
+          ? ''
+          : resolvedFallbackSpecs['Material / Build'],
+      size:
+        resolvedFallbackSpecs['Size / Capacity'] === UNKNOWN_SPEC_LABEL
+          ? ''
+          : resolvedFallbackSpecs['Size / Capacity'],
+      packSize:
+        resolvedFallbackSpecs['Pack Size / UOM'] === UNKNOWN_SPEC_LABEL
+          ? ''
+          : resolvedFallbackSpecs['Pack Size / UOM'],
+      color: parsedSignals.color,
+      compatibility: parsedSignals.compatibility,
       intendedUse: '',
     };
 
@@ -597,7 +825,7 @@ export async function POST(request: NextRequest) {
 
     const needsManualFields = (
       ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
-    ).filter((k) => !fallback.specifications[k]);
+    ).filter((k) => !resolvedFallbackSpecs[k] || resolvedFallbackSpecs[k] === UNKNOWN_SPEC_LABEL);
 
     devLog(
       `[ProductAdmin Analyze] engine=heuristic_fallback tone=${activeTone.name} extractedFacts=${JSON.stringify(fallbackFacts)}`
@@ -612,7 +840,7 @@ export async function POST(request: NextRequest) {
       apiKeyMissing: !geminiApiKey,
       visionError,
       extractedFacts: fallbackFacts,
-      specifications: fallback.specifications,
+      specifications: resolvedFallbackSpecs,
       bullets: fallbackBullets,
       needsManualFields,
     });

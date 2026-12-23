@@ -300,15 +300,22 @@ export default function ProductAdminDashboardClient({
         const derivedVal = rawDerived && !isGenericSpecPlaceholder(rawDerived) ? rawDerived : '';
         if (existingIdx !== -1) {
           if (isLocked) continue;
-          const existingIsGeneric = isGenericSpecPlaceholder(next[existingIdx].value);
+          const currentVal = next[existingIdx].value.trim();
+          const existingIsPlaceholder =
+            !currentVal ||
+            currentVal === 'Check label / On request' ||
+            isGenericSpecPlaceholder(currentVal);
           if (!derivedVal) {
-            // Never retain a banned placeholder like "Commercial Standard" when image/title has no measurable value
-            if (existingIsGeneric) {
+            if (isGenericSpecPlaceholder(currentVal)) {
               next[existingIdx] = { key: specKey, value: '' };
             }
             continue;
           }
-          if (onlyEmptyOrGeneric && next[existingIdx].value.trim() && !existingIsGeneric) {
+          // Never overwrite an already-verified manual/existing value with "Check label / On request"
+          if (derivedVal === 'Check label / On request' && !existingIsPlaceholder) {
+            continue;
+          }
+          if (onlyEmptyOrGeneric && !existingIsPlaceholder) {
             continue;
           }
           next[existingIdx] = { key: specKey, value: derivedVal };
@@ -350,7 +357,9 @@ export default function ProductAdminDashboardClient({
   }) => {
     const trimmedName = formName.trim();
     const targetImgUrl = (opts.overrideImageUrl ?? formImageUrl).trim();
-    const targetDataUrl = opts.overrideImageDataUrl || (formImageFile ? await fileToDataUrl(formImageFile) : '');
+    const rawDataUrl = opts.overrideImageDataUrl || (formImageFile ? await fileToDataUrl(formImageFile) : '');
+    // Cap inline image payload to <= 2.5 MB before sending to /api/product-admin/analyze-product (2 GB server safety)
+    const targetDataUrl = rawDataUrl.length <= 2_500_000 ? rawDataUrl : '';
 
     if (!trimmedName && !targetImgUrl && !targetDataUrl) {
       if (!opts.silentToast) {
