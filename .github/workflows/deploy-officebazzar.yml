@@ -172,14 +172,42 @@ jobs:
           # 4. Remove any leftover transfer archives
           rm -f "$APP_DIR/next-build.tar.gz" "$APP_DIR/.next.zip" "$APP_DIR/server-src.zip" 2>/dev/null || true
 
+          # Verify extracted .next build BEFORE stopping the currently running app
+          if [ ! -f "$APP_DIR/.next/BUILD_ID" ] || [ ! -d "$APP_DIR/.next/server" ] || [ ! -d "$APP_DIR/.next/static" ]; then
+            echo "[deploy] ERROR: Extracted .next output is incomplete — leaving running app untouched." >&2
+            exit 1
+          fi
           echo "[deploy] Active BUILD_ID=$(cat .next/BUILD_ID)"
 
-          # Cleanly reload Node.js on Port 3000 so fresh .next/BUILD_ID is served (never stale chunks)
+          # Cleanly reload Node.js on Port 3000 and auto-start via ~/start-officebazzar.sh if needed (prevents 503)
+          pkill -TERM -f '[n]ext-server' >/dev/null 2>&1 || true
           fuser -k 3000/tcp >/dev/null 2>&1 || true
-          pkill -f "next-server" >/dev/null 2>&1 || true
-          pkill -f "next start" >/dev/null 2>&1 || true
           mkdir -p "$APP_DIR/tmp" && touch "$APP_DIR/tmp/restart.txt" 2>/dev/null || true
-          echo "[deploy] Port 3000 reload signalled cleanly."
+          sleep 2
+
+          IS_LISTENING=0
+          if command -v curl >/dev/null 2>&1 && curl -sS -o /dev/null -m 3 http://127.0.0.1:3000/api/health 2>/dev/null; then
+            IS_LISTENING=1
+          elif pgrep -f '[n]ext-server' >/dev/null 2>&1; then
+            IS_LISTENING=1
+          fi
+
+          if [ "$IS_LISTENING" = "0" ] && [ -f "$HOME/start-officebazzar.sh" ]; then
+            echo "[deploy] Starting next-server via $HOME/start-officebazzar.sh..."
+            nohup sh "$HOME/start-officebazzar.sh" </dev/null >> "$HOME/next_live.log" 2>&1 &
+          fi
+
+          # Bounded local readiness wait (max 5 x 3s = 15s) before SSH exits
+          LOCAL_CODE="000"
+          for attempt in 1 2 3 4 5; do
+            sleep 3
+            LOCAL_CODE="$(curl -sS -o /dev/null -w '%{http_code}' -m 10 http://127.0.0.1:3000/api/health 2>/dev/null || echo '000')"
+            echo "[deploy] Local 127.0.0.1:3000/api/health attempt ${attempt}/5 -> HTTP ${LOCAL_CODE}"
+            if [ "$LOCAL_CODE" = "200" ]; then
+              break
+            fi
+          done
+          echo "[deploy] Port 3000 reload & startup complete."
           EOF
 
       - name: Post-deploy health verification (https://www.officebazzar.com/api/health)

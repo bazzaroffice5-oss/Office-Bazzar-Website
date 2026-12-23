@@ -635,10 +635,12 @@ export async function getBlogPostBySlug(
   const cleanSlug = normalizeBlogSlugCandidate(slug);
   if (!cleanSlug) return null;
 
-  // Fast path: check warm memoized published posts cache first (0 disk/network I/O)
+  // Fast path: check warm memoized published posts cache first (respects instant blogCacheVersion invalidation)
+  const currentCacheVersion = getBlogCacheVersion();
   if (
     !includeDrafts &&
     publishedPostsCache &&
+    publishedPostsCache.version === currentCacheVersion &&
     Date.now() - publishedPostsCache.fetchedAt < BLOG_CACHE_TTL_MS
   ) {
     const warmMatch = publishedPostsCache.posts.find(

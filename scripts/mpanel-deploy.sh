@@ -109,7 +109,7 @@ else
 fi
 
 if [ ! -f ".next/BUILD_ID" ] || [ ! -d ".next/server" ] || [ ! -d ".next/static" ]; then
-  echo "[mpanel-deploy] ERROR: .next build output is incomplete!" >&2
+  echo "[mpanel-deploy] ERROR: .next build output is incomplete — aborting before restart so running app stays online!" >&2
   exit 1
 fi
 

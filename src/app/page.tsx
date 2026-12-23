@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import dynamic from 'next/dynamic';
+import nextDynamic from 'next/dynamic';
 import HeroSection from '@/components/home/HeroSection';
 import CategoriesSection from '@/components/home/CategoriesSection';
 import { SITE_CONFIG, getLocalBusinessJsonLd } from '@/lib/seo/config';
@@ -8,16 +8,17 @@ import JsonLd from '@/components/seo/JsonLd';
 import { getCategories, CATEGORIES } from '@/lib/db/store';
 import { getBlogPosts, normalizeBlogSlugCandidate } from '@/lib/keystatic/reader';
 
-const OurBrandsSection = dynamic(() => import('@/components/home/OurBrandsSection'));
-const ProcessTimelineSection = dynamic(() => import('@/components/home/ProcessTimelineSection'));
-const ProcurementBenefitsSection = dynamic(() => import('@/components/home/ProcurementBenefitsSection'));
-const AboutSummarySection = dynamic(() => import('@/components/home/AboutSummarySection'));
-const HomeBlogSection = dynamic(() => import('@/components/home/HomeBlogSection'));
-const HomeFaqSection = dynamic(() => import('@/components/home/HomeFaqSection'));
+const OurBrandsSection = nextDynamic(() => import('@/components/home/OurBrandsSection'));
+const ProcessTimelineSection = nextDynamic(() => import('@/components/home/ProcessTimelineSection'));
+const ProcurementBenefitsSection = nextDynamic(() => import('@/components/home/ProcurementBenefitsSection'));
+const AboutSummarySection = nextDynamic(() => import('@/components/home/AboutSummarySection'));
+const HomeBlogSection = nextDynamic(() => import('@/components/home/HomeBlogSection'));
+const HomeFaqSection = nextDynamic(() => import('@/components/home/HomeFaqSection'));
 
 const HOMEPAGE_TITLE = 'Office Bazzar | Corporate Office Supplies India';
 
-export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation on admin updates
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 const HOMEPAGE_DESCRIPTION =
   'Office Bazzar provides office stationery, housekeeping and hygiene products, printer consumables and packaging supplies for businesses across India. Explore corporate and bulk procurement solutions.';
 const HOMEPAGE_CANONICAL = `${SITE_CONFIG.url}/`;
