@@ -25,7 +25,7 @@ const CANONICAL_CATEGORIES = [
 
 type CanonicalCategory = (typeof CANONICAL_CATEGORIES)[number];
 
-const UNKNOWN_SPEC_LABEL = 'Check label / On request';
+const UNKNOWN_SPEC_LABEL = 'Verify on pack / On request';
 
 interface ExtractedProductFacts {
   brand: string;
@@ -37,23 +37,28 @@ interface ExtractedProductFacts {
   color: string;
   compatibility: string;
   intendedUse: string;
+  isHousekeepingTool?: boolean;
+  bristleOrSweepType?: string;
+  handleLength?: string;
+  headWidth?: string;
+  useEnvironment?: string;
 }
 
 const TONE_MODES = [
   {
     name: 'Concise B2B',
     directive:
-      'Concise B2B tone — crisp, direct office-supply bullets covering daily use case, build/size, compatibility, and bulk/ARC replenishment in short punchy sentences.',
+      'Concise B2B tone — crisp, direct buyer-focused bullets covering real workplace use case, build/dimensions, fit/compatibility, and bulk/ARC replenishment. No filler or repetition.',
   },
   {
     name: 'Spec-Focused',
     directive:
-      'Spec-Focused tone — specification-first phrasing leading with measurable material, dimensions/GSM/volume, model/printer compatibility, and pack/UOM format. Zero filler.',
+      'Spec-Focused tone — specification-first phrasing leading with measurable material, handle/head/size dimensions (or Verify on pack / On request when unconfirmed), bristle/model variant, and pack UOM.',
   },
   {
     name: 'Procurement-Ready',
     directive:
-      'Procurement-Ready tone — structured corporate buying language focused on departmental standardization, compatibility verification, stock control, and bulk/ARC supply suitability.',
+      'Procurement-Ready tone — structured corporate buying language highlighting facility/office standardization, durability, repeat-order consistency, and bulk/ARC suitability.',
   },
 ] as const;
 
@@ -70,6 +75,11 @@ function extractStructuredSignalsFromContext(input: {
   material: string;
   color: string;
   compatibility: string;
+  isHousekeepingTool: boolean;
+  bristleOrSweepType: string;
+  handleLength: string;
+  headWidth: string;
+  useEnvironment: string;
 } {
   const filenameTokens = input.imageHints
     .map((u) => {
@@ -84,12 +94,72 @@ function extractStructuredSignalsFromContext(input: {
     .replace(/\s+/g, ' ')
     .trim();
 
-  // 1. Dimensions / GSM / Volume / Capacity
+  const lowerAll = `${corpus} ${input.category}`.toLowerCase();
+  const isHousekeepingTool =
+    /\b(broom|jhadu|mop|wiper|squeegee|brush|scrubber|duster|stick|rod|handle|sweeper|cobweb|dustpan)\b/.test(lowerAll);
+
+  // Housekeeping broom / stick / mop specific signals
+  let bristleOrSweepType = '';
+  if (/\bcoco\b|\bcoconut\b|\bseekh\b|\bkhajoor\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Natural Coco / Stiff Sweep Bristles';
+  } else if (/\bphool\b|\bgrass\b|\bsoft\s+broom\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Soft Grass / Fine-Dust Bristles';
+  } else if (/\bhard\s+(?:broom|bristle|brush|floor)\b|\bpush\s+broom\b|\broad\s+broom\b|\byard\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Heavy-Duty Stiff Bristles';
+  } else if (/\bnylon\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Nylon Bristles';
+  } else if (/\bmicrofiber\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Absorbent Microfiber Pad';
+  } else if (/\bcotton\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Cotton Wet-Mop Yarn';
+  } else if (/\brubber\b|\bwiper\b|\bsqueegee\b/.test(lowerAll)) {
+    bristleOrSweepType = 'Flexible Rubber Wiper Blade';
+  } else if (/\bpvc\b|\bplastic\b/.test(lowerAll) && isHousekeepingTool) {
+    bristleOrSweepType = 'Synthetic PVC Bristles';
+  }
+
+  let handleLength = '';
+  const handleMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*(?:ft|feet|cm|inch|inches|in|mm)\s*(?:long\s+)?(?:handle|stick|rod|pole))\b/i)
+    || corpus.match(/\b((?:handle|stick|rod|pole)\s*[:-]?\s*\d+(?:\.\d+)?\s*(?:ft|feet|cm|inch|inches|in|mm))\b/i);
+  if (handleMatch?.[1]) {
+    handleLength = handleMatch[1].replace(/\s+/g, ' ').trim();
+  } else if (/\btelescopic\b|\bextendable\b/i.test(corpus) && isHousekeepingTool) {
+    handleLength = 'Telescopic Extendable Handle';
+  } else if (/\blong\s+handle\b|\bwith\s+(?:stick|rod|handle)\b/i.test(corpus) && isHousekeepingTool) {
+    handleLength = 'Long Handle (exact length on pack / on request)';
+  }
+
+  let headWidth = '';
+  const headMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*(?:inch|inches|in|cm|mm)\s*(?:head|width|wide|blade|frame|brush|broom|wiper))\b/i);
+  if (headMatch?.[1]) {
+    headWidth = headMatch[1].replace(/\s+/g, ' ').trim();
+  }
+
+  let useEnvironment = '';
+  if (isHousekeepingTool) {
+    if (/\boutdoor\b|\bhard\b|\bcoco\b|\broad\b|\byard\b|\bparking\b|\bconcrete\b|\brough\b/.test(lowerAll)) {
+      useEnvironment = 'Outdoor courtyards, parking areas, and rough concrete floors';
+    } else if (/\btoilet\b|\bwashroom\b|\bbathroom\b|\bcommode\b/.test(lowerAll)) {
+      useEnvironment = 'Commercial washrooms and restroom sanitation';
+    } else if (/\bglass\b|\bwindow\b/.test(lowerAll)) {
+      useEnvironment = 'Glass partitions, windows, and smooth commercial surfaces';
+    } else {
+      useEnvironment = 'Indoor office floors, corridors, and commercial facility upkeep';
+    }
+  }
+
+  // 1. Dimensions / GSM / Volume / Capacity (skip paper formats/GSM for housekeeping tools)
   const sizeParts: string[] = [];
+  if (handleLength && /\d/.test(handleLength)) sizeParts.push(handleLength);
+  if (headWidth) sizeParts.push(headWidth);
+
   const dimMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*[x×]\s*\d+(?:\.\d+)?(?:\s*[x×]\s*\d+(?:\.\d+)?)?\s*(?:mm|cm|in|inch|inches|ft|m))\b/i);
   if (dimMatch?.[1]) sizeParts.push(dimMatch[1].replace(/\s+/g, ' ').replace(/x/i, '×'));
 
-  const volWeightMatch = corpus.match(/\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|gsm|micron|microns|mm|cm))\b/i);
+  const volWeightRegex = isHousekeepingTool
+    ? /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|mm|cm|ft|inch|inches))\b/i
+    : /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|gsm|micron|microns|mm|cm))\b/i;
+  const volWeightMatch = corpus.match(volWeightRegex);
   if (volWeightMatch?.[1]) {
     const normalized = volWeightMatch[1]
       .replace(/\s+/g, ' ')
@@ -101,17 +171,18 @@ function extractStructuredSignalsFromContext(input: {
     }
   }
 
-  const paperFormatMatch = corpus.match(/\b(A3|A4|A5|A6|B4|B5|FS|Foolscap|Legal|Letter)\b/i);
-  if (paperFormatMatch?.[1]) {
-    const fmt = paperFormatMatch[1].toUpperCase();
-    if (!sizeParts.some((s) => s.toUpperCase() === fmt)) {
-      sizeParts.unshift(fmt);
+  if (!isHousekeepingTool) {
+    const paperFormatMatch = corpus.match(/\b(A3|A4|A5|A6|B4|B5|FS|Foolscap|Legal|Letter)\b/i);
+    if (paperFormatMatch?.[1]) {
+      const fmt = paperFormatMatch[1].toUpperCase();
+      if (!sizeParts.some((s) => s.toUpperCase() === fmt)) {
+        sizeParts.unshift(fmt);
+      }
     }
-  }
-
-  const tipMatch = corpus.match(/\b(0\.\d+\s*mm|1\.\d+\s*mm)\b/i);
-  if (tipMatch?.[1] && !sizeParts.some((s) => s.toLowerCase().includes(tipMatch[1].toLowerCase()))) {
-    sizeParts.push(tipMatch[1].replace(/\s+/g, ' '));
+    const tipMatch = corpus.match(/\b(0\.\d+\s*mm|1\.\d+\s*mm)\b/i);
+    if (tipMatch?.[1] && !sizeParts.some((s) => s.toLowerCase().includes(tipMatch[1].toLowerCase()))) {
+      sizeParts.push(tipMatch[1].replace(/\s+/g, ' '));
+    }
   }
 
   // 2. Pack / Unit quantity
@@ -132,7 +203,9 @@ function extractStructuredSignalsFromContext(input: {
   // 3. Material / Build
   const materialMap: Array<[RegExp, string]> = [
     [/\bmicrofiber\b/i, 'Microfiber'],
-    [/\b(?:304\s*)?stainless\s*steel\b/i, 'Stainless Steel'],
+    [/\b(?:304\s*)?stainless\s*steel\b|\bss\s+(?:rod|handle|stick)\b/i, 'Stainless Steel'],
+    [/\bwooden\b|\bwood\s+(?:handle|stick)\b|\bbamboo\b/i, 'Wood / Bamboo Handle'],
+    [/\bmetal\s+(?:rod|handle|stick)\b|\bpowder[\s-]?coated\s+(?:rod|handle|steel)\b/i, 'Powder-Coated Metal Rod'],
     [/\b(?:heavy[\s-]?duty\s*)?abs\b/i, 'ABS Plastic'],
     [/\bhdpe\b/i, 'HDPE Plastic'],
     [/\bldpe\b/i, 'LDPE Polythene'],
@@ -149,8 +222,9 @@ function extractStructuredSignalsFromContext(input: {
     [/\bliquid\s+concentrate\b|\bconcentrate\b/i, 'Liquid Concentrate'],
   ];
   const materials: string[] = [];
+  if (bristleOrSweepType) materials.push(bristleOrSweepType);
   for (const [re, label] of materialMap) {
-    if (re.test(corpus) && !materials.includes(label)) {
+    if (re.test(corpus) && !materials.some((m) => m.toLowerCase().includes(label.toLowerCase()))) {
       materials.push(label);
     }
     if (materials.length >= 2) break;
@@ -162,13 +236,15 @@ function extractStructuredSignalsFromContext(input: {
     ? colorMatch[1].charAt(0).toUpperCase() + colorMatch[1].slice(1).toLowerCase()
     : '';
 
-  // 5. Printer / Model Compatibility
+  // 5. Printer / Model Compatibility (skip for housekeeping tools)
   const compatParts: string[] = [];
-  const tonerModelMatch = corpus.match(/\b((?:HP|Canon|Brother|Epson|Samsung|Ricoh|Kyocera|Xerox)\s+[A-Z0-9][A-Z0-9/-]{1,14}(?:\s+[A-Z0-9-]{2,12})?)\b/i);
-  if (tonerModelMatch?.[1]) compatParts.push(tonerModelMatch[1].trim());
-  const codeMatch = corpus.match(/\b((?:Q2612A|CC388A|CE278A|CF228A|W1103A|CRG[\s-]?\d+|TN[\s-]?\d+|DR[\s-]?\d+|12A|88A|78A|36A|35A|05A|80A|303|325|328|925|003|664|005))\b/i);
-  if (codeMatch?.[1] && !compatParts.some((c) => c.toLowerCase().includes(codeMatch[1].toLowerCase()))) {
-    compatParts.push(codeMatch[1].toUpperCase());
+  if (!isHousekeepingTool) {
+    const tonerModelMatch = corpus.match(/\b((?:HP|Canon|Brother|Epson|Samsung|Ricoh|Kyocera|Xerox)\s+[A-Z0-9][A-Z0-9/-]{1,14}(?:\s+[A-Z0-9-]{2,12})?)\b/i);
+    if (tonerModelMatch?.[1]) compatParts.push(tonerModelMatch[1].trim());
+    const codeMatch = corpus.match(/\b((?:Q2612A|CC388A|CE278A|CF228A|W1103A|CRG[\s-]?\d+|TN[\s-]?\d+|DR[\s-]?\d+|12A|88A|78A|36A|35A|05A|80A|303|325|328|925|003|664|005))\b/i);
+    if (codeMatch?.[1] && !compatParts.some((c) => c.toLowerCase().includes(codeMatch[1].toLowerCase()))) {
+      compatParts.push(codeMatch[1].toUpperCase());
+    }
   }
 
   return {
@@ -177,6 +253,11 @@ function extractStructuredSignalsFromContext(input: {
     material: materials.join(', '),
     color,
     compatibility: compatParts.join(' / '),
+    isHousekeepingTool,
+    bristleOrSweepType,
+    handleLength,
+    headWidth,
+    useEnvironment,
   };
 }
 
@@ -314,9 +395,11 @@ function sanitizeAiSpecValue(val: unknown): string {
   if (parts.length > 1) {
     cleaned = Array.from(new Set(parts)).slice(0, 3).join(', ');
   }
-  if (cleaned.length > 85) {
-    cleaned = cleaned.slice(0, 85).replace(/\s+\S*$/, '').trim();
+  if (cleaned.length > 95) {
+    const cut = cleaned.slice(0, 95);
+    cleaned = cut.replace(/\s+\S*$/, '').replace(/[,;:\-–—]+$/g, '').trim();
   }
+  cleaned = cleaned.replace(/[,;:\-–—\u2026]+$/g, '').replace(/\.{2,}$/g, '').trim();
   if (isGenericSpecPlaceholder(cleaned)) return '';
   if (/unit\s+in\s+business|\bgst\b|\bhsn\b/i.test(cleaned)) return '';
   return cleaned;
@@ -371,26 +454,43 @@ function buildFactLockedDeterministicBullets(
     .filter((v, idx, arr) => arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx)
     .join(' • ');
 
+  const isHKTool = Boolean(facts.isHousekeepingTool);
+
   if (toneName === 'Spec-Focused') {
     bullets.push({
-      highlight: 'APPLICATION',
+      highlight: isHKTool ? 'SWEEP & SURFACE USE' : 'APPLICATION',
       text:
         facts.intendedUse ||
-        `${brandLabel} ${title} engineered for regular ${categoryLabel.toLowerCase()} usage across commercial offices and facilities.`,
+        (isHKTool && facts.useEnvironment
+          ? `${brandLabel} ${title} built for ${facts.useEnvironment.toLowerCase()}.`
+          : `${brandLabel} ${title} engineered for regular ${categoryLabel.toLowerCase()} usage across commercial offices and facilities.`),
     });
 
     bullets.push({
-      highlight: 'BUILD & DIMENSIONS',
-      text: [
-        hasRealMaterial ? `Material: ${facts.materialBuild}` : 'Material: Verified on product label / available on request',
-        hasRealSize ? `Size / Capacity: ${facts.size}` : 'Size / Capacity: Check label / On request',
-      ].join('; ') + '.',
+      highlight: isHKTool ? 'BRISTLE, HANDLE & SIZE' : 'BUILD & DIMENSIONS',
+      text: isHKTool
+        ? [
+            hasRealMaterial ? `Construction: ${facts.materialBuild}` : 'Construction: Verify on pack / On request',
+            facts.handleLength ? `Handle: ${facts.handleLength}` : '',
+            facts.headWidth ? `Head width: ${facts.headWidth}` : '',
+            hasRealSize && !facts.handleLength && !facts.headWidth
+              ? `Dimensions: ${facts.size}`
+              : !facts.handleLength && !facts.headWidth
+              ? 'Dimensions: Verify on pack / On request'
+              : '',
+          ]
+            .filter(Boolean)
+            .join('; ') + '.'
+        : [
+            hasRealMaterial ? `Material: ${facts.materialBuild}` : 'Material: Verify on pack / On request',
+            hasRealSize ? `Size / Capacity: ${facts.size}` : 'Size / Capacity: Verify on pack / On request',
+          ].join('; ') + '.',
     });
 
     if (compatOrVariant) {
       bullets.push({
-        highlight: 'COMPATIBILITY & VARIANT',
-        text: `Matched to ${compatOrVariant} for accurate departmental replacement and fit.`,
+        highlight: isHKTool ? 'FINISH & VARIANT' : 'COMPATIBILITY & VARIANT',
+        text: `Specification match: ${compatOrVariant} for accurate departmental replacement and fit.`,
       });
     }
 
@@ -398,22 +498,24 @@ function buildFactLockedDeterministicBullets(
       highlight: 'PACKAGING & ARC SUPPLY',
       text: hasRealPack
         ? `Supplied as ${facts.packSize}; ready for recurring bulk orders and Annual Rate Contracts (ARC).`
-        : `Pack / UOM verified on label or on request; available for recurring corporate bulk and ARC procurement.`,
+        : `Pack / UOM: Verify on pack / On request; supplied for recurring corporate bulk and ARC procurement.`,
     });
   } else if (toneName === 'Procurement-Ready') {
     bullets.push({
-      highlight: 'WORKPLACE USE CASE',
+      highlight: isHKTool ? 'FACILITY DEPLOYMENT' : 'WORKPLACE USE CASE',
       text:
         facts.intendedUse ||
-        `Standardized ${categoryLabel.toLowerCase()} item from ${brandLabel} suited for multi-department corporate and institutional deployment.`,
+        (isHKTool && facts.useEnvironment
+          ? `Commercial-duty ${title} by ${brandLabel} for ${facts.useEnvironment.toLowerCase()}.`
+          : `Standardized ${categoryLabel.toLowerCase()} item from ${brandLabel} suited for multi-department corporate and institutional deployment.`),
     });
 
     bullets.push({
-      highlight: 'SPECIFICATION PROFILE',
+      highlight: isHKTool ? 'DURABILITY & ERGONOMICS' : 'SPECIFICATION PROFILE',
       text:
         hasRealMaterial || hasRealSize
-          ? `Configured with ${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? facts.size : ''].filter(Boolean).join(' — ')} for predictable day-to-day performance.`
-          : `Exact build and dimension sheet provided on label or upon quotation request to avoid spec mismatch.`,
+          ? `Configured with ${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? facts.size : ''].filter(Boolean).join(' — ')} for dependable daily shift handling.`
+          : `Unconfirmed dimensions are marked Verify on pack / On request so procurement teams receive accurate specs before dispatch.`,
     });
 
     if (compatOrVariant) {
@@ -432,24 +534,26 @@ function buildFactLockedDeterministicBullets(
   } else {
     // Concise B2B
     bullets.push({
-      highlight: 'DAILY USE CASE',
+      highlight: isHKTool ? 'CLEANING PURPOSE' : 'DAILY USE CASE',
       text:
         facts.intendedUse ||
-        `${title} by ${brandLabel} for dependable day-to-day ${categoryLabel.toLowerCase()} operations.`,
+        (isHKTool && facts.useEnvironment
+          ? `${title} by ${brandLabel} for ${facts.useEnvironment.toLowerCase()}.`
+          : `${title} by ${brandLabel} for dependable day-to-day ${categoryLabel.toLowerCase()} operations.`),
     });
 
     bullets.push({
-      highlight: 'BUILD & SIZE',
+      highlight: isHKTool ? 'BUILD & REACH' : 'BUILD & SIZE',
       text:
         hasRealMaterial || hasRealSize
-          ? `${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? `Size: ${facts.size}` : ''].filter(Boolean).join(' • ')} for consistent workplace handling.`
-          : `Dimensions and build details confirmed on packaging label or on request.`,
+          ? `${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? `Size: ${facts.size}` : ''].filter(Boolean).join(' • ')} for reliable everyday handling.`
+          : `Exact dimensions and handle/head measurements: Verify on pack / On request.`,
     });
 
     if (compatOrVariant) {
       bullets.push({
-        highlight: 'COMPATIBILITY',
-        text: `Fits ${compatOrVariant} requirements cleanly without guesswork.`,
+        highlight: isHKTool ? 'VARIANT' : 'COMPATIBILITY',
+        text: `Matched to ${compatOrVariant} for consistent repeat ordering.`,
       });
     }
 
@@ -457,7 +561,7 @@ function buildFactLockedDeterministicBullets(
       highlight: 'BULK & REORDER READY',
       text: hasRealPack
         ? `Packed as ${facts.packSize} for quick stock issue, bulk procurement, and ARC fulfillment.`
-        : `Ready for bulk office orders and scheduled ARC replenishment across branches.`,
+        : `Ready for bulk facility/office orders and scheduled ARC replenishment across locations.`,
     });
   }
 
@@ -512,7 +616,12 @@ export async function POST(request: NextRequest) {
 
     const keepExistingReal = (key: string): string => {
       const val = String(existingSpecs[key] || '').trim();
-      return val && val !== UNKNOWN_SPEC_LABEL && !isGenericSpecPlaceholder(val) ? val : '';
+      return val &&
+        val !== UNKNOWN_SPEC_LABEL &&
+        val !== 'Check label / On request' &&
+        !isGenericSpecPlaceholder(val)
+        ? val
+        : '';
     };
 
     const allowedSourceCorpus = [
@@ -632,6 +741,11 @@ export async function POST(request: NextRequest) {
               parsedSignals.packSize,
             color: parsedSignals.color,
             compatibility: parsedSignals.compatibility,
+            isHousekeepingTool: parsedSignals.isHousekeepingTool,
+            bristleOrSweepType: parsedSignals.bristleOrSweepType,
+            handleLength: parsedSignals.handleLength,
+            headWidth: parsedSignals.headWidth,
+            useEnvironment: parsedSignals.useEnvironment,
             intendedUse:
               typeof parsedFacts?.intendedUse === 'string'
                 ? parsedFacts.intendedUse.replace(/\bOB-[A-Z0-9-]+\b/gi, '').trim().slice(0, 180)
@@ -777,6 +891,11 @@ export async function POST(request: NextRequest) {
       forceRegenerate: true,
     });
 
+    const safeFallbackSize =
+      parsedSignals.isHousekeepingTool && /\b(gsm|a3|a4|a5|foolscap|legal)\b/i.test(fallback.specifications['Size / Capacity'] || '')
+        ? ''
+        : fallback.specifications['Size / Capacity'];
+
     const resolvedFallbackSpecs: StandardizedProductSpecs = {
       Brand: lockedSpecKeys['brand']
         ? String(existingSpecs['Brand'] || existingSpecs['brand'] || brandInput || '').trim()
@@ -784,17 +903,17 @@ export async function POST(request: NextRequest) {
       'Model / Variant': lockedSpecKeys['model / variant']
         ? String(existingSpecs['Model / Variant'] || '').trim()
         : fallback.specifications['Model / Variant'] ||
-          [parsedSignals.compatibility, parsedSignals.color].filter(Boolean).join(' • ') ||
+          [parsedSignals.compatibility, parsedSignals.bristleOrSweepType, parsedSignals.color].filter(Boolean).join(' • ') ||
           UNKNOWN_SPEC_LABEL,
       'Material / Build': lockedSpecKeys['material / build']
         ? String(existingSpecs['Material / Build'] || '').trim()
-        : fallback.specifications['Material / Build'] || parsedSignals.material || UNKNOWN_SPEC_LABEL,
+        : parsedSignals.material || fallback.specifications['Material / Build'] || UNKNOWN_SPEC_LABEL,
       'Size / Capacity': lockedSpecKeys['size / capacity']
         ? String(existingSpecs['Size / Capacity'] || '').trim()
-        : fallback.specifications['Size / Capacity'] || parsedSignals.size || UNKNOWN_SPEC_LABEL,
+        : parsedSignals.size || safeFallbackSize || UNKNOWN_SPEC_LABEL,
       'Pack Size / UOM': lockedSpecKeys['pack size / uom']
         ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-        : fallback.specifications['Pack Size / UOM'] || parsedSignals.packSize || UNKNOWN_SPEC_LABEL,
+        : parsedSignals.packSize || fallback.specifications['Pack Size / UOM'] || UNKNOWN_SPEC_LABEL,
     };
 
     const fallbackFacts: ExtractedProductFacts = {
@@ -818,6 +937,11 @@ export async function POST(request: NextRequest) {
           : resolvedFallbackSpecs['Pack Size / UOM'],
       color: parsedSignals.color,
       compatibility: parsedSignals.compatibility,
+      isHousekeepingTool: parsedSignals.isHousekeepingTool,
+      bristleOrSweepType: parsedSignals.bristleOrSweepType,
+      handleLength: parsedSignals.handleLength,
+      headWidth: parsedSignals.headWidth,
+      useEnvironment: parsedSignals.useEnvironment,
       intendedUse: '',
     };
 

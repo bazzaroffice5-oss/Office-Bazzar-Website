@@ -286,48 +286,96 @@ export default function ProductAdminDashboardClient({
       .slice(0, 6);
   };
 
+  const cleanSpecValue = (val: string): string =>
+    val
+      .replace(/\s+/g, ' ')
+      .replace(/[,;:\-–—\u2026]+$/g, '')
+      .replace(/\.{2,}$/g, '')
+      .trim();
+
+  const isPlaceholderSpecValue = (val: string): boolean => {
+    const t = val.trim();
+    return (
+      !t ||
+      t === 'Check label / On request' ||
+      t === 'Verify on pack / On request' ||
+      isGenericSpecPlaceholder(t)
+    );
+  };
+
   const applyUnifiedSpecsToRows = (
     analyzed: ReturnType<typeof getStandardizedProductSpecs>,
     onlyEmptyOrGeneric = false
   ) => {
     setFormSpecRows((prev) => {
-      const next = [...prev];
+      // 1. Deduplicate existing rows case-insensitively (e.g., "brand" vs "Brand"), keeping canonical preset key casing
+      const presetCasingMap = new Map<string, string>(
+        SPEC_PRESETS.map((k) => [k.toLowerCase(), k])
+      );
+      const deduped: Array<{ key: string; value: string }> = [];
+      const seen = new Map<string, number>();
+
+      for (const row of prev) {
+        const rawKey = row.key.trim();
+        if (!rawKey) continue;
+        const lowerKey = rawKey.toLowerCase();
+        const canonicalKey = presetCasingMap.get(lowerKey) || rawKey;
+        const cleanedVal = cleanSpecValue(row.value || '');
+        const existingPos = seen.get(lowerKey);
+        if (existingPos === undefined) {
+          seen.set(lowerKey, deduped.length);
+          deduped.push({ key: canonicalKey, value: cleanedVal });
+        } else {
+          const prevVal = deduped[existingPos].value;
+          if (isPlaceholderSpecValue(prevVal) && !isPlaceholderSpecValue(cleanedVal)) {
+            deduped[existingPos] = { key: canonicalKey, value: cleanedVal };
+          }
+        }
+      }
+
+      // 2. Apply analyzed values while strictly respecting locked manual edits
       for (const specKey of SPEC_PRESETS) {
         const lowerKey = specKey.toLowerCase();
-        const existingIdx = next.findIndex((r) => r.key.trim().toLowerCase() === lowerKey);
         const isLocked = Boolean(lockedSpecKeys[lowerKey]);
+        const existingIdx = seen.get(lowerKey);
         const rawDerived = analyzed[specKey as keyof typeof analyzed] || '';
-        const derivedVal = rawDerived && !isGenericSpecPlaceholder(rawDerived) ? rawDerived : '';
-        if (existingIdx !== -1) {
+        const cleanedDerived = cleanSpecValue(rawDerived);
+        const derivedVal =
+          cleanedDerived && !isGenericSpecPlaceholder(cleanedDerived) ? cleanedDerived : '';
+
+        if (existingIdx !== undefined) {
           if (isLocked) continue;
-          const currentVal = next[existingIdx].value.trim();
-          const existingIsPlaceholder =
-            !currentVal ||
-            currentVal === 'Check label / On request' ||
-            isGenericSpecPlaceholder(currentVal);
+          const currentVal = deduped[existingIdx].value.trim();
+          const existingIsPlaceholder = isPlaceholderSpecValue(currentVal);
           if (!derivedVal) {
             if (isGenericSpecPlaceholder(currentVal)) {
-              next[existingIdx] = { key: specKey, value: '' };
+              deduped[existingIdx] = { key: specKey, value: '' };
             }
             continue;
           }
-          // Never overwrite an already-verified manual/existing value with "Check label / On request"
-          if (derivedVal === 'Check label / On request' && !existingIsPlaceholder) {
+          // Never overwrite an already-verified value with an unconfirmed placeholder
+          if (
+            (derivedVal === 'Verify on pack / On request' || derivedVal === 'Check label / On request') &&
+            !existingIsPlaceholder
+          ) {
             continue;
           }
           if (onlyEmptyOrGeneric && !existingIsPlaceholder) {
             continue;
           }
-          next[existingIdx] = { key: specKey, value: derivedVal };
+          deduped[existingIdx] = { key: specKey, value: derivedVal };
         } else if (derivedVal) {
-          next.push({ key: specKey, value: derivedVal });
+          seen.set(lowerKey, deduped.length);
+          deduped.push({ key: specKey, value: derivedVal });
         }
       }
-      return next;
+
+      return deduped;
     });
   };
 
   const [analyzingProduct, setAnalyzingProduct] = useState(false);
+  const analyzingInFlightRef = useRef(false);
   const [lastExtractedFacts, setLastExtractedFacts] = useState<{
     engine: string;
     toneName: string;
@@ -368,6 +416,8 @@ export default function ProductAdminDashboardClient({
       return;
     }
 
+    if (analyzingInFlightRef.current) return;
+    analyzingInFlightRef.current = true;
     setAnalyzingProduct(true);
     try {
       const galleryUrls = [
@@ -459,6 +509,7 @@ export default function ProductAdminDashboardClient({
     } catch {
       // Fall through to local deterministic analyzer (never outputs generic placeholders)
     } finally {
+      analyzingInFlightRef.current = false;
       setAnalyzingProduct(false);
     }
 
@@ -523,24 +574,7 @@ export default function ProductAdminDashboardClient({
     }
   };
 
-  // Auto-generate "About this item" bullets when adding a new product (stops once user manually edits)
-  useEffect(() => {
-    if (!isAddModalOpen || !aboutAutoGenerated || !formName.trim()) return;
-    const generated = getAboutThisItemBullets({
-      name: formName,
-      brandName: formBrand,
-      categoryId: formCategoryId,
-      categoryName: formCategoryName,
-      subcategoryName: formSubcategoryName,
-      packSize: formPackSize,
-      imageHints: getActiveImageHints(),
-      specifications: buildSpecificationsObject(),
-      toneIndex: aboutToneIndex,
-      forceRegenerate: true,
-    });
-    setFormAboutBullets(generated);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAddModalOpen, formName, formBrand, formCategoryId, formCategoryName, formSubcategoryName, formPackSize, aboutAutoGenerated, aboutToneIndex]);
+  // Auto-generate runs strictly once per explicit button click or image upload (no reactive useEffect overwrite loop).
 
   // Operational states
   const [saving, setSaving] = useState(false);
