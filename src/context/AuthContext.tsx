@@ -267,10 +267,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+const FALLBACK_AUTH_CONTEXT: AuthContextType = {
+  user: null,
+  isAuthenticated: false,
+  isAdmin: false,
+  isLoading: false,
+  isAuthConfigured: false,
+  login: async () => ({ success: false, message: 'Authentication provider is not mounted.' }),
+  verifyOtp: async () => ({ success: false, message: 'Authentication provider is not mounted.' }),
+  sendOtp: async () => ({ success: false, message: 'Authentication provider is not mounted.' }),
+  register: async () => ({ success: false, message: 'Authentication provider is not mounted.' }),
+  logout: async () => {},
+  savedAddresses: [],
+  addAddress: async () => {},
+  removeAddress: async () => {},
+  refreshSession: async () => {},
+};
+
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  return context ?? FALLBACK_AUTH_CONTEXT;
 }

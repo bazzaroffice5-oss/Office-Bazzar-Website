@@ -31,7 +31,7 @@ import {
   NotificationLog,
 } from '@/types';
 import { saveProduct, deleteProduct, updateOrderStatus, updateBulkRFQStatus } from '@/lib/db/store';
-import { useAuth } from '@/context/AuthContext';
+import { AuthProvider, useAuth } from '@/context/AuthContext';
 import AdminQuotationEditor from './AdminQuotationEditor';
 
 interface AdminDashboardClientProps {
@@ -44,7 +44,15 @@ interface AdminDashboardClientProps {
   initialNotificationLogs?: NotificationLog[];
 }
 
-export default function AdminDashboardClient({
+export default function AdminDashboardClient(props: AdminDashboardClientProps) {
+  return (
+    <AuthProvider>
+      <AdminDashboardClientInner {...props} />
+    </AuthProvider>
+  );
+}
+
+function AdminDashboardClientInner({
   initialProducts,
   initialOrders,
   initialRFQs,
