@@ -179,11 +179,11 @@ export default function ProcessTimelineSection() {
       ref={sectionRef}
       id="process-timeline"
       aria-label="Process Oriented Timeline"
-      className="w-full py-5 sm:py-6 lg:py-7 bg-[#FAF7F2] border-y border-[#EDE6DC] relative overflow-hidden"
+      className="w-full py-5 sm:py-6 lg:py-7 bg-[#F5FAF6] border-y border-[#E2EBE3] relative overflow-hidden"
     >
       {/* Subtle ambient lighting */}
-      <div className="absolute top-0 left-1/4 w-48 h-48 bg-orange-200/20 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-blue-100/25 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-48 h-48 bg-[#B8DEC6]/30 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-[#004b87]/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 relative z-10">
         {/* Section Header - Compact and Proportional */}
@@ -196,7 +196,7 @@ export default function ProcessTimelineSection() {
             Experience rapid results, not endless waits.
           </p>
 
-          <div className="w-7 h-0.5 bg-[#ea580c] mx-auto mt-1.5 rounded-full" />
+          <div className="w-7 h-0.5 bg-[#004b87] mx-auto mt-1.5 rounded-full" />
         </div>
 
         {/* ============================================================ */}
@@ -223,12 +223,12 @@ export default function ProcessTimelineSection() {
                     }
                   }}
                   aria-label={`${step.title} - ${step.stage}`}
-                  className={`group relative flex flex-col items-center text-center cursor-pointer p-2 sm:p-2.5 rounded-lg transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ea580c] ${
+                  className={`group relative flex flex-col items-center text-center cursor-pointer p-2 sm:p-2.5 rounded-lg transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#004b87] ${
                     isActive
-                      ? 'bg-white shadow-sm border border-orange-200/90 -translate-y-1'
+                      ? 'bg-white shadow-sm border border-[#004b87]/35 ring-1 ring-[#D6EEDF] -translate-y-1'
                       : isCompleted
-                      ? 'bg-white/80 hover:bg-white border border-slate-200/80 hover:border-slate-300'
-                      : 'bg-transparent hover:bg-white/50 border border-transparent hover:border-slate-200/50'
+                      ? 'bg-white/85 hover:bg-white border border-[#D8E9DD] hover:border-[#004b87]/30'
+                      : 'bg-transparent hover:bg-white/60 border border-transparent hover:border-[#E2EBE3]'
                   }`}
                 >
                   {/* Clean Stage Step Label */}
@@ -236,8 +236,8 @@ export default function ProcessTimelineSection() {
                     className={`text-[10px] font-mono font-bold tracking-wider mb-2 transition-colors ${
                       isActive
                         ? isLastStep
-                          ? 'text-[#004b87]'
-                          : 'text-[#ea580c]'
+                          ? 'text-[#15803d]'
+                          : 'text-[#004b87]'
                         : isCompleted
                         ? 'text-[#004b87]'
                         : 'text-slate-400'
@@ -252,11 +252,11 @@ export default function ProcessTimelineSection() {
                       className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 relative ${
                         isActive
                           ? isLastStep
-                            ? 'bg-gradient-to-br from-[#004b87] to-[#0284c7] text-white shadow-sm ring-4 ring-[#004b87]/20 scale-105'
-                            : 'bg-gradient-to-br from-[#ea580c] to-[#f97316] text-white shadow-sm ring-4 ring-orange-500/20 scale-105'
+                            ? 'bg-gradient-to-br from-[#0a355c] to-[#16a34a] text-white shadow-sm ring-4 ring-[#16a34a]/20 scale-105'
+                            : 'bg-gradient-to-br from-[#004b87] to-[#0284c7] text-white shadow-sm ring-4 ring-[#004b87]/15 scale-105'
                           : isCompleted
-                          ? 'bg-blue-50 text-[#004b87] border border-blue-200 shadow-2xs group-hover:border-[#004b87]'
-                          : 'bg-white/90 border border-slate-200 text-slate-500 group-hover:border-slate-300 group-hover:text-slate-700 shadow-2xs'
+                          ? 'bg-[#EAF7EE] text-[#004b87] border border-[#C6E4D1] shadow-2xs group-hover:border-[#004b87]'
+                          : 'bg-white/95 border border-[#DDE7E0] text-slate-500 group-hover:border-[#004b87]/40 group-hover:text-[#004b87] shadow-2xs'
                       }`}
                     >
                       <StepIcon
@@ -292,10 +292,10 @@ export default function ProcessTimelineSection() {
                       className={`inline-block text-[8.5px] sm:text-[9px] font-bold px-2 py-0.5 rounded-full transition-all duration-300 ${
                         isActive
                           ? isLastStep
-                            ? 'bg-blue-100 text-[#004b87] border border-blue-200 shadow-2xs'
-                            : 'bg-orange-100 text-[#ea580c] border border-orange-200 shadow-2xs'
+                            ? 'bg-[#E6F4EC] text-[#15803d] border border-[#B8DEC6] shadow-2xs'
+                            : 'bg-[#EAF7EE] text-[#004b87] border border-[#B8DEC6] shadow-2xs'
                           : isCompleted
-                          ? 'bg-blue-50 text-[#004b87] border border-blue-100'
+                          ? 'bg-[#EFF6F0] text-[#004b87] border border-[#D8E9DD]'
                           : 'bg-slate-100 text-slate-500 border border-slate-200/60'
                       }`}
                     >
@@ -320,7 +320,7 @@ export default function ProcessTimelineSection() {
           <div className="mt-4 sm:mt-5 max-w-lg lg:max-w-xl mx-auto px-2">
             <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500 mb-1.5">
               <span className="flex items-center gap-1.5 text-slate-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#ea580c] animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse" />
                 <span>Continuous Cycle</span>
               </span>
               <span className="text-slate-500">
@@ -329,10 +329,10 @@ export default function ProcessTimelineSection() {
             </div>
 
             {/* Bottom Scrubber Track */}
-            <div className="w-full h-1 bg-[#E4DCcf] rounded-full overflow-hidden relative">
+            <div className="w-full h-1 bg-[#DCEADF] rounded-full overflow-hidden relative">
               <div
                 ref={bottomScrubberRef}
-                className="h-full rounded-full bg-gradient-to-r from-[#ea580c] via-[#f97316] to-[#004b87] will-change-[width]"
+                className="h-full rounded-full bg-gradient-to-r from-[#004b87] via-[#0284c7] to-[#16a34a] will-change-[width]"
                 style={{ width: '0%' }}
               />
             </div>
@@ -345,7 +345,7 @@ export default function ProcessTimelineSection() {
                   onClick={() => jumpToStep(idx)}
                   className={`text-[9px] sm:text-[9.5px] font-bold px-1.5 py-0.5 rounded transition-colors ${
                     activeStep === idx
-                      ? 'text-[#ea580c] bg-orange-100/70'
+                      ? 'text-[#004b87] bg-[#E3F2E9]'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -370,11 +370,11 @@ export default function ProcessTimelineSection() {
           >
             {/* Subtle edge fade masks */}
             <div
-              className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-r from-[#FAF7F2] to-transparent"
+              className="pointer-events-none absolute left-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-r from-[#F5FAF6] to-transparent"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-l from-[#FAF7F2] to-transparent"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-6 z-10 bg-gradient-to-l from-[#F5FAF6] to-transparent"
               aria-hidden="true"
             />
 
@@ -406,10 +406,10 @@ export default function ProcessTimelineSection() {
                         aria-label={`${step.title} - ${step.stage}`}
                         className={`w-[245px] shrink-0 p-3 rounded-xl border transition-colors duration-300 cursor-pointer active:scale-[0.98] ${
                           isActive
-                            ? 'bg-white border-orange-300 shadow-xs ring-1 ring-orange-200/50'
+                            ? 'bg-white border-[#004b87]/40 shadow-xs ring-1 ring-[#CBE7D5]'
                             : isCompleted
-                            ? 'bg-white/95 border-slate-200'
-                            : 'bg-white/85 border-slate-200/80'
+                            ? 'bg-white/95 border-[#D8E9DD]'
+                            : 'bg-white/85 border-[#E2EBE3]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2 mb-2">
@@ -418,8 +418,8 @@ export default function ProcessTimelineSection() {
                               className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-300 shrink-0 ${
                                 isActive
                                   ? isLastStep
-                                    ? 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/30'
-                                    : 'bg-[#ea580c] text-white shadow-xs ring-2 ring-orange-500/30'
+                                    ? 'bg-[#15803d] text-white shadow-xs ring-2 ring-[#16a34a]/30'
+                                    : 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/25'
                                   : isCompleted
                                   ? 'bg-[#004b87] text-white shadow-xs'
                                   : 'bg-white border border-slate-300 text-slate-400'
@@ -434,9 +434,9 @@ export default function ProcessTimelineSection() {
                             <span
                               className={`text-[9px] font-semibold uppercase tracking-normal px-2 py-0.5 rounded-full truncate ${
                                 isActive
-                                  ? 'bg-orange-100 text-[#ea580c]'
+                                  ? 'bg-[#EAF7EE] text-[#004b87] border border-[#C5E3D0]'
                                   : isCompleted
-                                  ? 'bg-blue-50 text-[#004b87]'
+                                  ? 'bg-[#EFF6F0] text-[#004b87]'
                                   : 'bg-slate-100 text-slate-500'
                               }`}
                             >
@@ -465,9 +465,9 @@ export default function ProcessTimelineSection() {
 
           {/* Mobile Bottom Scrubber Bar */}
           <div className="mt-2.5 px-1">
-            <div className="w-full h-1 bg-[#E4DCcf] rounded-full overflow-hidden relative">
+            <div className="w-full h-1 bg-[#DCEADF] rounded-full overflow-hidden relative">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#ea580c] via-[#f97316] to-[#004b87] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-[#004b87] via-[#0284c7] to-[#16a34a] transition-all duration-500"
                 style={{ width: `${((activeStep + 1) / 4) * 100}%` }}
               />
             </div>
