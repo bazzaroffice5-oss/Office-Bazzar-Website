@@ -312,6 +312,16 @@ const nextConfig: NextConfig = {
 
     const blogLegacyRedirects = [
       {
+        source: '/index.php',
+        destination: '/',
+        statusCode: 301,
+      },
+      {
+        source: '/index.php/:path*',
+        destination: '/',
+        statusCode: 301,
+      },
+      {
         source: '/get-quote',
         destination: '/request-quote',
         permanent: true,

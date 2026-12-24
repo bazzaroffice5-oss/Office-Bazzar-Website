@@ -25,29 +25,52 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const method = request.method.toUpperCase();
 
-  // 1b. Legacy Google-Indexed Product URLs (e.g. /kent-kl320-lamination-machine/pid-2005016299 or /foo-pid-12345)
-  // Permanently redirect (HTTP 301) to /product/<slug> so old indexed URLs never 404.
+  // 1b. Legacy Google-Indexed Product URLs (e.g. /kent-kl320-lamination-machine/pid-2005016299, /product/<slug>/pid-<id>, or /foo-pid-12345)
+  // Permanently redirect (HTTP 301) to /product/<cleanSlug>; leave unknown bare /pid-<id> as 404.
   if (method === 'GET' || method === 'HEAD') {
-    const legacyPidSlashMatch = pathname.match(/^\/([^/]+)\/pid-([a-zA-Z0-9_-]+)\/?$/i);
-    const legacyPidInlineMatch = !legacyPidSlashMatch
+    const legacyProductPidMatch = pathname.match(/^\/product\/([^/]+)\/pid-([a-zA-Z0-9_-]+)\/?$/i);
+    const legacyPidSlashMatch = !legacyProductPidMatch
+      ? pathname.match(/^\/([^/]+)\/pid-([a-zA-Z0-9_-]+)\/?$/i)
+      : null;
+    const legacyPidInlineMatch = !legacyProductPidMatch && !legacyPidSlashMatch
       ? pathname.match(/^\/([^/]+)-pid-([a-zA-Z0-9_-]+)\/?$/i)
       : null;
-    const legacyPidOnlyMatch = !legacyPidSlashMatch && !legacyPidInlineMatch
+    const legacyPidOnlyMatch = !legacyProductPidMatch && !legacyPidSlashMatch && !legacyPidInlineMatch
       ? pathname.match(/^\/pid-([a-zA-Z0-9_-]+)\/?$/i)
       : null;
 
-    if (legacyPidSlashMatch || legacyPidInlineMatch || legacyPidOnlyMatch) {
+    if (legacyProductPidMatch || legacyPidSlashMatch || legacyPidInlineMatch || legacyPidOnlyMatch) {
       const KNOWN_PID_SLUGS: Record<string, string> = {
         '2005016299': 'kent-ks-12-lamination-machine',
       };
-      const rawSlug = (legacyPidSlashMatch?.[1] || legacyPidInlineMatch?.[1] || '').toLowerCase().trim();
-      const rawPid = (legacyPidSlashMatch?.[2] || legacyPidInlineMatch?.[2] || legacyPidOnlyMatch?.[1] || '').toLowerCase().trim();
-      const targetSlug = KNOWN_PID_SLUGS[rawPid] || rawSlug || `pid-${rawPid}`;
+      const rawSlug = (
+        legacyProductPidMatch?.[1] ||
+        legacyPidSlashMatch?.[1] ||
+        legacyPidInlineMatch?.[1] ||
+        ''
+      )
+        .toLowerCase()
+        .trim()
+        .replace(/(?:\/|-)?pid-[a-z0-9_-]+$/i, '')
+        .trim();
+      const rawPid = (
+        legacyProductPidMatch?.[2] ||
+        legacyPidSlashMatch?.[2] ||
+        legacyPidInlineMatch?.[2] ||
+        legacyPidOnlyMatch?.[1] ||
+        ''
+      )
+        .toLowerCase()
+        .trim();
+      const targetSlug = KNOWN_PID_SLUGS[rawPid] || rawSlug;
 
-      const redirectUrl = request.nextUrl.clone();
-      redirectUrl.pathname = `/product/${encodeURIComponent(targetSlug)}`;
-      redirectUrl.search = '';
-      return NextResponse.redirect(redirectUrl, 301);
+      // Guard: only 301 when a clean target slug exists (never redirect bare unknown /pid-<id>, and never emit /pid- in destination)
+      if (targetSlug && !/(?:^|\/)pid-/i.test(targetSlug)) {
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = `/product/${encodeURIComponent(targetSlug)}`;
+        redirectUrl.search = '';
+        return NextResponse.redirect(redirectUrl, 301);
+      }
     }
   }
 
