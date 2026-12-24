@@ -68,8 +68,8 @@ const VERIFIED_BRANDS: Brand[] = [
     name: 'Best Print',
     category: 'Cost-Effective Laser Toners & Cartridges',
     logo: '/assets/brands/best-print.png',
-    width: 330,
-    height: 162,
+    width: 696,
+    height: 284,
     alt: 'Best Print Compatible Cartridges',
   },
   {
@@ -77,8 +77,8 @@ const VERIFIED_BRANDS: Brand[] = [
     name: 'Hi-Clean',
     category: 'Commercial Cleaning & Sanitizing Formulations',
     logo: '/assets/brands/hi-clean.png',
-    width: 321,
-    height: 157,
+    width: 696,
+    height: 418,
     inHouse: true,
     alt: 'Hi-Clean — Office Bazzar In-House Brand',
   },
@@ -178,18 +178,29 @@ export default function OurBrandsSection() {
 }
 
 function BrandLogoItem({ brand }: { brand: Brand }) {
+  const isPaddedPartner = brand.id === 'best-print' || brand.id === 'hi-clean';
   return (
     <div
-      className="flex items-center justify-center shrink-0 px-6 sm:px-9 md:px-11 py-2.5 group cursor-default transition-transform duration-300 hover:scale-105"
+      className={`flex items-center justify-center shrink-0 ${
+        isPaddedPartner ? 'px-7 sm:px-10 md:px-12 py-2.5' : 'px-6 sm:px-9 md:px-11 py-2.5'
+      } group cursor-default transition-transform duration-300 hover:scale-105`}
       title={`${brand.name} — ${brand.category}`}
     >
-      <div className="flex items-center justify-center shrink-0 h-12 sm:h-14 px-2">
+      <div
+        className={`flex items-center justify-center shrink-0 ${
+          isPaddedPartner ? 'h-13 sm:h-15 px-3' : 'h-12 sm:h-14 px-2'
+        }`}
+      >
         <Image
           src={brand.logo}
           alt={brand.alt}
           width={brand.width}
           height={brand.height}
-          className="h-auto w-auto max-h-12 sm:max-h-14 max-w-[140px] sm:max-w-[160px] object-contain object-center select-none block shrink-0"
+          className={`h-auto w-auto object-contain object-center select-none block shrink-0 ${
+            isPaddedPartner
+              ? 'max-h-13 sm:max-h-15 max-w-[155px] sm:max-w-[180px]'
+              : 'max-h-12 sm:max-h-14 max-w-[140px] sm:max-w-[160px]'
+          }`}
           priority
         />
       </div>
