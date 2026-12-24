@@ -323,13 +323,13 @@ body {
   animation: sparkleGlow 4s ease infinite;
 }
 
-/* Seamless Continuous Scrolling Marquee */
+/* Seamless Continuous Scrolling Marquee (GPU-composited) */
 @keyframes marqueeScroll {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -752,7 +752,9 @@ body {
   .mobile-dot-pulse,
   .mobile-arrow-nudge,
   .mobile-rail-peek,
-  .mobile-timeline-marquee {
+  .mobile-timeline-marquee,
+  .animate-marquee-infinite,
+  .animate-marquee-infinite:hover {
     animation: none !important;
     transition: none !important;
     transform: none !important;

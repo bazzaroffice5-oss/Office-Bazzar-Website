@@ -125,24 +125,24 @@ export default function OurBrandsSection() {
 
       {/* Infinite Seamless Scrolling Logo Track */}
       <div
-        className="relative w-full min-w-0 overflow-hidden py-2.5 sm:py-5"
+        className="relative w-full min-w-0 overflow-hidden py-3 sm:py-6"
         onTouchStart={() => setIsTouchPaused(true)}
         onTouchEnd={() => setIsTouchPaused(false)}
         onTouchCancel={() => setIsTouchPaused(false)}
         onPointerUp={() => setIsTouchPaused(false)}
       >
-        {/* Subtle gradient edge masks to fade logos cleanly into the white background */}
+        {/* Subtle edge fade masks outside the track */}
         <div
-          className="pointer-events-none absolute left-0 top-0 bottom-0 w-10 sm:w-28 z-10 bg-gradient-to-r from-white via-white/80 to-transparent"
+          className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 sm:w-16 z-10 bg-gradient-to-r from-white via-white/75 to-transparent"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-28 z-10 bg-gradient-to-l from-white via-white/80 to-transparent"
+          className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:w-16 z-10 bg-gradient-to-l from-white via-white/75 to-transparent"
           aria-hidden="true"
         />
 
         {/* Marquee Track: Seamless flex row scrolling continuously at linear speed */}
-        <div className={`flex w-max animate-marquee-infinite ${isTouchPaused ? 'mobile-touch-paused' : ''}`}>
+        <div className={`flex items-center w-max animate-marquee-infinite ${isTouchPaused ? 'mobile-touch-paused' : ''}`}>
           {/* First loop of verified brands */}
           <div className="flex items-center shrink-0">
             {VERIFIED_BRANDS.map((brand) => (
@@ -150,7 +150,7 @@ export default function OurBrandsSection() {
             ))}
           </div>
 
-          {/* Second identical loop for seamless -50% translateX loop */}
+          {/* Second identical loop for seamless -50% translate3d loop */}
           <div className="flex items-center shrink-0" aria-hidden="true">
             {VERIFIED_BRANDS.map((brand) => (
               <BrandLogoItem key={`set2-${brand.id}`} brand={brand} />
@@ -178,33 +178,18 @@ export default function OurBrandsSection() {
 }
 
 function BrandLogoItem({ brand }: { brand: Brand }) {
-  const ratio = brand.width / brand.height;
-  const isExtraWide = ratio > 4.0;
-  const isWide = ratio > 2.4 && !isExtraWide;
-  const isCompact = ratio < 1.8;
-
   return (
     <div
-      className="flex items-center justify-center shrink-0 px-6 sm:px-8 md:px-10 lg:px-12 py-2 group cursor-default transition-transform duration-300 hover:scale-105"
+      className="flex items-center justify-center shrink-0 px-6 sm:px-9 md:px-11 py-2.5 group cursor-default transition-transform duration-300 hover:scale-105"
       title={`${brand.name} — ${brand.category}`}
     >
-      <div className="relative flex items-center justify-center h-11 sm:h-13 md:h-15">
+      <div className="flex items-center justify-center shrink-0 h-12 sm:h-14 px-2">
         <Image
           src={brand.logo}
           alt={brand.alt}
           width={brand.width}
           height={brand.height}
-          className={`w-auto object-contain transition-opacity duration-300 opacity-100 ${
-            brand.id === 'reckitt-benckiser'
-              ? 'h-9 sm:h-11 md:h-12.5 max-w-[155px] sm:max-w-[190px] md:max-w-[215px]'
-              : isExtraWide
-              ? 'h-6.5 sm:h-8 md:h-9 max-w-[175px] sm:max-w-[215px] md:max-w-[245px]'
-              : isWide
-              ? 'h-8 sm:h-9.5 md:h-11 max-w-[145px] sm:max-w-[180px] md:max-w-[205px]'
-              : isCompact
-              ? 'h-9.5 sm:h-11.5 md:h-13 max-w-[90px] sm:max-w-[110px] md:max-w-[130px]'
-              : 'h-8.5 sm:h-10 md:h-11.5 max-w-[125px] sm:max-w-[150px] md:max-w-[175px]'
-          }`}
+          className="h-auto w-auto max-h-12 sm:max-h-14 max-w-[140px] sm:max-w-[160px] object-contain object-center select-none block shrink-0"
           priority
         />
       </div>
