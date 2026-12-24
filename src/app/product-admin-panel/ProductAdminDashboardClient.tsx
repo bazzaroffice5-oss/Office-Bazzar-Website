@@ -2162,7 +2162,7 @@ export default function ProductAdminDashboardClient({
                 <div className="border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-3">
                   <div className="flex flex-col sm:flex-row items-center gap-4">
                     {formImagePreview ? (
-                      <div className="w-24 h-24 rounded-xl bg-[#AFC5DC] border border-slate-200 overflow-hidden relative shrink-0 p-1 flex items-center justify-center shadow-2xs">
+                      <div className="product-stage-mint w-24 h-24 rounded-xl border border-[#E2EBE3] overflow-hidden relative shrink-0 p-1 flex items-center justify-center shadow-2xs">
                         <Image
                           src={formImagePreview}
                           alt="Front View Preview"
@@ -2278,7 +2278,7 @@ export default function ProductAdminDashboardClient({
                     </div>
                     <div className="flex flex-col sm:flex-row items-center gap-3">
                       {formBackImagePreview && (
-                        <div className="w-14 h-14 rounded-lg bg-[#AFC5DC] border border-slate-200 overflow-hidden shrink-0 p-1 flex items-center justify-center">
+                        <div className="product-stage-mint w-14 h-14 rounded-lg border border-[#E2EBE3] overflow-hidden shrink-0 p-1 flex items-center justify-center">
                           <Image
                             src={formBackImagePreview}
                             alt="Back View Preview"
@@ -2348,7 +2348,7 @@ export default function ProductAdminDashboardClient({
                     </div>
                     <div className="flex flex-col sm:flex-row items-center gap-3">
                       {formView3Preview && (
-                        <div className="w-14 h-14 rounded-lg bg-[#AFC5DC] border border-slate-200 overflow-hidden shrink-0 p-1 flex items-center justify-center">
+                        <div className="product-stage-mint w-14 h-14 rounded-lg border border-[#E2EBE3] overflow-hidden shrink-0 p-1 flex items-center justify-center">
                           <Image
                             src={formView3Preview}
                             alt="View 3 Preview"
@@ -2418,7 +2418,7 @@ export default function ProductAdminDashboardClient({
                     </div>
                     <div className="flex flex-col sm:flex-row items-center gap-3">
                       {formView4Preview && (
-                        <div className="w-14 h-14 rounded-lg bg-[#AFC5DC] border border-slate-200 overflow-hidden shrink-0 p-1 flex items-center justify-center">
+                        <div className="product-stage-mint w-14 h-14 rounded-lg border border-[#E2EBE3] overflow-hidden shrink-0 p-1 flex items-center justify-center">
                           <Image
                             src={formView4Preview}
                             alt="View 4 Preview"
@@ -2756,7 +2756,7 @@ export default function ProductAdminDashboardClient({
             <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
               {/* Left Column: Large Image & Quick Actions */}
               <div className="md:col-span-5 flex flex-col items-center">
-                <div className="w-full aspect-square max-w-[280px] rounded-2xl bg-[#AFC5DC] border border-slate-200/90 p-4 flex items-center justify-center relative shadow-inner overflow-hidden">
+                <div className="product-stage-mint w-full aspect-square max-w-[280px] rounded-2xl border border-[#E2EBE3] p-4 flex items-center justify-center relative shadow-inner overflow-hidden">
                   <Image
                     src={resolveProductImageUrl(viewingProduct.images?.[0])}
                     alt={viewingProduct.name}
