@@ -963,9 +963,12 @@ export async function getDurableProductState(force = false): Promise<ProductOver
     callCloudKV(['SET', KV_KEY_PRODUCTS, JSON.stringify(cloudState)]).catch(() => {});
   } else if (kvState) {
     resolved = kvState;
+  } else if (cachedProductState) {
+    // Preserve last-known-good cached state on transient KV/Cloudinary failure so deleted/unpublished SKUs are never resurrected
+    return cachedProductState;
   } else {
-    // Initial empty baseline
-    resolved = {
+    // Initial empty baseline (do not poison cachedProductState if remote reads failed)
+    return {
       version: 1,
       updatedAt: new Date().toISOString(),
       products: {},

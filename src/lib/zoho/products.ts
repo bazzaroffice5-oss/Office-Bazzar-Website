@@ -544,6 +544,10 @@ async function fetchZohoProductNotes(force = false): Promise<
       lastNotesFetchTime = Date.now();
     } catch (err) {
       devWarn('[ZohoProducts] fetchZohoProductNotes notice:', err);
+      // On transient 429/timeout/network failure, preserve last-known-good notes cache instead of returning an empty Map
+      if (cachedNotesMap && cachedNotesMap.size > 0) {
+        return cachedNotesMap;
+      }
     }
     return notesMap;
   })().finally(() => {
