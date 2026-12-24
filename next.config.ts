@@ -121,6 +121,42 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/assets/brands/best-print-f3d515e.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300, must-revalidate',
+          },
+        ],
+      },
+      {
+        source: '/assets/brands/hi-clean-f3d515e.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300, must-revalidate',
+          },
+        ],
+      },
+      {
+        source: '/assets/brands/best-print.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300, must-revalidate',
+          },
+        ],
+      },
+      {
+        source: '/assets/brands/hi-clean.png',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=300, must-revalidate',
+          },
+        ],
+      },
+      {
         source: '/(about|careers|contact|bulk-orders|faq)',
         headers: [
           {
