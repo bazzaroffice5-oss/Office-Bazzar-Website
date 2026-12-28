@@ -9,7 +9,7 @@ const CONFIGURED_CATALOGUE_URL = (process.env.NEXT_PUBLIC_CATALOGUE_URL || '').t
 const CATALOGUE_PDF_URL =
   CONFIGURED_CATALOGUE_URL && !/drive\.google\.com|drive\.usercontent\.google\.com/i.test(CONFIGURED_CATALOGUE_URL)
     ? CONFIGURED_CATALOGUE_URL
-    : '/api/catalogue/download';
+    : 'https://ik.imagekit.io/wh47wqglz/Office_Bazzar_Catalogue_2026_Compressed.pdf';
 
 const GOOGLE_MAPS_DIRECTIONS_URL =
   'https://www.google.com/maps/dir/?api=1&destination=Officebazzar+Tower,+29/15+Subbedar+Hussain+Street,+Royapettah,+Chennai,+Tamil+Nadu+600014';
