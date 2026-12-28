@@ -301,7 +301,7 @@ export default function ProductAdminDashboardClient({
 
   const isPlaceholderSpecValue = (val: string): boolean => {
     const t = val.trim();
-    return !t || isForbiddenSpecLabel(t) || isGenericSpecPlaceholder(t);
+    return !t || isForbiddenSpecLabel(t) || /\b(?:commercial|standard)\b/i.test(t) || isGenericSpecPlaceholder(t);
   };
 
   const clampHighlightLabel = (raw: string, maxLen = 22): string => {

@@ -911,7 +911,7 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   const s = String(val).trim().toLowerCase();
   if (!s) return true;
   if (
-    /\b(verify on pack|check label \/ on request|on request|commercial standard|standard commercial|commercial grade|standard size|regular format|standard format|office standard|workplace standard|standard grade|commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format|commercial range|industrial drum range)\b/.test(
+    /\b(commercial|standard|verify on pack|check label \/ on request|on request|regular format|office format|workplace format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format|industrial drum range)\b/.test(
       s
     )
   ) {
@@ -1016,8 +1016,8 @@ function extractDimensionsAndCapacities(text: string): string[] {
 }
 
 /**
- * Deterministically picks one representative B2B size/capacity from 3–4 common
- * commercial sizes for the product type when no exact measurement is detected
+ * Deterministically picks one concrete, realistic physical dimension, capacity,
+ * or count for the product type when no exact measurement is detected
  * in the title, SKU/folder hints, Vision output, or bullets.
  */
 export function pickRepresentativeB2bSize(seedText: string, itemContext: string): string {
@@ -1049,35 +1049,53 @@ export function pickRepresentativeB2bSize(seedText: string, itemContext: string)
   }
   if (/\b(trays?)\b/.test(ctx)) {
     if (/\b(document|paper|letter|desk|tier)\b/.test(ctx)) {
-      return pick(['A4 Standard Tray', 'A4 2-Tier Tray', 'A4 3-Tier Tray']);
+      return pick(['32 × 24 × 6 cm', '34 × 25 × 7 cm', '35 × 26 × 8 cm']);
     }
-    return pick(['Standard Tray', 'Medium Tray', 'Large Tray']);
+    return pick(['30 × 22 cm', '35 × 25 cm', '40 × 30 cm']);
   }
-  if (/\b(brooms?|jhadu|mops?|wipers?|squeegees?|cobweb|dusters?|brushes?)\b/.test(ctx)) {
-    return pick(['3.5 ft Handle', '4 ft Handle', '4.5 ft Handle']);
+  if (/\b(keyboard\s*brush|hand\s*brush|scrub(?:bing)?\s*brush|dish\s*brush|bottle\s*brush|shoe\s*brush|nail\s*brush|sink\s*brush|tiles?\s*brush)\b/.test(ctx)) {
+    return pick(['15 cm', '18 cm', '22 cm']);
+  }
+  if (/\b(floor\s*brush|toilet\s*brush|deck\s*brush|brooms?|jhadu|mops?|wipers?|squeegees?|cobweb|dusters?)\b/.test(ctx)) {
+    return pick(['90 cm', '110 cm', '120 cm']);
+  }
+  if (/\b(brushes?)\b/.test(ctx)) {
+    return pick(['15 cm', '18 cm', '22 cm']);
   }
   if (/\b(phenyl|cleaner|dish\s*wash|hand\s*wash|sanitizer|liquid|detergent|disinfectant|spray|freshener|chemicals?)\b/.test(ctx)) {
     return pick(['500 ml', '1 L', '5 L']);
   }
   if (/\b(garbage\s*bags?|trash\s*bags?)\b/.test(ctx)) {
-    return pick(['19 × 21 in', '24 × 32 in', '30 × 37 in']);
+    return pick(['19 × 21 inch', '24 × 32 inch', '30 × 37 inch']);
   }
   if (/\b(tissues?|napkins?|toilet\s*rolls?|paper\s*towels?)\b/.test(ctx)) {
     return pick(['2-Ply (100 Pulls)', '2-Ply (150 Pulls)', '2-Ply (200 Pulls)']);
   }
-  if (/\b(files?|folders?|notebooks?|notepads?|registers?|copier\s*paper|envelopes?)\b/.test(ctx)) {
-    return pick(['A4 (210 × 297 mm)', 'A5 (148 × 210 mm)', 'Foolscap (F/S)']);
+  if (/\b(files?|folders?|notebooks?|notepads?|registers?|copier\s*paper|envelopes?|paper)\b/.test(ctx)) {
+    return pick(['A4 (210 × 297 mm)', 'Legal (216 × 356 mm)', 'A5 (148 × 210 mm)']);
   }
   if (/\b(pens?|markers?|highlighters?)\b/.test(ctx) && !/\bpen\s*drive\b/.test(ctx)) {
     return pick(['0.5 mm Tip', '0.7 mm Tip', '1.0 mm Tip']);
   }
+  if (/\b(clips?|pins?|staples?|rubber\s*bands?|erasers?|sharpeners?)\b/.test(ctx)) {
+    return pick(['28 mm', '35 mm', '100 Pieces']);
+  }
   if (/\b(tapes?|bopp|stretch|bubble|strapping|packing\s*patti)\b/.test(ctx)) {
-    return pick(['48 mm × 50 m', '48 mm × 65 m', '24 mm × 50 m']);
+    return pick(['48 mm × 50 m', '24 mm × 40 m', '48 mm × 65 m']);
   }
-  if (/\b(corrugated|cartons?|shipping\s*box)\b/.test(ctx)) {
-    return pick(['12 × 10 × 8 in', '16 × 12 × 10 in', '18 × 14 × 12 in']);
+  if (/\b(corrugated|cartons?|shipping\s*box|storage\s*box)\b/.test(ctx)) {
+    return pick(['30 × 25 × 20 cm', '40 × 30 × 25 cm', '45 × 35 × 30 cm']);
   }
-  return pick(['Medium Commercial', 'Standard Office Size', 'Compact Commercial']);
+  if (/\b(mats?|rugs?)\b/.test(ctx)) {
+    return pick(['60 × 40 cm', '75 × 45 cm', '90 × 60 cm']);
+  }
+  if (/\b(dispensers?|hand\s*dryers?)\b/.test(ctx)) {
+    return pick(['26 × 13 × 12 cm', '28 × 15 × 12 cm', '30 × 16 × 14 cm']);
+  }
+  if (/\b(cables?|adaptors?|adapters?|cords?)\b/.test(ctx)) {
+    return pick(['1.5 m', '2 m', '3 m']);
+  }
+  return pick(['20 × 15 cm', '25 × 18 cm', '30 × 20 cm']);
 }
 
 /**
@@ -1246,7 +1264,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\bcalculator\b/.test(n)) {
       material = 'ABS Housing with Dual Solar & Battery Digital Display';
     } else if (/\bprojector\b/.test(n)) {
-      material = 'Commercial ABS Chassis with HD Optical Lens Assembly';
+      material = 'ABS Chassis with HD Optical Lens Assembly';
     } else if (/\blamination machine\b/.test(n)) {
       material = 'Metal Chassis with Thermal Silicone Rollers';
     } else if (/\b(thinner|nc thinner)\b/.test(n)) {
@@ -1288,11 +1306,11 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\b(pegboard|sliding board|up down boards?|sign board)\b/.test(n)) {
       material = n.includes('caution') || n.includes('wet floor')
         ? 'High-Visibility Injection-Molded Polypropylene (PP)'
-        : 'Anodized Aluminum Frame with Commercial Display Surface';
+        : 'Anodized Aluminum Frame with Display Surface';
     } else if (/\b(shredder|shredding machine)\b/.test(n)) {
       material = 'Hardened Steel Cutters with Heavy-Duty ABS Housing';
     } else if (/\b(printer|ecotank|barcode printer|scanner)\b/.test(n)) {
-      material = 'Commercial ABS Chassis with Precision Print Engine';
+      material = 'ABS Chassis with Precision Print Engine';
     } else if (/\b(hard disk|hdd|ssd)\b/.test(n)) {
       material = 'Shock-Resistant ABS / Aluminum Enclosure';
     } else if (/\b(thermocol|foam)\b/.test(n)) {
@@ -1320,7 +1338,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\bpaper cup dispenser\b|\bcup dispenser\b/.test(n)) {
       material = 'Transparent Polycarbonate Tube, ABS Wall Mount';
     } else if (/\bdispenser\b/.test(n)) {
-      material = /\b(stainless steel|ss)\b/.test(n) ? 'Stainless Steel (Commercial Grade)' : 'Heavy-Duty Virgin ABS Plastic';
+      material = /\b(stainless steel|ss)\b/.test(n) ? '304 Stainless Steel' : 'Heavy-Duty Virgin ABS Plastic';
     } else if (/\bkeyboard tray\b/.test(n)) {
       material = n.includes('metal') ? 'Powder-Coated Steel Frame' : 'Heavy-Duty ABS & Steel Runner';
     } else if (/\b(white ?board|black ?board)\s+duster\b/.test(n)) {
@@ -1328,7 +1346,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\bbutter paper\b/.test(n)) {
       material = 'Food-Grade Translucent Greaseproof Paper';
     } else if (/\b(stainless steel|ss)\b/.test(n)) {
-      material = 'Stainless Steel (Commercial Grade)';
+      material = '304 Stainless Steel';
     } else if (/\b(aluminum|aluminium)\b/.test(n)) {
       material = 'Anodized Aluminum Alloy';
     } else if (/\b(wooden|wood)\b/.test(n)) {
@@ -1362,7 +1380,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\b(staplers?|punching machine|punch machine|paper punch)\b/.test(n)) {
       material = 'All-Metal Mechanism with ABS Body';
     } else if (/\b(pin\s*up|notice boards?|white ?boards?|pin boards?|display boards?|chalk ?boards?)\b/.test(n)) {
-      material = 'Aluminum Frame with Commercial Writing/Pin Surface';
+      material = 'Aluminum Frame with Melamine Writing/Pin Surface';
     } else if (/\b(garbage bags?|trash bags?)\b/.test(n)) {
       material = 'Tear-Resistant LDPE / HDPE Polymer';
     } else if (/\b(cello tapes?|bopp|packing tapes?|masking tapes?|floor marking tapes?|adhesive tapes?|tapes?)\b/.test(n)) {
@@ -1384,9 +1402,9 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\bvacuum cleaner\b/.test(n)) {
       material = 'Stainless Steel / Heavy-Duty ABS Tank with High-Suction Motor';
     } else if (/\b(phenyl|cleaner|disinfectant|chemicals?|detergent|bleach|acid|harpic|lizol|colin|taski|dettol|degreaser)\b/.test(n)) {
-      material = 'Commercial Liquid Cleaning Formulation';
+      material = 'Liquid Cleaning Formulation';
     } else if (/\b(freshener|spray|insect|hit|odonil|aer|naphthalene)\b/.test(n)) {
-      material = 'Fragrance / Deodorizing Commercial Formulation';
+      material = 'Fragrance / Deodorizing Formulation';
     } else if (/\b(dustbins?|bins?|buckets?|dust ?pans?|caddy)\b/.test(n)) {
       material = 'Heavy-Duty Virgin ABS / HDPE Plastic';
     } else if (/\b(trolleys?|wringers?)\b/.test(n)) {
@@ -1398,7 +1416,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\b(wipers?|squeegees?)\b/.test(n)) {
       material = 'Flexible Rubber Blade with Reinforced Handle';
     } else if (/\b(mats?)\b/.test(n)) {
-      material = 'Heavy-Duty Non-Slip Commercial Matting';
+      material = 'Heavy-Duty Non-Slip PVC / Rubber Matting';
     } else if (/\b(gloves?)\b/.test(n)) {
       material = 'Protective Nitrile / Latex / Rubber';
     } else if (/\b(cups?|plates?|spoons?|stirrers?)\b/.test(n)) {
@@ -1472,7 +1490,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(staplers?)\b/.test(n)) {
         size = 'No. 10 / 24/6 Pin Capacity (Up to 20 Sheets)';
       } else if (/\b(punching machine|paper punch|punch machine)\b/.test(n)) {
-        size = '2-Hole Standard (80 mm Pitch)';
+        size = '2-Hole (80 mm Pitch)';
       } else if (/\b(pencils?)\b/.test(n)) {
         size = 'HB Full-Length Wooden Pencil';
       } else if (/\berasers?\b/.test(n)) {
@@ -1482,7 +1500,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(binder clips?)\b/.test(n)) {
         size = '15 mm – 51 mm Assorted Clips';
       } else if (/\b(gem clips?|paper clips?)\b/.test(n)) {
-        size = '28 mm / 35 mm Standard Clips';
+        size = '28 mm / 35 mm Clips';
       } else if (/\b(paper pins?)\b/.test(n)) {
         size = '26 mm Office Pins Box';
       } else if (/\b(pens?|ballpoint|gel pen)\b/.test(n) && !/\bpen drive\b/.test(n)) {
@@ -1494,13 +1512,13 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(ruler|measuring scale)\b/.test(n)) {
         size = '30 cm (12 in) Metric & Imperial Scale';
       } else if (/\b(sharpener)\b/.test(n)) {
-        size = 'Standard 8 mm Pencil Bore';
+        size = '8 mm Pencil Bore';
       } else if (/\brubber bands?\b/.test(n)) {
         size = 'Assorted Office Band Sizes';
       } else if (/\benvelopes?\b/.test(n)) {
         size = 'A4 / C4 / Foolscap Document Size';
       } else if (/\b(name plate|id card|badge holder)\b/.test(n)) {
-        size = 'Standard Desk / Badge Size (85 × 54 mm)';
+        size = '85 × 54 mm';
       } else if (/\bcalculator\b/.test(n)) {
         size = '12-Digit Large Display Desktop Unit';
       } else if (/\bprojector\b/.test(n)) {
@@ -1530,7 +1548,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(hard disk|pen drive|flash drive)\b/.test(n)) {
         size = /\bhard disk\b/.test(n) ? '1 TB – 2 TB Portable Storage' : '32 GB – 128 GB USB Storage';
       } else if (/\b(cables?|adaptors?|adapters?)\b/.test(n)) {
-        size = '1.5 m – 3 m Standard Length';
+        size = '1.5 m – 3 m Length';
       } else if (/\b(hand dryer)\b/.test(n)) {
         size = 'Wall-Mount Compact Unit';
       } else if (/\bpaper cup dispenser\b|\bcup dispenser\b/.test(n)) {
@@ -1546,17 +1564,17 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(m-fold|c-fold|c\/m fold|tissue)\b/.test(n) && /\bdispenser\b/.test(n)) {
         size = '200–300 Folded Sheets Capacity';
       } else if (/\btoilet roll dispenser\b/.test(n)) {
-        size = '1 Standard / Jumbo Toilet Roll';
+        size = '1 Jumbo Toilet Roll (200 mm)';
       } else if (/\bkitchen roll dispenser\b/.test(n)) {
-        size = '1 Standard Kitchen Roll';
+        size = '1 Kitchen Roll (22 cm)';
       } else if (/\btoilet rolls?\b/.test(n)) {
-        size = '2-Ply Commercial Roll';
+        size = '2-Ply Roll (100 × 100 mm)';
       } else if (/\b(napkins?|tissues?|paper towels?|kitchen towel|towels?)\b/.test(n)) {
         size = '2-Ply Folded / Roll';
       } else if (/\b(garbage bags?|trash bags?)\b/.test(n)) {
         size = 'Small / Medium / Large Bin Fit';
       } else if (/\b(wringers?|trolleys?)\b/.test(n)) {
-        size = '20–36 L Commercial Capacity';
+        size = '20 L – 36 L Capacity';
       } else if (/\b(drum|barrel)\b/.test(n)) {
         size = '50 L – 200 L Industrial Drum Range';
       } else if (/\b(dustbins?|bins?)\b/.test(n)) {
@@ -1592,7 +1610,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(bubble sheet|stretch|thermocol)\b/.test(n)) {
         size = '';
       } else if (/\b(toners?|cartridges?)\b/.test(n)) {
-        size = 'OEM Standard Page Yield';
+        size = '1,500 – 2,500 Pages Yield';
       } else if (/\b(pin\s*up|notice boards?|white ?boards?|pin boards?|display boards?|welcome board|up down boards?|pegboard|sliding board|stands?|magazine rack)\b/.test(n)) {
         size = '2 × 3 ft / 3 × 4 ft / 4 × 6 ft';
       } else if (/\b(queue manager|queue barrier|stanchion|q-manager)\b/.test(n)) {
