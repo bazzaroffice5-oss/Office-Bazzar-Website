@@ -1635,9 +1635,9 @@ export async function deleteProduct(productId: string): Promise<boolean> {
 
   const existing = storeState.productsList.find(
     (p) =>
-      p.id.toLowerCase() === cleanLower ||
-      (p.sku && p.sku.toUpperCase() === cleanUpper) ||
-      p.slug.toLowerCase() === cleanLower
+      (p.id || '').toLowerCase() === cleanLower ||
+      (p.sku || '').toUpperCase() === cleanUpper ||
+      (p.slug || '').toLowerCase() === cleanLower
   );
   const skuToTombstone = (existing?.sku || cleanUpper).toUpperCase();
   const slugToTombstone = (existing?.slug || cleanLower).toLowerCase();
@@ -1649,9 +1649,9 @@ export async function deleteProduct(productId: string): Promise<boolean> {
   if (slugToTombstone) localDeletedKeys.add(slugToTombstone.toUpperCase());
   storeState.productsList = storeState.productsList.filter(
     (p) =>
-      p.id.toLowerCase() !== idToTombstone.toLowerCase() &&
-      p.sku.toUpperCase() !== skuToTombstone &&
-      p.slug.toLowerCase() !== slugToTombstone
+      (p.id || '').toLowerCase() !== (idToTombstone || '').toLowerCase() &&
+      (p.sku || '').toUpperCase() !== skuToTombstone &&
+      (p.slug || '').toLowerCase() !== slugToTombstone
   );
   productsList = storeState.productsList;
   localMutationAuthoritativeUntil = Date.now() + LOCAL_MUTATION_WINDOW_MS;

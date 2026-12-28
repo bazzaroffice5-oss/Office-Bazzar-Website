@@ -853,11 +853,11 @@ export default function ProductAdminDashboardClient({
       const q = searchQuery.toLowerCase().trim();
       result = result.filter(
         (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q) ||
-          p.brandName?.toLowerCase().includes(q) ||
-          p.categoryName?.toLowerCase().includes(q) ||
-          p.subcategoryName?.toLowerCase().includes(q)
+          (p.name || '').toLowerCase().includes(q) ||
+          (p.sku || '').toLowerCase().includes(q) ||
+          (p.brandName || '').toLowerCase().includes(q) ||
+          (p.categoryName || '').toLowerCase().includes(q) ||
+          (p.subcategoryName || '').toLowerCase().includes(q)
       );
     }
 
@@ -1835,7 +1835,7 @@ export default function ProductAdminDashboardClient({
                         <td className="py-3 px-4 text-right">
                           <div className="flex items-center justify-end gap-2">
                             <a
-                              href={`/product/${p.slug || p.sku.toLowerCase()}`}
+                              href={`/product/${p.slug || (p.sku || '').toLowerCase()}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#057a3b] border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer"
@@ -2054,7 +2054,7 @@ export default function ProductAdminDashboardClient({
 
               {editingProduct && (
                 <a
-                  href={`/product/${editingProduct.slug || editingProduct.sku.toLowerCase()}`}
+                  href={`/product/${editingProduct.slug || (editingProduct.sku || '').toLowerCase()}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#057a3b] border border-emerald-200 text-xs font-bold transition-all mr-8"

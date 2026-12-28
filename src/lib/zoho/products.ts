@@ -335,9 +335,9 @@ export function removeProductFromLiveCache(idOrSku: string): void {
   if (cachedProducts) {
     cachedProducts = cachedProducts.filter(
       (p) =>
-        p.id.toLowerCase() !== cleanLower &&
-        p.sku.toUpperCase() !== cleanUpper &&
-        p.slug.toLowerCase() !== cleanLower
+        (p.id || '').toLowerCase() !== cleanLower &&
+        (p.sku || '').toUpperCase() !== cleanUpper &&
+        (p.slug || '').toLowerCase() !== cleanLower
     );
   }
 
