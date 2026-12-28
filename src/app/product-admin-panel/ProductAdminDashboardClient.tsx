@@ -470,7 +470,16 @@ export default function ProductAdminDashboardClient({
           if (isLocked && !existingIsPlaceholder) continue;
           if (!derivedVal) {
             if (isPlaceholderSpecValue(currentVal)) {
-              deduped[existingIdx] = { key: specKey, value: '' };
+              deduped[existingIdx] = {
+                key: specKey,
+                value:
+                  lowerKey === 'size / capacity'
+                    ? pickRepresentativeB2bSize(
+                        `${formName.trim()} ${formSku.trim()}`,
+                        `${formName.trim()} ${formCategoryName} ${formSubcategoryName}`
+                      )
+                    : '',
+              };
             }
             continue;
           }
@@ -1110,22 +1119,41 @@ export default function ProductAdminDashboardClient({
     });
     const mergedInitSpecs = [...initialSpecs];
     const initialLocks: Record<string, boolean> = {};
+    const fallbackPhysicalSize = pickRepresentativeB2bSize(
+      `${p.name || ''} ${p.sku || ''} ${standardizedInit['Model / Variant'] || ''}`,
+      `${p.name || ''} ${resolved.name} ${p.subcategoryName || ''}`
+    );
     for (const preset of SPEC_PRESETS) {
       const lower = preset.toLowerCase();
       const idx = mergedInitSpecs.findIndex((r) => r.key.trim().toLowerCase() === lower);
       if (idx !== -1) {
-        if (!isGenericSpecPlaceholder(mergedInitSpecs[idx].value)) {
+        const existingVal = mergedInitSpecs[idx].value;
+        if (!isPlaceholderSpecValue(existingVal)) {
           initialLocks[lower] = true;
         } else {
           const cleanInitVal = standardizedInit[preset as keyof typeof standardizedInit] || '';
+          const resolvedReplacement =
+            cleanInitVal && !isPlaceholderSpecValue(cleanInitVal)
+              ? cleanInitVal
+              : lower === 'size / capacity'
+              ? fallbackPhysicalSize
+              : '';
           mergedInitSpecs[idx] = {
             key: preset,
-            value: cleanInitVal && !isGenericSpecPlaceholder(cleanInitVal) ? cleanInitVal : '',
+            value: resolvedReplacement,
           };
+          // Do not lock scrubbed stale placeholder rows so Auto-Fill / Auto-Generate can refine them
+          delete initialLocks[lower];
         }
       } else {
         const val = standardizedInit[preset as keyof typeof standardizedInit];
-        if (val && !isGenericSpecPlaceholder(val)) mergedInitSpecs.push({ key: preset, value: val });
+        const cleanVal =
+          val && !isPlaceholderSpecValue(val)
+            ? val
+            : lower === 'size / capacity'
+            ? fallbackPhysicalSize
+            : '';
+        if (cleanVal) mergedInitSpecs.push({ key: preset, value: cleanVal });
       }
     }
     setFormSpecRows(mergedInitSpecs);

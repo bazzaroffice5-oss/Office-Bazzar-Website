@@ -1057,11 +1057,17 @@ export function pickRepresentativeB2bSize(seedText: string, itemContext: string)
     }
     return pick(['30 × 22 cm', '35 × 25 cm', '40 × 30 cm']);
   }
+  if (/\b(micro\s*fiber|microfiber|cleaning\s*cloth|duster\s*cloth|glass\s*cloth|checked\s*cloth|gada\s*cloth|yellow\s*cloth|kitchen\s*cloth|wipes?|cloth|duster\s*towel)\b/.test(ctx) && !/\bcobweb\b|\bfeather\b|\bwhite\s*board\b|\bblack\s*board\b/.test(ctx)) {
+    return pick(['30 × 30 cm', '40 × 40 cm', '40 × 60 cm']);
+  }
   if (/\b(keyboard\s*brush|hand\s*brush|scrub(?:bing)?\s*brush|dish\s*brush|bottle\s*brush|shoe\s*brush|nail\s*brush|sink\s*brush|tiles?\s*brush)\b/.test(ctx)) {
     return pick(['15 cm', '18 cm', '22 cm']);
   }
-  if (/\b(floor\s*brush|toilet\s*brush|deck\s*brush|brooms?|jhadu|mops?|wipers?|squeegees?|cobweb|dusters?)\b/.test(ctx)) {
+  if (/\b(floor\s*brush|toilet\s*brush|deck\s*brush|brooms?|jhadu|mops?|wipers?|squeegees?|cobweb|feather\s*duster)\b/.test(ctx)) {
     return pick(['90 cm', '110 cm', '120 cm']);
+  }
+  if (/\b(dusters?)\b/.test(ctx)) {
+    return pick(['30 × 30 cm', '40 × 40 cm', '40 × 60 cm']);
   }
   if (/\b(brushes?)\b/.test(ctx)) {
     return pick(['15 cm', '18 cm', '22 cm']);

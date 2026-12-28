@@ -1162,16 +1162,18 @@ export async function POST(request: NextRequest) {
           const syncedFromBullets = extractCapacityAndPackFromText(bulletSyncCorpus);
           const cleanPackFallback = resolveCleanPackFallback(`${rawTitle} ${title} ${subcategory} ${categoryInput}`);
           const representativeSizeFallback = pickRepresentativeB2bSize(
-            `${rawTitle || title} ${sku}`,
+            `${rawTitle || title} ${sku} ${extractedFacts.modelVariant || ''}`,
             `${rawTitle} ${title} ${subcategory} ${categoryInput}`
           );
-          if (!specifications['Size / Capacity']) {
+          if (!specifications['Size / Capacity'] || isGenericSpecPlaceholder(specifications['Size / Capacity'])) {
             specifications['Size / Capacity'] = keepLockedOr(
               'size / capacity',
               'Size / Capacity',
               syncedFromBullets.size || representativeSizeFallback
             );
-            if (!extractedFacts.size) extractedFacts.size = specifications['Size / Capacity'];
+            if (!extractedFacts.size || isGenericSpecPlaceholder(extractedFacts.size)) {
+              extractedFacts.size = specifications['Size / Capacity'];
+            }
           }
           if (!specifications['Pack Size / UOM']) {
             specifications['Pack Size / UOM'] = keepLockedOr(
@@ -1313,16 +1315,18 @@ export async function POST(request: NextRequest) {
     const syncedFallback = extractCapacityAndPackFromText(fallbackBulletCorpus);
     const cleanPackFallback = resolveCleanPackFallback(`${rawTitle} ${title} ${subcategory} ${categoryInput}`);
     const representativeSizeFallback = pickRepresentativeB2bSize(
-      `${rawTitle || title} ${sku}`,
+      `${rawTitle || title} ${sku} ${resolvedFallbackModel || ''}`,
       `${rawTitle} ${title} ${subcategory} ${categoryInput}`
     );
-    if (!resolvedFallbackSpecs['Size / Capacity']) {
+    if (!resolvedFallbackSpecs['Size / Capacity'] || isGenericSpecPlaceholder(resolvedFallbackSpecs['Size / Capacity'])) {
       resolvedFallbackSpecs['Size / Capacity'] = keepLockedFallbackOr(
         'size / capacity',
         'Size / Capacity',
         syncedFallback.size || representativeSizeFallback
       );
-      if (!fallbackFacts.size) fallbackFacts.size = resolvedFallbackSpecs['Size / Capacity'];
+      if (!fallbackFacts.size || isGenericSpecPlaceholder(fallbackFacts.size)) {
+        fallbackFacts.size = resolvedFallbackSpecs['Size / Capacity'];
+      }
     }
     if (!resolvedFallbackSpecs['Pack Size / UOM']) {
       resolvedFallbackSpecs['Pack Size / UOM'] = keepLockedFallbackOr(
