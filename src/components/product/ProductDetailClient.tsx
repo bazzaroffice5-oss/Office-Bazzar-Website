@@ -7,7 +7,6 @@ import {
   ShoppingCart,
   Check,
   Heart,
-  ShieldCheck,
   Play,
   ClipboardCheck,
   Shield,
@@ -247,7 +246,7 @@ export default function ProductDetailClient({
       {/* 2. Main Product Section (Two-Column Layout) */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start">
         {/* Left Column — Amazon-Style Left Vertical Thumbnail Rail + Balanced Main Viewer */}
-        <div className="md:col-span-5 lg:col-span-5 flex flex-col space-y-4">
+        <div className="md:col-span-5 lg:col-span-5 flex flex-col">
           <div className="flex flex-col-reverse sm:flex-row items-start gap-3">
             {/* Vertical Left Thumbnail Strip (up to 4 images + optional Video tile) */}
             {(productImages.length > 1 || Boolean(videoSource)) && (
@@ -356,12 +355,6 @@ export default function ProductDetailClient({
                 />
               )}
             </div>
-          </div>
-
-          {/* OfficeBazzar Authenticity Badge */}
-          <div className="p-3 rounded-xl bg-[#EFF6F0] border border-[#E2EBE3] flex items-center justify-center gap-2 text-xs text-[#163A5F] font-medium text-center">
-            <ShieldCheck className="w-4 h-4 text-[#F97316] shrink-0" />
-            <span>OfficeBazzar Certified Procurement • Royapettah Fulfillment Hub</span>
           </div>
         </div>
 
