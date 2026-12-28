@@ -911,7 +911,7 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   const s = String(val).trim().toLowerCase();
   if (!s) return true;
   if (
-    /\b(commercial standard|standard commercial|commercial grade|standard size|regular format|standard format|office standard|workplace standard|standard grade|commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format)\b/.test(
+    /\b(verify on pack|check label \/ on request|on request|commercial standard|standard commercial|commercial grade|standard size|regular format|standard format|office standard|workplace standard|standard grade|commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format)\b/.test(
       s
     )
   ) {
@@ -1040,11 +1040,24 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
   const n = displayName.toLowerCase();
   const cat = String(input.categoryId || input.categoryName || '').toLowerCase();
 
-  // 1. Brand
-  let brand = pickSpec('brand');
+  // 1. Brand (omit cleanly when no real brand is present; never inject generic OfficeBazzar override)
+  const rawExplicitBrand = pickSpec('brand');
+  let brand =
+    rawExplicitBrand &&
+    rawExplicitBrand.toLowerCase() !== 'officebazzar' &&
+    rawExplicitBrand.toLowerCase() !== 'office bazzar' &&
+    !isGenericSpecPlaceholder(rawExplicitBrand)
+      ? rawExplicitBrand
+      : '';
   if (!brand) {
     const existingBrand = String(input.brandName || '').trim();
-    if (existingBrand && existingBrand.toLowerCase() !== 'officebazzar' && !isDisallowedSpecValue(existingBrand)) {
+    if (
+      existingBrand &&
+      existingBrand.toLowerCase() !== 'officebazzar' &&
+      existingBrand.toLowerCase() !== 'office bazzar' &&
+      !isDisallowedSpecValue(existingBrand) &&
+      !isGenericSpecPlaceholder(existingBrand)
+    ) {
       brand = existingBrand;
     } else {
       for (const b of KNOWN_SPEC_BRANDS) {
@@ -1054,12 +1067,12 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
           break;
         }
       }
-      if (!brand) brand = existingBrand && !isDisallowedSpecValue(existingBrand) ? existingBrand : 'OfficeBazzar';
     }
   }
 
   // 2. Model / Variant
-  let model = pickSpec('model / variant', 'model', 'variant', 'model number', 'modelnumber');
+  const rawExplicitModel = pickSpec('model / variant', 'model', 'variant', 'model number', 'modelnumber');
+  let model = rawExplicitModel && !isGenericSpecPlaceholder(rawExplicitModel) ? rawExplicitModel : '';
   if (!model) {
     const modelPatterns = [
       /\b([A-Z]{2,5}[-\s]?\d{2,5}[A-Z0-9-]*)\b/g,
@@ -1097,7 +1110,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         variant = variant.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), '').trim();
       }
       variant = variant.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
-      model = variant.length >= 3 && variant.length <= 46 ? variant : 'Standard Commercial';
+      model = variant.length >= 3 && variant.length <= 46 && !isGenericSpecPlaceholder(variant) ? variant : '';
     }
   }
 
@@ -1696,18 +1709,22 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
     `Features ${specs['Material / Build']} chosen for dependable longevity across busy office teams.`,
   ];
 
+  const modelSuffix = specs['Model / Variant'] ? ` (${specs['Model / Variant']})` : '';
   const sizeVariants = [
-    `Sized at ${specs['Size / Capacity']} (${specs['Model / Variant']}) for convenient handling and standard fit.`,
-    `Configured in ${specs['Size / Capacity']} format (${specs['Model / Variant']}) to fit standard workplace setups.`,
-    `Practical ${specs['Size / Capacity']} specification (${specs['Model / Variant']}) simplifies storage and daily issue.`,
-    `Designed in ${specs['Size / Capacity']} (${specs['Model / Variant']}) for balanced capacity and effortless desk or floor use.`,
+    `Sized at ${specs['Size / Capacity']}${modelSuffix} for convenient handling and standard fit.`,
+    `Configured in ${specs['Size / Capacity']} format${modelSuffix} to fit standard workplace setups.`,
+    `Practical ${specs['Size / Capacity']} specification${modelSuffix} simplifies storage and daily issue.`,
+    `Designed in ${specs['Size / Capacity']}${modelSuffix} for balanced capacity and effortless desk or floor use.`,
   ];
 
+  const brandBy = specs.Brand ? ` by ${specs.Brand}` : '';
+  const brandFrom = specs.Brand ? ` from ${specs.Brand}` : '';
+  const brandLead = specs.Brand ? `Authentic ${specs.Brand} supply packaged` : 'Packaged';
   const packVariants = [
-    `Supplied by ${specs.Brand} in ${specs['Pack Size / UOM']} format for easy stock control and bulk replenishment.`,
-    `Authentic ${specs.Brand} supply packaged as ${specs['Pack Size / UOM']} to streamline recurring procurement.`,
-    `Delivered in ${specs['Pack Size / UOM']} from ${specs.Brand} for clean inventory tracking across departments.`,
-    `Ready-to-issue ${specs['Pack Size / UOM']} unit by ${specs.Brand}, suited for scheduled office restocking.`,
+    `Supplied${brandBy} in ${specs['Pack Size / UOM']} format for easy stock control and bulk replenishment.`,
+    `${brandLead} as ${specs['Pack Size / UOM']} to streamline recurring procurement.`,
+    `Delivered in ${specs['Pack Size / UOM']}${brandFrom} for clean inventory tracking across departments.`,
+    `Ready-to-issue ${specs['Pack Size / UOM']} unit${brandBy}, suited for scheduled office restocking.`,
   ];
 
   const applicationBullet: AboutThisItemBullet =
@@ -1812,11 +1829,11 @@ export function generateUnifiedProductCopyAndSpecs(
     ? input.specifications
     : {};
 
-  // Pass only locked manual specs into the analyzer so unlocked/generic fields re-analyze cleanly
+  // Pass only locked manual specs (excluding generic placeholders) so unlocked/generic fields re-analyze cleanly
   const lockedOnlySpecs: Record<string, string | number> = {};
   for (const [k, v] of Object.entries(existingSpecs)) {
     const lower = k.trim().toLowerCase();
-    if (lower === 'specs' || locked[lower]) {
+    if ((lower === 'specs' || locked[lower]) && !isGenericSpecPlaceholder(v)) {
       lockedOnlySpecs[k] = v;
     }
   }

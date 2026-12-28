@@ -25,8 +25,6 @@ const CANONICAL_CATEGORIES = [
 
 type CanonicalCategory = (typeof CANONICAL_CATEGORIES)[number];
 
-const UNKNOWN_SPEC_LABEL = 'Verify on pack / On request';
-
 // Lightweight bounded in-memory TTL cache (max 60 entries, 10 min TTL) so repeated clicks return instantaneously
 const VISION_CACHE_TTL_MS = 10 * 60 * 1000;
 const VISION_CACHE_MAX_ENTRIES = 60;
@@ -71,12 +69,12 @@ const TONE_MODES = [
   {
     name: 'Concise B2B',
     directive:
-      'Concise B2B tone — crisp, direct buyer-focused bullets covering real workplace use case, build/dimensions, fit/compatibility, and bulk/ARC replenishment. No filler or repetition.',
+      'Concise B2B tone — crisp, direct buyer-focused bullets covering real workplace use case, confirmed build/dimensions, fit/compatibility, and bulk/ARC replenishment. Omit unconfirmed attributes cleanly; no filler or repetition.',
   },
   {
     name: 'Spec-Focused',
     directive:
-      'Spec-Focused tone — specification-first phrasing leading with measurable material, handle/head/size dimensions (or Verify on pack / On request when unconfirmed), bristle/model variant, and pack UOM.',
+      'Spec-Focused tone — specification-first phrasing leading with confirmed material, handle/head/size dimensions, bristle/model variant, and pack UOM, omitting any unconfirmed attributes cleanly.',
   },
   {
     name: 'Procurement-Ready',
@@ -149,7 +147,7 @@ function extractStructuredSignalsFromContext(input: {
   } else if (/\btelescopic\b|\bextendable\b/i.test(corpus) && isHousekeepingTool) {
     handleLength = 'Telescopic Extendable Handle';
   } else if (/\blong\s+handle\b|\bwith\s+(?:stick|rod|handle)\b/i.test(corpus) && isHousekeepingTool) {
-    handleLength = 'Long Handle (exact length on pack / on request)';
+    handleLength = 'Long Handle';
   }
 
   let headWidth = '';
@@ -482,12 +480,15 @@ function buildFactLockedDeterministicBullets(
   toneName: (typeof TONE_MODES)[number]['name']
 ): AboutThisItemBullet[] {
   const bullets: AboutThisItemBullet[] = [];
-  const brandLabel = facts.brand && facts.brand !== UNKNOWN_SPEC_LABEL ? facts.brand : 'Office Bazzar';
+  const brandLabel = facts.brand && !isGenericSpecPlaceholder(facts.brand) ? facts.brand : '';
+  const brandPrefix = brandLabel ? `${brandLabel} ` : '';
+  const byBrand = brandLabel ? ` by ${brandLabel}` : '';
+  const fromBrand = brandLabel ? ` from ${brandLabel}` : '';
   const categoryLabel = facts.category || 'Office Stationery';
-  const hasRealSize = Boolean(facts.size && facts.size !== UNKNOWN_SPEC_LABEL);
-  const hasRealMaterial = Boolean(facts.materialBuild && facts.materialBuild !== UNKNOWN_SPEC_LABEL);
-  const hasRealPack = Boolean(facts.packSize && facts.packSize !== UNKNOWN_SPEC_LABEL);
-  const hasRealModel = Boolean(facts.modelVariant && facts.modelVariant !== UNKNOWN_SPEC_LABEL);
+  const hasRealSize = Boolean(facts.size && !isGenericSpecPlaceholder(facts.size));
+  const hasRealMaterial = Boolean(facts.materialBuild && !isGenericSpecPlaceholder(facts.materialBuild));
+  const hasRealPack = Boolean(facts.packSize && !isGenericSpecPlaceholder(facts.packSize));
+  const hasRealModel = Boolean(facts.modelVariant && !isGenericSpecPlaceholder(facts.modelVariant));
   const compatOrVariant = [facts.compatibility, hasRealModel ? facts.modelVariant : '', facts.color]
     .filter(Boolean)
     .filter((v, idx, arr) => arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx)
@@ -501,30 +502,28 @@ function buildFactLockedDeterministicBullets(
       text:
         facts.intendedUse ||
         (isHKTool && facts.useEnvironment
-          ? `${brandLabel} ${title} built for ${facts.useEnvironment.toLowerCase()}.`
-          : `${brandLabel} ${title} engineered for regular ${categoryLabel.toLowerCase()} usage across commercial offices and facilities.`),
+          ? `${brandPrefix}${title} built for ${facts.useEnvironment.toLowerCase()}.`
+          : `${brandPrefix}${title} engineered for regular ${categoryLabel.toLowerCase()} usage across commercial offices and facilities.`),
     });
 
-    bullets.push({
-      highlight: isHKTool ? 'BRISTLE, HANDLE & SIZE' : 'BUILD & DIMENSIONS',
-      text: isHKTool
-        ? [
-            hasRealMaterial ? `Construction: ${facts.materialBuild}` : 'Construction: Verify on pack / On request',
-            facts.handleLength ? `Handle: ${facts.handleLength}` : '',
-            facts.headWidth ? `Head width: ${facts.headWidth}` : '',
-            hasRealSize && !facts.handleLength && !facts.headWidth
-              ? `Dimensions: ${facts.size}`
-              : !facts.handleLength && !facts.headWidth
-              ? 'Dimensions: Verify on pack / On request'
-              : '',
-          ]
-            .filter(Boolean)
-            .join('; ') + '.'
-        : [
-            hasRealMaterial ? `Material: ${facts.materialBuild}` : 'Material: Verify on pack / On request',
-            hasRealSize ? `Size / Capacity: ${facts.size}` : 'Size / Capacity: Verify on pack / On request',
-          ].join('; ') + '.',
-    });
+    const specParts = isHKTool
+      ? [
+          hasRealMaterial ? `Construction: ${facts.materialBuild}` : '',
+          facts.handleLength ? `Handle: ${facts.handleLength}` : '',
+          facts.headWidth ? `Head width: ${facts.headWidth}` : '',
+          hasRealSize && !facts.handleLength && !facts.headWidth ? `Dimensions: ${facts.size}` : '',
+        ].filter(Boolean)
+      : [
+          hasRealMaterial ? `Material: ${facts.materialBuild}` : '',
+          hasRealSize ? `Size / Capacity: ${facts.size}` : '',
+        ].filter(Boolean);
+
+    if (specParts.length > 0) {
+      bullets.push({
+        highlight: isHKTool ? 'BRISTLE, HANDLE & SIZE' : 'BUILD & DIMENSIONS',
+        text: `${specParts.join('; ')}.`,
+      });
+    }
 
     if (compatOrVariant) {
       bullets.push({
@@ -537,7 +536,7 @@ function buildFactLockedDeterministicBullets(
       highlight: 'PACKAGING & ARC SUPPLY',
       text: hasRealPack
         ? `Supplied as ${facts.packSize}; ready for recurring bulk orders and Annual Rate Contracts (ARC).`
-        : `Pack / UOM: Verify on pack / On request; supplied for recurring corporate bulk and ARC procurement.`,
+        : `Supplied for recurring corporate bulk orders and Annual Rate Contracts (ARC).`,
     });
   } else if (toneName === 'Procurement-Ready') {
     bullets.push({
@@ -545,17 +544,16 @@ function buildFactLockedDeterministicBullets(
       text:
         facts.intendedUse ||
         (isHKTool && facts.useEnvironment
-          ? `Commercial-duty ${title} by ${brandLabel} for ${facts.useEnvironment.toLowerCase()}.`
-          : `Standardized ${categoryLabel.toLowerCase()} item from ${brandLabel} suited for multi-department corporate and institutional deployment.`),
+          ? `Commercial-duty ${title}${byBrand} for ${facts.useEnvironment.toLowerCase()}.`
+          : `Standardized ${categoryLabel.toLowerCase()} item${fromBrand} suited for multi-department corporate and institutional deployment.`),
     });
 
-    bullets.push({
-      highlight: isHKTool ? 'DURABILITY & ERGONOMICS' : 'SPECIFICATION PROFILE',
-      text:
-        hasRealMaterial || hasRealSize
-          ? `Configured with ${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? facts.size : ''].filter(Boolean).join(' — ')} for dependable daily shift handling.`
-          : `Unconfirmed dimensions are marked Verify on pack / On request so procurement teams receive accurate specs before dispatch.`,
-    });
+    if (hasRealMaterial || hasRealSize) {
+      bullets.push({
+        highlight: isHKTool ? 'DURABILITY & ERGONOMICS' : 'SPECIFICATION PROFILE',
+        text: `Configured with ${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? facts.size : ''].filter(Boolean).join(' — ')} for dependable daily shift handling.`,
+      });
+    }
 
     if (compatOrVariant) {
       bullets.push({
@@ -577,17 +575,16 @@ function buildFactLockedDeterministicBullets(
       text:
         facts.intendedUse ||
         (isHKTool && facts.useEnvironment
-          ? `${title} by ${brandLabel} for ${facts.useEnvironment.toLowerCase()}.`
-          : `${title} by ${brandLabel} for dependable day-to-day ${categoryLabel.toLowerCase()} operations.`),
+          ? `${title}${byBrand} for ${facts.useEnvironment.toLowerCase()}.`
+          : `${title}${byBrand} for dependable day-to-day ${categoryLabel.toLowerCase()} operations.`),
     });
 
-    bullets.push({
-      highlight: isHKTool ? 'BUILD & REACH' : 'BUILD & SIZE',
-      text:
-        hasRealMaterial || hasRealSize
-          ? `${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? `Size: ${facts.size}` : ''].filter(Boolean).join(' • ')} for reliable everyday handling.`
-          : `Exact dimensions and handle/head measurements: Verify on pack / On request.`,
-    });
+    if (hasRealMaterial || hasRealSize) {
+      bullets.push({
+        highlight: isHKTool ? 'BUILD & REACH' : 'BUILD & SIZE',
+        text: `${[hasRealMaterial ? facts.materialBuild : '', hasRealSize ? `Size: ${facts.size}` : ''].filter(Boolean).join(' • ')} for reliable everyday handling.`,
+      });
+    }
 
     if (compatOrVariant) {
       bullets.push({
@@ -665,12 +662,7 @@ export async function POST(request: NextRequest) {
 
     const keepExistingReal = (key: string): string => {
       const val = String(existingSpecs[key] || '').trim();
-      return val &&
-        val !== UNKNOWN_SPEC_LABEL &&
-        val !== 'Check label / On request' &&
-        !isGenericSpecPlaceholder(val)
-        ? val
-        : '';
+      return val && !isGenericSpecPlaceholder(val) ? val : '';
     };
 
     const allowedSourceCorpus = [
@@ -806,23 +798,24 @@ export async function POST(request: NextRequest) {
                 : '',
           };
 
-          // Respect lockedSpecKeys strictly; never fabricate unknown dimensions — mark as "Check label / On request"
+          // Respect lockedSpecKeys strictly; omit unconfirmed dimensions cleanly as ''
+          const cleanBrandInput = brandInput && !isGenericSpecPlaceholder(brandInput) ? brandInput : '';
           const specifications: StandardizedProductSpecs = {
             Brand: lockedSpecKeys['brand']
-              ? String(existingSpecs['Brand'] || existingSpecs['brand'] || brandInput || '').trim()
-              : extractedFacts.brand || brandInput || UNKNOWN_SPEC_LABEL,
+              ? String(existingSpecs['Brand'] || existingSpecs['brand'] || cleanBrandInput || '').trim()
+              : extractedFacts.brand || cleanBrandInput || '',
             'Model / Variant': lockedSpecKeys['model / variant']
               ? String(existingSpecs['Model / Variant'] || '').trim()
-              : extractedFacts.modelVariant || UNKNOWN_SPEC_LABEL,
+              : extractedFacts.modelVariant || '',
             'Material / Build': lockedSpecKeys['material / build']
               ? String(existingSpecs['Material / Build'] || '').trim()
-              : extractedFacts.materialBuild || UNKNOWN_SPEC_LABEL,
+              : extractedFacts.materialBuild || '',
             'Size / Capacity': lockedSpecKeys['size / capacity']
               ? String(existingSpecs['Size / Capacity'] || '').trim()
-              : extractedFacts.size || UNKNOWN_SPEC_LABEL,
+              : extractedFacts.size || '',
             'Pack Size / UOM': lockedSpecKeys['pack size / uom']
               ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-              : extractedFacts.packSize || UNKNOWN_SPEC_LABEL,
+              : extractedFacts.packSize || '',
           };
 
           const factCorpus = `${allowedSourceCorpus} ${JSON.stringify(extractedFacts)}`;
@@ -913,7 +906,7 @@ export async function POST(request: NextRequest) {
 
           const needsManualFields = (
             ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
-          ).filter((k) => !specifications[k] || specifications[k] === UNKNOWN_SPEC_LABEL);
+          ).filter((k) => !specifications[k] || isGenericSpecPlaceholder(specifications[k]));
 
           devLog(
             `[ProductAdmin Analyze] engine=gemini_vision tone=${activeTone.name} images=${loadedImages.length} retried=${clicheRetried} extractedFacts=${JSON.stringify(extractedFacts)}`
@@ -961,45 +954,34 @@ export async function POST(request: NextRequest) {
         ? ''
         : fallback.specifications['Size / Capacity'];
 
+    const cleanBrandFallback = brandInput && !isGenericSpecPlaceholder(brandInput) ? brandInput : '';
     const resolvedFallbackSpecs: StandardizedProductSpecs = {
       Brand: lockedSpecKeys['brand']
-        ? String(existingSpecs['Brand'] || existingSpecs['brand'] || brandInput || '').trim()
-        : fallback.specifications.Brand || brandInput || UNKNOWN_SPEC_LABEL,
+        ? String(existingSpecs['Brand'] || existingSpecs['brand'] || cleanBrandFallback || '').trim()
+        : fallback.specifications.Brand || cleanBrandFallback || '',
       'Model / Variant': lockedSpecKeys['model / variant']
         ? String(existingSpecs['Model / Variant'] || '').trim()
         : fallback.specifications['Model / Variant'] ||
           [parsedSignals.compatibility, parsedSignals.bristleOrSweepType, parsedSignals.color].filter(Boolean).join(' • ') ||
-          UNKNOWN_SPEC_LABEL,
+          '',
       'Material / Build': lockedSpecKeys['material / build']
         ? String(existingSpecs['Material / Build'] || '').trim()
-        : parsedSignals.material || fallback.specifications['Material / Build'] || UNKNOWN_SPEC_LABEL,
+        : parsedSignals.material || fallback.specifications['Material / Build'] || '',
       'Size / Capacity': lockedSpecKeys['size / capacity']
         ? String(existingSpecs['Size / Capacity'] || '').trim()
-        : parsedSignals.size || safeFallbackSize || UNKNOWN_SPEC_LABEL,
+        : parsedSignals.size || safeFallbackSize || '',
       'Pack Size / UOM': lockedSpecKeys['pack size / uom']
         ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-        : parsedSignals.packSize || fallback.specifications['Pack Size / UOM'] || UNKNOWN_SPEC_LABEL,
+        : parsedSignals.packSize || fallback.specifications['Pack Size / UOM'] || '',
     };
 
     const fallbackFacts: ExtractedProductFacts = {
-      brand: resolvedFallbackSpecs.Brand === UNKNOWN_SPEC_LABEL ? '' : resolvedFallbackSpecs.Brand,
+      brand: resolvedFallbackSpecs.Brand,
       category: normalizeCanonicalCategory(categoryInput, title),
-      modelVariant:
-        resolvedFallbackSpecs['Model / Variant'] === UNKNOWN_SPEC_LABEL
-          ? ''
-          : resolvedFallbackSpecs['Model / Variant'],
-      materialBuild:
-        resolvedFallbackSpecs['Material / Build'] === UNKNOWN_SPEC_LABEL
-          ? ''
-          : resolvedFallbackSpecs['Material / Build'],
-      size:
-        resolvedFallbackSpecs['Size / Capacity'] === UNKNOWN_SPEC_LABEL
-          ? ''
-          : resolvedFallbackSpecs['Size / Capacity'],
-      packSize:
-        resolvedFallbackSpecs['Pack Size / UOM'] === UNKNOWN_SPEC_LABEL
-          ? ''
-          : resolvedFallbackSpecs['Pack Size / UOM'],
+      modelVariant: resolvedFallbackSpecs['Model / Variant'],
+      materialBuild: resolvedFallbackSpecs['Material / Build'],
+      size: resolvedFallbackSpecs['Size / Capacity'],
+      packSize: resolvedFallbackSpecs['Pack Size / UOM'],
       color: parsedSignals.color,
       compatibility: parsedSignals.compatibility,
       isHousekeepingTool: parsedSignals.isHousekeepingTool,
@@ -1014,7 +996,7 @@ export async function POST(request: NextRequest) {
 
     const needsManualFields = (
       ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
-    ).filter((k) => !resolvedFallbackSpecs[k] || resolvedFallbackSpecs[k] === UNKNOWN_SPEC_LABEL);
+    ).filter((k) => !resolvedFallbackSpecs[k] || isGenericSpecPlaceholder(resolvedFallbackSpecs[k]));
 
     devLog(
       `[ProductAdmin Analyze] engine=heuristic_fallback tone=${activeTone.name} extractedFacts=${JSON.stringify(fallbackFacts)}`
