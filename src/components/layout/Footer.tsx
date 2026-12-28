@@ -7,7 +7,7 @@ import { Phone, Mail, MapPin, ArrowRight, Navigation, ExternalLink, ChevronDown,
 
 const CATALOGUE_PDF_URL =
   (process.env.NEXT_PUBLIC_CATALOGUE_URL || '').trim() ||
-  'https://drive.google.com/uc?export=download&id=102h95ZhvOVrcP4MYKigNNlQEn3_cs5Qs';
+  'https://drive.google.com/file/d/102h95ZhvOVrcP4MYKigNNlQEn3_cs5Qs/view';
 
 const GOOGLE_MAPS_DIRECTIONS_URL =
   'https://www.google.com/maps/dir/?api=1&destination=Officebazzar+Tower,+29/15+Subbedar+Hussain+Street,+Royapettah,+Chennai,+Tamil+Nadu+600014';
