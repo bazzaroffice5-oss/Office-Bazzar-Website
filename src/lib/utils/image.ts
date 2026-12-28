@@ -1016,6 +1016,71 @@ function extractDimensionsAndCapacities(text: string): string[] {
 }
 
 /**
+ * Deterministically picks one representative B2B size/capacity from 3–4 common
+ * commercial sizes for the product type when no exact measurement is detected
+ * in the title, SKU/folder hints, Vision output, or bullets.
+ */
+export function pickRepresentativeB2bSize(seedText: string, itemContext: string): string {
+  const ctx = `${seedText} ${itemContext}`.toLowerCase();
+  let hash = 0;
+  const seed = seedText.trim().toLowerCase() || ctx;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  const pick = (options: readonly string[]): string => options[hash % options.length];
+
+  if (/\b(dust\s*bins?|dustbins?|waste\s*bins?|trash\s*bins?|pedal\s*bins?|swing\s*bins?|bio[\s-]?hazard|bio[\s-]?medical|\bbins?\b)\b/.test(ctx)) {
+    if (/\b(wheel(?:ed)?|outdoor|jumbo|garbage\s+trolley)\b/.test(ctx)) {
+      return pick(['60 L', '80 L', '120 L']);
+    }
+    if (/\b(mesh|wire\s*mesh|desk|small|mini)\b/.test(ctx)) {
+      return pick(['10 L', '12 L', '15 L']);
+    }
+    return pick(['15 L', '25 L', '40 L', '60 L']);
+  }
+  if (/\b(buckets?|tubs?|wringer)\b/.test(ctx)) {
+    return pick(['10 L', '15 L', '18 L', '20 L']);
+  }
+  if (/\b(mugs?)\b/.test(ctx)) {
+    if (/\b(coffee|tea|ceramic|pantry)\b/.test(ctx)) {
+      return pick(['250 ml', '300 ml', '350 ml']);
+    }
+    return pick(['500 ml', '750 ml', '1 L']);
+  }
+  if (/\b(trays?)\b/.test(ctx)) {
+    if (/\b(document|paper|letter|desk|tier)\b/.test(ctx)) {
+      return pick(['A4 Standard Tray', 'A4 2-Tier Tray', 'A4 3-Tier Tray']);
+    }
+    return pick(['Standard Tray', 'Medium Tray', 'Large Tray']);
+  }
+  if (/\b(brooms?|jhadu|mops?|wipers?|squeegees?|cobweb|dusters?|brushes?)\b/.test(ctx)) {
+    return pick(['3.5 ft Handle', '4 ft Handle', '4.5 ft Handle']);
+  }
+  if (/\b(phenyl|cleaner|dish\s*wash|hand\s*wash|sanitizer|liquid|detergent|disinfectant|spray|freshener|chemicals?)\b/.test(ctx)) {
+    return pick(['500 ml', '1 L', '5 L']);
+  }
+  if (/\b(garbage\s*bags?|trash\s*bags?)\b/.test(ctx)) {
+    return pick(['19 × 21 in', '24 × 32 in', '30 × 37 in']);
+  }
+  if (/\b(tissues?|napkins?|toilet\s*rolls?|paper\s*towels?)\b/.test(ctx)) {
+    return pick(['2-Ply (100 Pulls)', '2-Ply (150 Pulls)', '2-Ply (200 Pulls)']);
+  }
+  if (/\b(files?|folders?|notebooks?|notepads?|registers?|copier\s*paper|envelopes?)\b/.test(ctx)) {
+    return pick(['A4 (210 × 297 mm)', 'A5 (148 × 210 mm)', 'Foolscap (F/S)']);
+  }
+  if (/\b(pens?|markers?|highlighters?)\b/.test(ctx) && !/\bpen\s*drive\b/.test(ctx)) {
+    return pick(['0.5 mm Tip', '0.7 mm Tip', '1.0 mm Tip']);
+  }
+  if (/\b(tapes?|bopp|stretch|bubble|strapping|packing\s*patti)\b/.test(ctx)) {
+    return pick(['48 mm × 50 m', '48 mm × 65 m', '24 mm × 50 m']);
+  }
+  if (/\b(corrugated|cartons?|shipping\s*box)\b/.test(ctx)) {
+    return pick(['12 × 10 × 8 in', '16 × 12 × 10 in', '18 × 14 × 12 in']);
+  }
+  return pick(['Medium Commercial', 'Standard Office Size', 'Compact Commercial']);
+}
+
+/**
  * Resolves the exact 5 standardized storefront specification rows for any product:
  *   1) Brand
  *   2) Model / Variant
@@ -1495,7 +1560,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(drum|barrel)\b/.test(n)) {
         size = '50 L – 200 L Industrial Drum Range';
       } else if (/\b(dustbins?|bins?)\b/.test(n)) {
-        size = 'Standard Commercial';
+        size = pickRepresentativeB2bSize(rawInputName || displayName, `${rawInputName} ${displayName} ${cat}`);
       } else if (/\b(extension pole|telescopic)\b/.test(n)) {
         size = 'Extendable Reach (Up to 3 – 6 m)';
       } else if (/\b(wet floor|caution)\b/.test(n)) {
@@ -1535,8 +1600,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (normalizedExplicitSize && !isGenericSpecPlaceholder(normalizedExplicitSize)) {
         size = normalizedExplicitSize;
       } else {
-        // Clean B2B fallback when no exact capacity/dimension is present (never "Verify on pack / On request")
-        size = 'Standard Commercial';
+        // Deterministic representative B2B size when no exact capacity/dimension is present
+        size = pickRepresentativeB2bSize(rawInputName || displayName, `${rawInputName} ${displayName} ${cat}`);
       }
     }
   }

@@ -9,6 +9,7 @@ import {
   generateUnifiedProductCopyAndSpecs,
   isGenericSpecPlaceholder,
   normalizeProductImageUrl,
+  pickRepresentativeB2bSize,
   type AboutThisItemBullet,
   type StandardizedProductSpecs,
 } from '@/lib/utils/image';
@@ -1160,11 +1161,15 @@ export async function POST(request: NextRequest) {
             .join(' ');
           const syncedFromBullets = extractCapacityAndPackFromText(bulletSyncCorpus);
           const cleanPackFallback = resolveCleanPackFallback(`${rawTitle} ${title} ${subcategory} ${categoryInput}`);
+          const representativeSizeFallback = pickRepresentativeB2bSize(
+            `${rawTitle || title} ${sku}`,
+            `${rawTitle} ${title} ${subcategory} ${categoryInput}`
+          );
           if (!specifications['Size / Capacity']) {
             specifications['Size / Capacity'] = keepLockedOr(
               'size / capacity',
               'Size / Capacity',
-              syncedFromBullets.size || 'Standard Commercial'
+              syncedFromBullets.size || representativeSizeFallback
             );
             if (!extractedFacts.size) extractedFacts.size = specifications['Size / Capacity'];
           }
@@ -1307,11 +1312,15 @@ export async function POST(request: NextRequest) {
     const fallbackBulletCorpus = fallbackBullets.map((b) => `${b.highlight} ${b.text}`).join(' ');
     const syncedFallback = extractCapacityAndPackFromText(fallbackBulletCorpus);
     const cleanPackFallback = resolveCleanPackFallback(`${rawTitle} ${title} ${subcategory} ${categoryInput}`);
+    const representativeSizeFallback = pickRepresentativeB2bSize(
+      `${rawTitle || title} ${sku}`,
+      `${rawTitle} ${title} ${subcategory} ${categoryInput}`
+    );
     if (!resolvedFallbackSpecs['Size / Capacity']) {
       resolvedFallbackSpecs['Size / Capacity'] = keepLockedFallbackOr(
         'size / capacity',
         'Size / Capacity',
-        syncedFallback.size || 'Standard Commercial'
+        syncedFallback.size || representativeSizeFallback
       );
       if (!fallbackFacts.size) fallbackFacts.size = resolvedFallbackSpecs['Size / Capacity'];
     }

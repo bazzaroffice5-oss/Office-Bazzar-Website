@@ -42,6 +42,7 @@ import {
   getStandardizedProductSpecs,
   generateUnifiedProductCopyAndSpecs,
   isGenericSpecPlaceholder,
+  pickRepresentativeB2bSize,
   type AboutThisItemBullet,
 } from '@/lib/utils/image';
 
@@ -439,13 +440,12 @@ export default function ProductAdminDashboardClient({
         const existingIdx = seen.get(lowerKey);
         const rawDerived = analyzed[specKey as keyof typeof analyzed] || '';
         const cleanedDerived = cleanSpecValue(rawDerived);
-        const isCleanB2bFallback =
-          (lowerKey === 'size / capacity' && cleanedDerived === 'Standard Commercial') ||
-          (lowerKey === 'pack size / uom' && /^1\s+(?:unit|pack|roll|bottle|box|carton|set|ream)/i.test(cleanedDerived));
+        const isCleanPackFallback =
+          lowerKey === 'pack size / uom' && /^1\s+(?:unit|pack|roll|bottle|box|carton|set|ream)/i.test(cleanedDerived);
         const derivedVal =
           cleanedDerived &&
           !isForbiddenSpecLabel(cleanedDerived) &&
-          (!isPlaceholderSpecValue(cleanedDerived) || isCleanB2bFallback)
+          (!isPlaceholderSpecValue(cleanedDerived) || isCleanPackFallback)
             ? cleanedDerived
             : '';
 
@@ -464,8 +464,8 @@ export default function ProductAdminDashboardClient({
             }
             continue;
           }
-          // Never downgrade an already-real non-placeholder value to a generic B2B fallback
-          if (isCleanB2bFallback && !existingIsPlaceholder) {
+          // Never downgrade an already-real non-placeholder value to a default pack fallback
+          if (isCleanPackFallback && !existingIsPlaceholder) {
             continue;
           }
           if (onlyEmptyOrGeneric && !existingIsPlaceholder) {
@@ -611,13 +611,17 @@ export default function ProductAdminDashboardClient({
           data?.extractedFacts
         );
         if (data?.specifications) {
+          const representativeSize = pickRepresentativeB2bSize(
+            `${trimmedName} ${formSku}`,
+            `${trimmedName} ${formCategoryName} ${formSubcategoryName}`
+          );
           const syncedSpecs = {
             ...data.specifications,
             'Size / Capacity':
               data.specifications['Size / Capacity'] &&
               !isPlaceholderSpecValue(String(data.specifications['Size / Capacity']))
                 ? data.specifications['Size / Capacity']
-                : syncedFromBullets.size || 'Standard Commercial',
+                : syncedFromBullets.size || representativeSize,
             'Pack Size / UOM':
               data.specifications['Pack Size / UOM'] &&
               !isPlaceholderSpecValue(String(data.specifications['Pack Size / UOM']))
@@ -699,12 +703,16 @@ export default function ProductAdminDashboardClient({
       size: specifications['Size / Capacity'],
       packSize: specifications['Pack Size / UOM'],
     });
+    const representativeLocalSize = pickRepresentativeB2bSize(
+      `${trimmedName} ${formSku}`,
+      `${trimmedName} ${formCategoryName} ${formSubcategoryName}`
+    );
     const syncedLocalSpecs = {
       ...specifications,
       'Size / Capacity':
         specifications['Size / Capacity'] && !isPlaceholderSpecValue(specifications['Size / Capacity'])
           ? specifications['Size / Capacity']
-          : syncedLocal.size || 'Standard Commercial',
+          : syncedLocal.size || representativeLocalSize,
       'Pack Size / UOM':
         specifications['Pack Size / UOM'] && !isPlaceholderSpecValue(specifications['Pack Size / UOM'])
           ? specifications['Pack Size / UOM']
