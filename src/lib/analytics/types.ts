@@ -35,6 +35,7 @@ export interface QuoteLogRecord {
   marketing_provider?: string;
   marketing_message_id?: string;
   customer_email_status?: 'sent' | 'failed' | 'skipped' | 'pending';
+  customer_email_error?: string | null;
   customer_email_provider?: string;
   sync_status?: string;
 }
