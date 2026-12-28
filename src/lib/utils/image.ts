@@ -1070,9 +1070,16 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     }
   }
 
-  // 2. Model / Variant
+  // 2. Model / Variant (avoid bare generic nouns when a clearer variant/type is in the title)
+  const bareGenericModelRegex =
+    /^(?:broom|mop|wiper|brush|duster|bucket|bin|dustbin|cleaner|liquid|soap|spray|tissue|napkin|paper|pen|pencil|marker|file|folder|notebook|notepad|tape|box|carton|bag|pouch|roll|pad|clip|pin|stapler|toner|cartridge|printer|bottle|can|holder|stand|tray|board|mat|gloves|mask|sheet|kit|set|pack|unit|item|product)$/i;
   const rawExplicitModel = pickSpec('model / variant', 'model', 'variant', 'model number', 'modelnumber');
-  let model = rawExplicitModel && !isGenericSpecPlaceholder(rawExplicitModel) ? rawExplicitModel : '';
+  let model =
+    rawExplicitModel &&
+    !isGenericSpecPlaceholder(rawExplicitModel) &&
+    !bareGenericModelRegex.test(rawExplicitModel.trim())
+      ? rawExplicitModel
+      : '';
   if (!model) {
     const modelPatterns = [
       /\b([A-Z]{2,5}[-\s]?\d{2,5}[A-Z0-9-]*)\b/g,
@@ -1110,7 +1117,13 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         variant = variant.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), '').trim();
       }
       variant = variant.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s{2,}/g, ' ').trim();
-      model = variant.length >= 3 && variant.length <= 46 && !isGenericSpecPlaceholder(variant) ? variant : '';
+      model =
+        variant.length >= 3 &&
+        variant.length <= 52 &&
+        !bareGenericModelRegex.test(variant) &&
+        !isGenericSpecPlaceholder(variant)
+          ? variant
+          : '';
     }
   }
 
@@ -1620,15 +1633,28 @@ function parseExplicitBulletLine(rawLine: string): AboutThisItemBullet | null {
   const stripped = sanitizeBulletText(rawLine.replace(/^[\s•\-\*▪▸]+/, '').trim());
   if (!stripped || stripped.length < 8 || isClutterBulletLine(stripped)) return null;
 
+  const rawLabelPrefixRegex =
+    /^(?:brand\s*(?:and|&)\s*category|material\s*(?:and|&)\s*build|pack\s*size(?:\s*\/\s*uom)?|size\s*(?:and|&)\s*pack\s*size|intended\s*use)\s*[:\-–—]+\s*/i;
+  const rawHighlightMap: Record<string, string> = {
+    'BRAND AND CATEGORY': 'PRODUCT OVERVIEW',
+    'BRAND & CATEGORY': 'PRODUCT OVERVIEW',
+    'MATERIAL AND BUILD': 'BUILD & FINISH',
+    'MATERIAL & BUILD': 'BUILD & FINISH',
+    'PACK SIZE': 'PACKAGING',
+    'PACK SIZE / UOM': 'PACKAGING',
+    'INTENDED USE': 'WORKPLACE USE',
+  };
+
   const sepMatch = stripped.match(/^([A-Za-z0-9 &/+()-]{2,42}?)\s*(?::[-–—]|[-–—]:|:)\s+(.+)$/);
   if (sepMatch) {
-    const highlight = sepMatch[1].trim().toUpperCase();
-    const text = sepMatch[2].trim();
+    const rawHighlight = sepMatch[1].trim().toUpperCase();
+    const highlight = rawHighlightMap[rawHighlight] || rawHighlight;
+    const text = sepMatch[2].replace(rawLabelPrefixRegex, '').trim();
     if (highlight && text && !isClutterBulletLine(highlight)) {
       return { highlight, text };
     }
   }
-  return { highlight: '', text: stripped };
+  return { highlight: '', text: stripped.replace(rawLabelPrefixRegex, '').trim() };
 }
 
 /**
@@ -1778,19 +1804,19 @@ export function getAboutThisItemBullets(input: AboutThisItemInput): AboutThisIte
   ];
   if (specs['Material / Build']) {
     bullets.push({
-      highlight: 'MATERIAL & BUILD',
+      highlight: 'BUILD & FINISH',
       text: materialVariants[tone],
     });
   }
   if (specs['Size / Capacity']) {
     bullets.push({
-      highlight: 'SIZE & CAPACITY',
+      highlight: 'DIMENSIONS',
       text: sizeVariants[tone],
     });
   }
   if (specs['Pack Size / UOM']) {
     bullets.push({
-      highlight: 'PACK & SUPPLY',
+      highlight: 'SUPPLY & PACK',
       text: packVariants[tone],
     });
   }

@@ -104,12 +104,21 @@ function extractStructuredSignalsFromContext(input: {
 } {
   const filenameTokens = input.imageHints
     .map((u) => {
-      const clean = u.split('?')[0].split('/').pop() || '';
-      return clean.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' ');
+      const clean = u.split('?')[0].replace(/\/+$/, '');
+      const segments = clean.split('/').filter(Boolean).slice(-2);
+      return segments
+        .map((seg) => seg.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' '))
+        .join(' ');
     })
     .join(' ');
 
-  const corpus = [input.title, input.packSize, input.subcategory, filenameTokens]
+  const skuTokens = input.sku
+    .replace(/^OB[-_]?/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\d{4,}\b/g, '')
+    .trim();
+
+  const corpus = [input.title, input.packSize, input.subcategory, skuTokens, filenameTokens]
     .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -169,7 +178,7 @@ function extractStructuredSignalsFromContext(input: {
     }
   }
 
-  // 1. Dimensions / GSM / Volume / Capacity (skip paper formats/GSM for housekeeping tools)
+  // 1. Dimensions / GSM / Volume / Capacity / Handle & Head measurements (skip paper formats/GSM for housekeeping tools)
   const sizeParts: string[] = [];
   if (handleLength && /\d/.test(handleLength)) sizeParts.push(handleLength);
   if (headWidth) sizeParts.push(headWidth);
@@ -179,7 +188,7 @@ function extractStructuredSignalsFromContext(input: {
 
   const volWeightRegex = isHousekeepingTool
     ? /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|mm|cm|ft|inch|inches))\b/i
-    : /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|gsm|micron|microns|mm|cm))\b/i;
+    : /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|gsm|micron|microns|mm|cm|gb|tb|sheets?|pages?|ply|pulls?))\b/i;
   const volWeightMatch = corpus.match(volWeightRegex);
   if (volWeightMatch?.[1]) {
     const normalized = volWeightMatch[1]
@@ -283,7 +292,57 @@ function extractStructuredSignalsFromContext(input: {
 }
 
 const BANNED_CLICHE_REGEX =
-  /\b(elevate|revolutionize|seamless|seamlessly|game[\s-]?changer|unmatched|cutting[\s-]?edge|next[\s-]?generation|streamline your workflow|empower|synergy|unlock|delight|ultimate solution|world[\s-]?class|state[\s-]?of[\s-]?the[\s-]?art|redefine|transform your|hassle[\s-]?free|commercial standard|standard commercial|commercial grade|regular format|standard commercial size|commercial office-grade material|1 pack \/ unit|unit in business|gst|hsn)\b/i;
+  /\b(elevate|revolutionize|seamless|seamlessly|game[\s-]?changer|unmatched|cutting[\s-]?edge|next[\s-]?generation|streamline your workflow|empower|synergy|unlock|delight|ultimate solution|world[\s-]?class|state[\s-]?of[\s-]?the[\s-]?art|redefine|transform your|hassle[\s-]?free|commercial standard|standard commercial|commercial grade|regular format|standard commercial size|commercial office-grade material|1 pack \/ unit|unit in business|verify on pack|check label \/ on request|gst|hsn)\b/i;
+
+const BARE_GENERIC_VARIANT_REGEX =
+  /^(?:broom|mop|wiper|brush|duster|bucket|bin|dustbin|cleaner|liquid|soap|spray|tissue|napkin|paper|pen|pencil|marker|file|folder|notebook|notepad|tape|box|carton|bag|pouch|roll|pad|clip|pin|stapler|toner|cartridge|printer|bottle|can|holder|stand|tray|board|mat|gloves|mask|sheet|kit|set|pack|unit|item|product)$/i;
+
+const RAW_BULLET_PREFIX_REGEX =
+  /^(?:brand\s*(?:and|&)\s*category|material\s*(?:and|&)\s*build|pack\s*size(?:\s*\/\s*uom)?|size\s*(?:and|&)\s*pack\s*size|size\s*(?:and|&)\s*capacity|intended\s*use|visible\s*form\s*\/\s*material)\s*[:\-–—]+\s*/i;
+
+function isBareGenericVariant(val: string): boolean {
+  const cleaned = val.trim();
+  if (!cleaned) return true;
+  return BARE_GENERIC_VARIANT_REGEX.test(cleaned);
+}
+
+function deriveSpecificVariant(
+  title: string,
+  brand: string,
+  parsedSignals: ReturnType<typeof extractStructuredSignalsFromContext>,
+  rawModel: string
+): string {
+  const candidate = sanitizeAiSpecValue(rawModel);
+  if (candidate && !isBareGenericVariant(candidate)) return candidate;
+
+  const signalVariant = [
+    parsedSignals.compatibility,
+    parsedSignals.bristleOrSweepType,
+    parsedSignals.handleLength,
+    parsedSignals.color,
+  ]
+    .filter(Boolean)
+    .filter((v, idx, arr) => arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx)
+    .slice(0, 2)
+    .join(' • ');
+  if (signalVariant && !isBareGenericVariant(signalVariant)) return signalVariant;
+
+  let fromTitle = title.trim();
+  if (brand) {
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    fromTitle = fromTitle.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), '').trim();
+  }
+  fromTitle = fromTitle
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[-–—:,/\s]+|[-–—:,/\s]+$/g, '')
+    .trim();
+
+  if (fromTitle && fromTitle.length >= 3 && fromTitle.length <= 52 && !isBareGenericVariant(fromTitle) && !isGenericSpecPlaceholder(fromTitle)) {
+    return fromTitle;
+  }
+  return candidate;
+}
 
 const UNGROUNDED_CLAIM_REGEX =
   /\b(iso\s*\d+|fda\s*approved|bis\s*certified|eco[\s-]?certified|warranty|guarantee[ds]?|money[\s-]?back|\d{1,3}(?:\.\d+)?%)\b/i;
@@ -448,15 +507,42 @@ function sanitizeFactLockedBullet(
 ): { bullet: AboutThisItemBullet | null; rejectedReason?: string } {
   if (!raw || typeof raw !== 'object') return { bullet: null };
   const rec = raw as { highlight?: unknown; text?: unknown };
-  const highlight =
+  let highlight =
     typeof rec.highlight === 'string'
       ? rec.highlight.replace(/\bOB-[A-Z0-9-]+\b/gi, '').replace(/[:-]+$/g, '').trim().toUpperCase()
       : '';
-  const text =
+  let text =
     typeof rec.text === 'string'
-      ? rec.text.replace(/\bOB-[A-Z0-9-]+\b/gi, '').replace(/\s{2,}/g, ' ').trim()
+      ? rec.text
+          .replace(/\bOB-[A-Z0-9-]+\b/gi, '')
+          .replace(RAW_BULLET_PREFIX_REGEX, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim()
       : '';
   if (!text || text.length < 10) return { bullet: null };
+
+  // Normalize raw schema-style highlight labels into concise buyer-facing headings
+  const rawHighlightMap: Record<string, string> = {
+    'BRAND AND CATEGORY': 'PRODUCT OVERVIEW',
+    'BRAND & CATEGORY': 'PRODUCT OVERVIEW',
+    'MATERIAL AND BUILD': 'BUILD & FINISH',
+    'MATERIAL & BUILD': 'BUILD & FINISH',
+    'PACK SIZE': 'PACKAGING',
+    'PACK SIZE / UOM': 'PACKAGING',
+    'SIZE AND PACK SIZE': 'SIZE & PACKAGING',
+    'SIZE & PACK SIZE': 'SIZE & PACKAGING',
+    'INTENDED USE': 'WORKPLACE USE',
+    'VISIBLE FORM / MATERIAL': 'BUILD & FINISH',
+  };
+  if (highlight && rawHighlightMap[highlight]) {
+    highlight = rawHighlightMap[highlight];
+  }
+
+  // Avoid dangling ellipsis or mid-word truncation
+  text = text.replace(/\.{2,}$|\u2026+$/g, '').replace(/[,;:\-–—]+$/g, '').trim();
+  if (text && !/[.!?]$/.test(text)) {
+    text = `${text}.`;
+  }
 
   const combined = `${highlight} ${text}`;
   if (BANNED_CLICHE_REGEX.test(combined)) {
@@ -471,7 +557,7 @@ function sanitizeFactLockedBullet(
     }
   }
 
-  return { bullet: { highlight: highlight || 'PRODUCT SPEC', text } };
+  return { bullet: { highlight: highlight || 'KEY FEATURE', text } };
 }
 
 function buildFactLockedDeterministicBullets(
@@ -718,11 +804,11 @@ export async function POST(request: NextRequest) {
           existingNonGenericSummary ? `Existing Verified Specs:\n${existingNonGenericSummary}` : '',
           ``,
           `EXTRACTION RULES (STRICT):`,
-          `- brand: exact visible brand label on packaging or title (e.g., "Hi-Clean", "Diversey Taski", "Office Bazzar", "JK Copier"). Return "" if unreadable/absent.`,
+          `- brand: exact visible brand label on packaging or title (e.g., "Hi-Clean", "Diversey Taski", "JK Copier"). Return "" if unreadable/absent — NEVER invent "OfficeBazzar" unless explicitly printed on the packaging.`,
           `- category: strictly ONE of: "Office Stationery", "Housekeeping & Hygiene", "Printers & Technology", "Packaging Supplies".`,
-          `- modelVariant: exact visible model/variant (e.g., "0.7 mm Blue", "Concentrate R2", "A4 75 GSM") or "".`,
+          `- modelVariant: exact specific variant/type or model (e.g., "0.7 mm Blue", "Concentrate R2", "A4 75 GSM", "Coco Broom with Long Handle") — avoid bare generic nouns like "Broom" or "Pen" when a clearer variant/type is visible or in the title. Return "" if absent.`,
           `- materialBuild: visible form/material/construction ONLY (e.g., "ABS Plastic Body", "Liquid Concentrate in HDPE Bottle", "80 GSM Wood-Free Paper"). Never put sheet/pack counts here. Return "" if unclear.`,
-          `- size: exact visible dimension, volume, weight, GSM, or sheet/cup count (e.g., "500 ml", "5 L", "100 g", "75 GSM", "210 × 297 mm", "A4"). Return "" if NOT visible on image or title — NEVER output "Commercial Standard" or generic filler.`,
+          `- size: exact visible dimension, volume, weight, GSM, handle length, or sheet/cup count (e.g., "500 ml", "5 L", "100 g", "75 GSM", "210 × 297 mm", "A4", "4 ft Handle"). Return "" if NOT visible on image or title — NEVER output "Commercial Standard", "Standard Commercial", or "Verify on pack / On request".`,
           `- packSize: exact visible pack/case/UOM count (e.g., "Pack of 10", "Box of 20", "1 x 5L", "1 Bottle (500 ml)", "Single Unit"). Return "" if NOT shown on image or title — NEVER output "1 Pack / Unit" or "Standard Pack".`,
           `- intendedUse: 1 short factual sentence describing workplace use grounded in the product.`,
           `- NEVER include SKU codes (OB-...), GST, HSN, certifications, percentages, or warranty claims unless explicitly printed on the image.`,
@@ -765,12 +851,18 @@ export async function POST(request: NextRequest) {
         const stage1Raw = stage1Response.text?.trim();
         if (stage1Raw) {
           const parsedFacts = JSON.parse(stage1Raw);
-          const resolvedModel =
-            sanitizeAiSpecValue(parsedFacts?.modelVariant) ||
-            keepExistingReal('Model / Variant') ||
-            [parsedSignals.compatibility, parsedSignals.color].filter(Boolean).join(' • ');
+          const resolvedBrand =
+            sanitizeAiSpecValue(parsedFacts?.brand) ||
+            keepExistingReal('Brand') ||
+            '';
+          const resolvedModel = deriveSpecificVariant(
+            title,
+            resolvedBrand,
+            parsedSignals,
+            String(parsedFacts?.modelVariant || '') || keepExistingReal('Model / Variant')
+          );
           const extractedFacts: ExtractedProductFacts = {
-            brand: sanitizeAiSpecValue(parsedFacts?.brand) || keepExistingReal('Brand') || '',
+            brand: resolvedBrand,
             category: normalizeCanonicalCategory(parsedFacts?.category, categoryInput),
             modelVariant: resolvedModel,
             materialBuild:
@@ -798,24 +890,26 @@ export async function POST(request: NextRequest) {
                 : '',
           };
 
-          // Respect lockedSpecKeys strictly; omit unconfirmed dimensions cleanly as ''
-          const cleanBrandInput = brandInput && !isGenericSpecPlaceholder(brandInput) ? brandInput : '';
+          // Respect lockedSpecKeys only when the locked value is real (never preserve stale placeholders)
+          const cleanBrandInput =
+            brandInput &&
+            !/^office\s*bazzar$/i.test(brandInput) &&
+            !isGenericSpecPlaceholder(brandInput)
+              ? brandInput
+              : '';
+          const keepLockedOr = (lockKey: string, existingKey: string, nextVal: string): string => {
+            const lockedVal = String(existingSpecs[existingKey] || '').trim();
+            if (lockedSpecKeys[lockKey] && lockedVal && !isGenericSpecPlaceholder(lockedVal)) {
+              return lockedVal;
+            }
+            return nextVal;
+          };
           const specifications: StandardizedProductSpecs = {
-            Brand: lockedSpecKeys['brand']
-              ? String(existingSpecs['Brand'] || existingSpecs['brand'] || cleanBrandInput || '').trim()
-              : extractedFacts.brand || cleanBrandInput || '',
-            'Model / Variant': lockedSpecKeys['model / variant']
-              ? String(existingSpecs['Model / Variant'] || '').trim()
-              : extractedFacts.modelVariant || '',
-            'Material / Build': lockedSpecKeys['material / build']
-              ? String(existingSpecs['Material / Build'] || '').trim()
-              : extractedFacts.materialBuild || '',
-            'Size / Capacity': lockedSpecKeys['size / capacity']
-              ? String(existingSpecs['Size / Capacity'] || '').trim()
-              : extractedFacts.size || '',
-            'Pack Size / UOM': lockedSpecKeys['pack size / uom']
-              ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-              : extractedFacts.packSize || '',
+            Brand: keepLockedOr('brand', 'Brand', extractedFacts.brand || cleanBrandInput || ''),
+            'Model / Variant': keepLockedOr('model / variant', 'Model / Variant', extractedFacts.modelVariant || ''),
+            'Material / Build': keepLockedOr('material / build', 'Material / Build', extractedFacts.materialBuild || ''),
+            'Size / Capacity': keepLockedOr('size / capacity', 'Size / Capacity', extractedFacts.size || ''),
+            'Pack Size / UOM': keepLockedOr('pack size / uom', 'Pack Size / UOM', extractedFacts.packSize || ''),
           };
 
           const factCorpus = `${allowedSourceCorpus} ${JSON.stringify(extractedFacts)}`;
@@ -837,10 +931,11 @@ export async function POST(request: NextRequest) {
               JSON.stringify(specifications, null, 2),
               ``,
               `HARD RULES:`,
-              `1. Output 3 to 5 concise Amazon-style bullets ({ highlight, text }).`,
-              `2. Each bullet MUST map to a concrete fact from the JSON above: Brand & Category, Size & Pack Size (omit if both empty), Visible Form/Material, Intended Workplace Use.`,
-              `3. Keep the EXACT SAME factual entities (brand, size, packSize, material, category) — ONLY adjust phrasing brevity and structure for the "${activeTone.name}" tone.`,
-              `4. HARD NEGATIVE RULE: NEVER invent certifications (ISO, FDA, BIS, eco-certified), percentages (99.9%, 100%), warranty/guarantee terms, SKU codes (OB-...), GST/HSN, or SaaS/AI clichés (elevate, revolutionize, seamless, game-changer, unmatched, cutting-edge, streamline your workflow, empower, ultimate solution, Commercial Standard).`,
+              `1. Output 3 to 5 concise Amazon-style bullets ({ highlight, text }) with complete sentences and NO mid-word truncation.`,
+              `2. Ground each bullet in confirmed facts from the JSON above (use case, build/material, dimensions/size if present, packaging/ARC suitability). Omit any unconfirmed attributes cleanly.`,
+              `3. Keep highlight short (2–3 words, e.g., "DAILY USE CASE", "BUILD & FINISH", "PACKAGING"). NEVER put raw field headers like "BRAND AND CATEGORY:", "MATERIAL AND BUILD:", "PACK SIZE:", or "INTENDED USE:" inside bullet text or highlight.`,
+              `4. Keep the EXACT SAME factual entities (brand, size, packSize, material, category) — ONLY adjust phrasing brevity and structure for the "${activeTone.name}" tone.`,
+              `5. HARD NEGATIVE RULE: NEVER invent certifications (ISO, FDA, BIS, eco-certified), percentages (99.9%, 100%), warranty/guarantee terms, SKU codes (OB-...), GST/HSN, placeholder strings ("Verify on pack / On request", "Check label / On request", "Standard Commercial"), or SaaS/AI clichés (elevate, revolutionize, seamless, game-changer, unmatched, cutting-edge, streamline your workflow, empower, ultimate solution).`,
               strictRetryNote ? `CORRECTION REQUIRED: ${strictRetryNote}` : '',
             ]
               .filter(Boolean)
@@ -954,25 +1049,52 @@ export async function POST(request: NextRequest) {
         ? ''
         : fallback.specifications['Size / Capacity'];
 
-    const cleanBrandFallback = brandInput && !isGenericSpecPlaceholder(brandInput) ? brandInput : '';
+    const cleanBrandFallback =
+      brandInput &&
+      !/^office\s*bazzar$/i.test(brandInput) &&
+      !isGenericSpecPlaceholder(brandInput)
+        ? brandInput
+        : '';
+    const keepLockedFallbackOr = (lockKey: string, existingKey: string, nextVal: string): string => {
+      const lockedVal = String(existingSpecs[existingKey] || '').trim();
+      if (lockedSpecKeys[lockKey] && lockedVal && !isGenericSpecPlaceholder(lockedVal)) {
+        return lockedVal;
+      }
+      return nextVal;
+    };
+    const resolvedFallbackBrand = keepLockedFallbackOr(
+      'brand',
+      'Brand',
+      fallback.specifications.Brand || cleanBrandFallback || ''
+    );
+    const resolvedFallbackModel = keepLockedFallbackOr(
+      'model / variant',
+      'Model / Variant',
+      deriveSpecificVariant(
+        title,
+        resolvedFallbackBrand,
+        parsedSignals,
+        fallback.specifications['Model / Variant'] || ''
+      )
+    );
     const resolvedFallbackSpecs: StandardizedProductSpecs = {
-      Brand: lockedSpecKeys['brand']
-        ? String(existingSpecs['Brand'] || existingSpecs['brand'] || cleanBrandFallback || '').trim()
-        : fallback.specifications.Brand || cleanBrandFallback || '',
-      'Model / Variant': lockedSpecKeys['model / variant']
-        ? String(existingSpecs['Model / Variant'] || '').trim()
-        : fallback.specifications['Model / Variant'] ||
-          [parsedSignals.compatibility, parsedSignals.bristleOrSweepType, parsedSignals.color].filter(Boolean).join(' • ') ||
-          '',
-      'Material / Build': lockedSpecKeys['material / build']
-        ? String(existingSpecs['Material / Build'] || '').trim()
-        : parsedSignals.material || fallback.specifications['Material / Build'] || '',
-      'Size / Capacity': lockedSpecKeys['size / capacity']
-        ? String(existingSpecs['Size / Capacity'] || '').trim()
-        : parsedSignals.size || safeFallbackSize || '',
-      'Pack Size / UOM': lockedSpecKeys['pack size / uom']
-        ? String(existingSpecs['Pack Size / UOM'] || '').trim()
-        : parsedSignals.packSize || fallback.specifications['Pack Size / UOM'] || '',
+      Brand: resolvedFallbackBrand,
+      'Model / Variant': resolvedFallbackModel,
+      'Material / Build': keepLockedFallbackOr(
+        'material / build',
+        'Material / Build',
+        parsedSignals.material || fallback.specifications['Material / Build'] || ''
+      ),
+      'Size / Capacity': keepLockedFallbackOr(
+        'size / capacity',
+        'Size / Capacity',
+        parsedSignals.size || safeFallbackSize || ''
+      ),
+      'Pack Size / UOM': keepLockedFallbackOr(
+        'pack size / uom',
+        'Pack Size / UOM',
+        parsedSignals.packSize || fallback.specifications['Pack Size / UOM'] || ''
+      ),
     };
 
     const fallbackFacts: ExtractedProductFacts = {

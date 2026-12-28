@@ -268,7 +268,7 @@ export default function ProductAdminDashboardClient({
       const k = row.key.trim();
       const v = row.value.trim();
       if (!k || !v) continue;
-      if (!lockedSpecKeys[k.toLowerCase()] && isGenericSpecPlaceholder(v)) continue;
+      if (isPlaceholderSpecValue(v)) continue;
       out[k] = v;
     }
     return out;
@@ -306,11 +306,34 @@ export default function ProductAdminDashboardClient({
     bullets: AboutThisItemBullet[]
   ): AboutThisItemBullet[] => {
     const placeholderRegex = /\b(?:verify on pack(?:\s*\/\s*on request)?|check label\s*\/\s*on request|standard commercial)\b/i;
+    const rawPrefixRegex =
+      /^(?:brand\s*(?:and|&)\s*category|material\s*(?:and|&)\s*build|pack\s*size(?:\s*\/\s*uom)?|size\s*(?:and|&)\s*pack\s*size|size\s*(?:and|&)\s*capacity|intended\s*use)\s*[:\-–—]+\s*/i;
+    const highlightMap: Record<string, string> = {
+      'BRAND AND CATEGORY': 'PRODUCT OVERVIEW',
+      'BRAND & CATEGORY': 'PRODUCT OVERVIEW',
+      'MATERIAL AND BUILD': 'BUILD & FINISH',
+      'MATERIAL & BUILD': 'BUILD & FINISH',
+      'PACK SIZE': 'PACKAGING',
+      'PACK SIZE / UOM': 'PACKAGING',
+      'SIZE AND PACK SIZE': 'SIZE & PACKAGING',
+      'SIZE & PACK SIZE': 'SIZE & PACKAGING',
+      'INTENDED USE': 'WORKPLACE USE',
+    };
     return bullets
-      .map((b) => ({
-        highlight: String(b?.highlight || '').trim(),
-        text: String(b?.text || '').trim(),
-      }))
+      .map((b) => {
+        const rawHighlight = String(b?.highlight || '').replace(/[:-]+$/g, '').trim().toUpperCase();
+        const highlight = highlightMap[rawHighlight] || rawHighlight;
+        let text = String(b?.text || '')
+          .replace(rawPrefixRegex, '')
+          .replace(/\s{2,}/g, ' ')
+          .replace(/\.{2,}$|\u2026+$/g, '')
+          .replace(/[,;:\-–—]+$/g, '')
+          .trim();
+        if (text && !/[.!?]$/.test(text)) {
+          text = `${text}.`;
+        }
+        return { highlight, text };
+      })
       .filter((b) => b.text.length >= 10 && !placeholderRegex.test(`${b.highlight} ${b.text}`));
   };
 
@@ -318,6 +341,19 @@ export default function ProductAdminDashboardClient({
     analyzed: ReturnType<typeof getStandardizedProductSpecs>,
     onlyEmptyOrGeneric = false
   ) => {
+    const staleLockedKeys = formSpecRows
+      .map((row) => ({ key: row.key.trim().toLowerCase(), value: (row.value || '').trim() }))
+      .filter((row) => row.key && Boolean(lockedSpecKeys[row.key]) && isPlaceholderSpecValue(row.value))
+      .map((row) => row.key);
+
+    if (staleLockedKeys.length > 0) {
+      setLockedSpecKeys((prevLocks) => {
+        const nextLocks = { ...prevLocks };
+        for (const k of staleLockedKeys) delete nextLocks[k];
+        return nextLocks;
+      });
+    }
+
     setFormSpecRows((prev) => {
       // 1. Deduplicate existing rows case-insensitively (e.g., "brand" vs "Brand"), keeping canonical preset key casing
       const presetCasingMap = new Map<string, string>(
@@ -344,7 +380,8 @@ export default function ProductAdminDashboardClient({
         }
       }
 
-      // 2. Apply analyzed values while strictly respecting locked manual edits
+      // 2. Apply analyzed values while preserving genuine locked manual edits
+      // (stale placeholder values are always cleared/replaced even if previously locked)
       for (const specKey of SPEC_PRESETS) {
         const lowerKey = specKey.toLowerCase();
         const isLocked = Boolean(lockedSpecKeys[lowerKey]);
@@ -355,9 +392,9 @@ export default function ProductAdminDashboardClient({
           cleanedDerived && !isPlaceholderSpecValue(cleanedDerived) ? cleanedDerived : '';
 
         if (existingIdx !== undefined) {
-          if (isLocked) continue;
           const currentVal = deduped[existingIdx].value.trim();
           const existingIsPlaceholder = isPlaceholderSpecValue(currentVal);
+          if (isLocked && !existingIsPlaceholder) continue;
           if (!derivedVal) {
             if (existingIsPlaceholder) {
               deduped[existingIdx] = { key: specKey, value: '' };
