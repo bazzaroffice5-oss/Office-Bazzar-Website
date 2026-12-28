@@ -301,7 +301,17 @@ export default function ProductAdminDashboardClient({
 
   const isPlaceholderSpecValue = (val: string): boolean => {
     const t = val.trim();
-    return !t || isForbiddenSpecLabel(t) || /\b(?:commercial|standard)\b/i.test(t) || isGenericSpecPlaceholder(t);
+    if (!t || isForbiddenSpecLabel(t) || /\b(?:commercial|standard)\b/i.test(t) || isGenericSpecPlaceholder(t)) {
+      return true;
+    }
+    const hasRealUnit =
+      /\b(?:\d+(?:\.\d+)?[\s-]*(?:cm|mm|m|in|inch|inches|ft|l|ml|ltr|ltrs|litre|litres|liter|liters|g|gm|gms|kg|gsm|pcs|pieces|sheets?|pages?|ply|pulls?|rolls?|units?)|a[345]|f\/s|foolscap|legal)\b/i.test(
+        t
+      );
+    if (!hasRealUnit && /\b(?:medium|small|large|compact|regular|assorted|universal)\b/i.test(t)) {
+      return true;
+    }
+    return false;
   };
 
   const clampHighlightLabel = (raw: string, maxLen = 22): string => {

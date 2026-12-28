@@ -926,9 +926,15 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
     return true;
   }
   const hasRealMeasurement =
-    /\b(?:\d+(?:\.\d+)?\s*(?:ml|l|ltr|ltrs|litre|litres|liter|liters|g|gm|gms|kg|mm|cm|m|in|inch|inches|ft|gsm|ply|sheets?|pages?|pcs|pieces|cups?|rolls?|nos|units|packs?|boxes?)|a[345]|f\/s|foolscap|legal)\b/i.test(
+    /\b(?:\d+(?:\.\d+)?[\s-]*(?:ml|l|ltr|ltrs|litre|litres|liter|liters|g|gm|gms|kg|mm|cm|m|in|inch|inches|ft|gsm|ply|sheets?|pages?|pcs|pieces|cups?|rolls?|nos|units|packs?|boxes?)|a[345]|f\/s|foolscap|legal)\b/i.test(
       s
     );
+  if (
+    !hasRealMeasurement &&
+    /\b(?:commercial|standard|medium|small|large|compact|regular|assorted|universal)\b/i.test(s)
+  ) {
+    return true;
+  }
   if (!hasRealMeasurement && /\b(?:format|standard)\s*$/i.test(s)) {
     return true;
   }
@@ -991,8 +997,6 @@ function extractDimensionsAndCapacities(text: string): string[] {
     /\b\d+[\s-]*(?:gb|tb|mb)\b/gi,
     // Sheet / page / ply / pull count
     /\b\d+[\s-]*(?:ply|sheets?|pages?|pulls?|rolls?|pockets?)\b/gi,
-    // Size descriptors
-    /\b(small|medium|large|xl|xxl|jumbo|mini|single|double)\b/gi,
   ];
 
   for (const re of regexes) {
@@ -1496,9 +1500,9 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\berasers?\b/.test(n)) {
         size = 'Dust-Free Pocket Block';
       } else if (/\bstamp pad\b/.test(n)) {
-        size = n.includes('ink') ? '15 ml – 50 ml Refill Bottle' : 'Medium / Large Ink Pad';
+        size = n.includes('ink') ? '15 ml – 50 ml Refill Bottle' : '110 × 70 mm Ink Pad';
       } else if (/\b(binder clips?)\b/.test(n)) {
-        size = '15 mm – 51 mm Assorted Clips';
+        size = '15 mm – 51 mm Clips';
       } else if (/\b(gem clips?|paper clips?)\b/.test(n)) {
         size = '28 mm / 35 mm Clips';
       } else if (/\b(paper pins?)\b/.test(n)) {
@@ -1514,29 +1518,29 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(sharpener)\b/.test(n)) {
         size = '8 mm Pencil Bore';
       } else if (/\brubber bands?\b/.test(n)) {
-        size = 'Assorted Office Band Sizes';
+        size = '50 mm × 3 mm (100 g)';
       } else if (/\benvelopes?\b/.test(n)) {
         size = 'A4 / C4 / Foolscap Document Size';
       } else if (/\b(name plate|id card|badge holder)\b/.test(n)) {
         size = '85 × 54 mm';
       } else if (/\bcalculator\b/.test(n)) {
-        size = '12-Digit Large Display Desktop Unit';
+        size = '12-Digit Display (15 × 12 cm)';
       } else if (/\bprojector\b/.test(n)) {
         size = 'Full HD 1080p Wide-Throw Projection';
       } else if (/\b(currency|counting machine)\b/.test(n)) {
         size = 'Up to 1000 Notes / Min Counting Speed';
       } else if (/\bshoe polish machine\b/.test(n)) {
-        size = 'Compact Floor-Standing Dual-Brush Unit';
+        size = '37 × 21 × 33 cm Dual-Brush Unit';
       } else if (/\b(insect killer|fly catcher)\b/.test(n)) {
         size = 'Wall-Mount / Hanging UV Coverage Unit';
       } else if (/\b(mosquito|repellent)\b/.test(n)) {
         size = 'Plug-In Vaporizer + 45 ml Refill';
       } else if (/\b(pulse oximeter|oximeter)\b/.test(n)) {
-        size = 'Compact Fingertip Clip-On Unit';
+        size = '58 × 32 × 34 mm Fingertip Unit';
       } else if (/\b(coverall|ppe)\b/.test(n)) {
-        size = 'Universal Free Size (L / XL)';
+        size = '180 cm Full-Body Fit';
       } else if (/\b(n95|respirator|protective mask|face masks?)\b/.test(n)) {
-        size = 'Universal Fit with Ear Loops / Headband';
+        size = '17.5 × 9.5 cm (Ear Loop)';
       } else if (/\bcopper\b/.test(n) && /\bbottle\b/.test(n)) {
         size = '750 ml – 1 L Capacity';
       } else if (/\b(shredder|shredding machine|binding machine)\b/.test(n)) {
@@ -1550,7 +1554,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(cables?|adaptors?|adapters?)\b/.test(n)) {
         size = '1.5 m – 3 m Length';
       } else if (/\b(hand dryer)\b/.test(n)) {
-        size = 'Wall-Mount Compact Unit';
+        size = '25 × 24 × 15 cm Wall-Mount';
       } else if (/\bpaper cup dispenser\b|\bcup dispenser\b/.test(n)) {
         size = '50–80 Cups (150–250 ml / 5–7 oz)';
       } else if (/\bsoap dispenser\b/.test(n)) {
@@ -1572,7 +1576,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(napkins?|tissues?|paper towels?|kitchen towel|towels?)\b/.test(n)) {
         size = '2-Ply Folded / Roll';
       } else if (/\b(garbage bags?|trash bags?)\b/.test(n)) {
-        size = 'Small / Medium / Large Bin Fit';
+        size = '24 × 32 inch';
       } else if (/\b(wringers?|trolleys?)\b/.test(n)) {
         size = '20 L – 36 L Capacity';
       } else if (/\b(drum|barrel)\b/.test(n)) {
@@ -1584,11 +1588,11 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(wet floor|caution)\b/.test(n)) {
         size = 'Foldable A-Frame Floor Standing (60 cm)';
       } else if (/\burinal screen\b/.test(n)) {
-        size = 'Universal Urinal Bowl Fit';
+        size = '18 × 18 cm Urinal Screen';
       } else if (/\b(anti-fatigue|mat roll)\b/.test(n)) {
         size = 'Roll / Cut-to-Length Floor Matting';
       } else if (/\b(gloves?)\b/.test(n)) {
-        size = 'Medium / Large Hand Fit';
+        size = '24 cm Length (Pair)';
       } else if (/\b(wipers?|squeegees?)\b/.test(n)) {
         size = '12 – 18 in Cleaning Blade Width';
       } else if (/\b(exo|round bar|dishwash bar)\b/.test(n)) {
