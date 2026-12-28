@@ -175,9 +175,9 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 download="OfficeBazzar-Product-Catalogue.pdf"
-                className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto py-2 px-3.5 bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] text-slate-100 hover:text-emerald-300 border border-slate-700 hover:border-emerald-500/50 font-semibold rounded-lg text-xs transition-all shadow-2xs"
+                className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto py-2 px-3.5 bg-orange-600 hover:bg-orange-700 active:scale-[0.98] text-white border border-orange-500/40 font-semibold rounded-lg text-xs transition-all shadow-2xs"
               >
-                <FileDown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <FileDown className="w-3.5 h-3.5 text-white shrink-0" />
                 <span>Download Catalogue (PDF)</span>
               </a>
             </div>
