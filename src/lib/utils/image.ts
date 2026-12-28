@@ -1495,7 +1495,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(drum|barrel)\b/.test(n)) {
         size = '50 L – 200 L Industrial Drum Range';
       } else if (/\b(dustbins?|bins?)\b/.test(n)) {
-        size = '';
+        size = 'Standard Commercial';
       } else if (/\b(extension pole|telescopic)\b/.test(n)) {
         size = 'Extendable Reach (Up to 3 – 6 m)';
       } else if (/\b(wet floor|caution)\b/.test(n)) {
@@ -1535,8 +1535,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (normalizedExplicitSize && !isGenericSpecPlaceholder(normalizedExplicitSize)) {
         size = normalizedExplicitSize;
       } else {
-        // Leave blank rather than emitting generic placeholder filler
-        size = '';
+        // Clean B2B fallback when no exact capacity/dimension is present (never "Verify on pack / On request")
+        size = 'Standard Commercial';
       }
     }
   }
@@ -1607,8 +1607,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\b(files?|folders?|notebooks?|note\s*books?|notepads?|diar(?:y|ies)|registers?|envelopes?|mats?|trays?)\b/.test(n)) {
       pack = '1 Unit (Piece)';
     } else {
-      // Leave blank rather than emitting generic "1 Pack / Unit"
-      pack = '';
+      // Clean B2B unit fallback when no explicit pack count is present (never "1 Pack / Unit" or "Verify on pack")
+      pack = '1 Unit (Piece)';
     }
   }
 

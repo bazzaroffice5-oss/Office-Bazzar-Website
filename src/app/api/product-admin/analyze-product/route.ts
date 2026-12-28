@@ -397,6 +397,23 @@ function clampHighlightWordBoundary(raw: string, maxLen = 22): string {
   return trimmed || clean.slice(0, maxLen).trim();
 }
 
+function resolveCleanPackFallback(corpus: string): string {
+  const n = corpus.toLowerCase();
+  if (/\b(tapes?|toilet rolls?|mat roll|strapping roll|packing patti|stretch|bubble|butter paper)\b/.test(n)) {
+    return '1 Roll';
+  }
+  if (/\b(copier paper|bond paper)\b/.test(n)) {
+    return '1 Ream (500 Sheets)';
+  }
+  if (/\b(garbage bags?|trash bags?|tissues?|napkins?|gloves?|sticky notes?|erasers?|pencils?|pens?|clips?|pins?|rubber bands?)\b/.test(n)) {
+    return '1 Pack';
+  }
+  if (/\b(cleaner|phenyl|dish wash|dishwash|handwash|hand wash|sanitizer|liquid|gel|spray|freshener)\b/.test(n)) {
+    return '1 Bottle / Can';
+  }
+  return '1 Unit (Piece)';
+}
+
 function isDefaultStoreBrand(val: string): boolean {
   return /^office\s*bazzar$/i.test(val.trim());
 }
@@ -1142,18 +1159,27 @@ export async function POST(request: NextRequest) {
             .filter(Boolean)
             .join(' ');
           const syncedFromBullets = extractCapacityAndPackFromText(bulletSyncCorpus);
-          if (!specifications['Size / Capacity'] && syncedFromBullets.size) {
-            specifications['Size / Capacity'] = keepLockedOr('size / capacity', 'Size / Capacity', syncedFromBullets.size);
+          const cleanPackFallback = resolveCleanPackFallback(`${rawTitle} ${title} ${subcategory} ${categoryInput}`);
+          if (!specifications['Size / Capacity']) {
+            specifications['Size / Capacity'] = keepLockedOr(
+              'size / capacity',
+              'Size / Capacity',
+              syncedFromBullets.size || 'Standard Commercial'
+            );
             if (!extractedFacts.size) extractedFacts.size = specifications['Size / Capacity'];
           }
-          if (!specifications['Pack Size / UOM'] && syncedFromBullets.packSize) {
-            specifications['Pack Size / UOM'] = keepLockedOr('pack size / uom', 'Pack Size / UOM', syncedFromBullets.packSize);
+          if (!specifications['Pack Size / UOM']) {
+            specifications['Pack Size / UOM'] = keepLockedOr(
+              'pack size / uom',
+              'Pack Size / UOM',
+              syncedFromBullets.packSize || cleanPackFallback
+            );
             if (!extractedFacts.packSize) extractedFacts.packSize = specifications['Pack Size / UOM'];
           }
 
           const needsManualFields = (
             ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
-          ).filter((k) => !specifications[k] || isGenericSpecPlaceholder(specifications[k]));
+          ).filter((k) => !specifications[k]);
 
           devLog(
             `[ProductAdmin Analyze] engine=gemini_vision tone=${activeTone.name} images=${loadedImages.length} retried=${clicheRetried} extractedFacts=${JSON.stringify(extractedFacts)}`
@@ -1280,18 +1306,27 @@ export async function POST(request: NextRequest) {
 
     const fallbackBulletCorpus = fallbackBullets.map((b) => `${b.highlight} ${b.text}`).join(' ');
     const syncedFallback = extractCapacityAndPackFromText(fallbackBulletCorpus);
-    if (!resolvedFallbackSpecs['Size / Capacity'] && syncedFallback.size) {
-      resolvedFallbackSpecs['Size / Capacity'] = keepLockedFallbackOr('size / capacity', 'Size / Capacity', syncedFallback.size);
+    const cleanPackFallback = resolveCleanPackFallback(`${rawTitle} ${title} ${subcategory} ${categoryInput}`);
+    if (!resolvedFallbackSpecs['Size / Capacity']) {
+      resolvedFallbackSpecs['Size / Capacity'] = keepLockedFallbackOr(
+        'size / capacity',
+        'Size / Capacity',
+        syncedFallback.size || 'Standard Commercial'
+      );
       if (!fallbackFacts.size) fallbackFacts.size = resolvedFallbackSpecs['Size / Capacity'];
     }
-    if (!resolvedFallbackSpecs['Pack Size / UOM'] && syncedFallback.packSize) {
-      resolvedFallbackSpecs['Pack Size / UOM'] = keepLockedFallbackOr('pack size / uom', 'Pack Size / UOM', syncedFallback.packSize);
+    if (!resolvedFallbackSpecs['Pack Size / UOM']) {
+      resolvedFallbackSpecs['Pack Size / UOM'] = keepLockedFallbackOr(
+        'pack size / uom',
+        'Pack Size / UOM',
+        syncedFallback.packSize || cleanPackFallback
+      );
       if (!fallbackFacts.packSize) fallbackFacts.packSize = resolvedFallbackSpecs['Pack Size / UOM'];
     }
 
     const needsManualFields = (
       ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
-    ).filter((k) => !resolvedFallbackSpecs[k] || isGenericSpecPlaceholder(resolvedFallbackSpecs[k]));
+    ).filter((k) => !resolvedFallbackSpecs[k]);
 
     devLog(
       `[ProductAdmin Analyze] engine=heuristic_fallback tone=${activeTone.name} extractedFacts=${JSON.stringify(fallbackFacts)}`
