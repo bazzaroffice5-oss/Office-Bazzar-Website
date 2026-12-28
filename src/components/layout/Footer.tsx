@@ -5,9 +5,11 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Phone, Mail, MapPin, ArrowRight, Navigation, ExternalLink, ChevronDown, FileDown } from 'lucide-react';
 
+const CONFIGURED_CATALOGUE_URL = (process.env.NEXT_PUBLIC_CATALOGUE_URL || '').trim();
 const CATALOGUE_PDF_URL =
-  (process.env.NEXT_PUBLIC_CATALOGUE_URL || '').trim() ||
-  'https://drive.google.com/uc?export=download&id=102h95ZhvOVrcP4MYKigNNlQEn3_cs5Qs';
+  CONFIGURED_CATALOGUE_URL && !/drive\.google\.com|drive\.usercontent\.google\.com/i.test(CONFIGURED_CATALOGUE_URL)
+    ? CONFIGURED_CATALOGUE_URL
+    : '/api/catalogue/download';
 
 const GOOGLE_MAPS_DIRECTIONS_URL =
   'https://www.google.com/maps/dir/?api=1&destination=Officebazzar+Tower,+29/15+Subbedar+Hussain+Street,+Royapettah,+Chennai,+Tamil+Nadu+600014';
@@ -172,8 +174,6 @@ export default function Footer() {
             <div className="pt-1.5">
               <a
                 href={CATALOGUE_PDF_URL}
-                target="_blank"
-                rel="noopener noreferrer"
                 download="OfficeBazzar-Product-Catalogue.pdf"
                 className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto py-2 px-3.5 bg-orange-600 hover:bg-orange-700 active:scale-[0.98] text-white border border-orange-500/40 font-semibold rounded-lg text-xs transition-all shadow-2xs"
               >
