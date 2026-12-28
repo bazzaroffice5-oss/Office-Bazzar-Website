@@ -466,19 +466,26 @@ export default function AnalyticsDashboardClient({
                           )}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          {mktStatus === 'sent' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                              <CheckCircle2 className="w-3 h-3" /> Sent
-                            </span>
-                          ) : mktStatus === 'failed' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={mktErr || 'Dispatch failed'}>
-                              <AlertCircle className="w-3 h-3" /> Failed
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                              Pending
-                            </span>
-                          )}
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            {mktStatus === 'sent' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                <CheckCircle2 className="w-3 h-3" /> Sent
+                              </span>
+                            ) : mktStatus === 'failed' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={mktErr || 'Dispatch failed'}>
+                                <AlertCircle className="w-3 h-3" /> Failed
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                Pending
+                              </span>
+                            )}
+                            {q.marketing_provider && (
+                              <span className="text-[9px] font-mono text-slate-400">
+                                via {q.marketing_provider}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
                           <button
@@ -696,7 +703,14 @@ export default function AnalyticsDashboardClient({
                     <Mail className="w-4 h-4 text-emerald-600" />
                     <div>
                       <div className="font-bold text-slate-900 text-[11px]">{selectedQuote.email}</div>
-                      <div className="text-[10px] text-slate-500">Customer Confirmation Email</div>
+                      <div className="text-[10px] text-slate-500">
+                        Customer Confirmation Email
+                        {selectedQuote.customer_email_provider ? (
+                          <span className="ml-1.5 font-mono text-slate-400">
+                            • via {selectedQuote.customer_email_provider}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </div>
                   <span
@@ -729,7 +743,19 @@ export default function AnalyticsDashboardClient({
                       <div className="font-bold text-slate-900 text-[11px]">
                         {selectedQuote.marketing_email || 'marketing@officebazzar.com'}
                       </div>
-                      <div className="text-[10px] text-slate-500">Marketing Lead Desk (Internal Alert)</div>
+                      <div className="text-[10px] text-slate-500">
+                        Marketing Lead Desk (Internal Alert)
+                        {selectedQuote.marketing_provider ? (
+                          <span className="ml-1.5 font-mono text-slate-500">
+                            • via {selectedQuote.marketing_provider}
+                          </span>
+                        ) : null}
+                      </div>
+                      {selectedQuote.marketing_message_id && (
+                        <div className="text-[9px] font-mono text-slate-400 truncate max-w-[260px]" title={selectedQuote.marketing_message_id}>
+                          ID: {selectedQuote.marketing_message_id}
+                        </div>
+                      )}
                     </div>
                   </div>
                   <span

@@ -478,8 +478,11 @@ export async function POST(req: Request) {
       marketing_email: marketingEmail,
       marketing_status: mktStatus,
       marketing_error: mktError,
+      marketing_provider: adminNotify?.provider,
+      marketing_message_id: adminNotify?.messageId,
       customer_email_status: custStatus,
       customer_email_error: custError,
+      customer_email_provider: customerNotify?.provider,
       sync_status: savedQuotation.syncStatus || 'SYNCED',
     };
 
@@ -544,12 +547,15 @@ export async function POST(req: Request) {
                 sync_status: finalCrmSynced ? 'SYNCED' : (savedQuotation.syncStatus || 'PENDING'),
                 marketing_status: finalMktStatus,
                 marketing_error: bgAdmin?.errorMessage || mktError,
+                marketing_provider: bgAdmin?.provider || adminNotify?.provider,
+                marketing_message_id: bgAdmin?.messageId || adminNotify?.messageId,
                 recipient_1_status: finalMktStatus,
                 recipient_1_error: bgAdmin?.errorMessage || mktError,
                 recipient_2_status: finalMktStatus,
                 recipient_2_error: bgAdmin?.errorMessage || mktError,
                 customer_email_status: finalCustStatus,
                 customer_email_error: bgCustomer?.errorMessage || custError,
+                customer_email_provider: bgCustomer?.provider || customerNotify?.provider,
               }).catch(() => {});
             }
           }
