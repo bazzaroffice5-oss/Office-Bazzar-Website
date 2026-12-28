@@ -167,6 +167,20 @@ export default function Footer() {
                 </div>
               </div>
             </div>
+
+            {/* Download Product Catalogue (PDF) — directly below Branches */}
+            <div className="pt-1.5">
+              <a
+                href={CATALOGUE_PDF_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                download="OfficeBazzar-Product-Catalogue.pdf"
+                className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto py-2 px-3.5 bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] text-slate-100 hover:text-emerald-300 border border-slate-700 hover:border-emerald-500/50 font-semibold rounded-lg text-xs transition-all shadow-2xs"
+              >
+                <FileDown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>Download Catalogue (PDF)</span>
+              </a>
+            </div>
           </div>
 
           {/* Col 2: Navigation Links (1 of 2 cols on mobile, lg: col-span-2) */}
@@ -276,7 +290,7 @@ export default function Footer() {
                     </a>
                   </div>
                 </div>
-                <div className="pt-1 md:pt-0.5 space-y-2">
+                <div className="pt-1 md:pt-0.5">
                   <Link
                     href="/request-quote"
                     className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 bg-[#16a34a] hover:bg-[#15803d] active:scale-[0.98] text-white font-semibold rounded-lg text-xs transition-all shadow-xs"
@@ -284,16 +298,6 @@ export default function Footer() {
                     <span>Request a Quote</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
-                  <a
-                    href={CATALOGUE_PDF_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    download="OfficeBazzar-Product-Catalogue.pdf"
-                    className="inline-flex items-center justify-center gap-1.5 w-full py-2 px-3 bg-slate-800/90 hover:bg-slate-800 active:scale-[0.98] text-slate-100 hover:text-emerald-300 border border-slate-700 hover:border-emerald-500/50 font-semibold rounded-lg text-xs transition-all shadow-2xs"
-                  >
-                    <FileDown className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Download Catalogue (PDF)</span>
-                  </a>
                 </div>
               </div>
 
