@@ -911,7 +911,15 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   const s = String(val).trim().toLowerCase();
   if (!s) return true;
   if (
-    /\b(verify on pack|check label \/ on request|on request|commercial standard|standard commercial|commercial grade|standard size|regular format|standard format|office standard|workplace standard|standard grade|commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format)\b/.test(
+    /\b(verify on pack|check label \/ on request|on request|commercial standard|standard commercial|commercial grade|standard size|regular format|standard format|office standard|workplace standard|standard grade|commercial format|workplace format|office format|ergonomic format|carry format|dustpan format|mat format|cleaning cloth format|pack format|commercial range|industrial drum range)\b/.test(
+      s
+    )
+  ) {
+    return true;
+  }
+  // Flag unverified multi-liter / multi-capacity range guesses (e.g. "10 L - 120 L Commercial Range", "500 ml / 1 L / 5 L")
+  if (
+    /^\d+(?:\.\d+)?\s*(?:ml|l|ltrs?|litres?|liters?)\s*(?:[-–—/]\s*\d+(?:\.\d+)?\s*(?:ml|l|ltrs?|litres?|liters?)?)+\s*(?:commercial\s+range|industrial\s+drum\s+range|tank\s+capacity|commercial\s+capacity|capacity|can|bottle|pack)?$/i.test(
       s
     )
   ) {
@@ -1036,7 +1044,8 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     return '';
   };
 
-  const displayName = cleanProductName(input.name || '') || String(input.name || '').trim();
+  const rawInputName = String(input.name || '').trim();
+  const displayName = cleanProductName(rawInputName) || rawInputName;
   const n = displayName.toLowerCase();
   const cat = String(input.categoryId || input.categoryName || '').toLowerCase();
 
@@ -1060,9 +1069,16 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     ) {
       brand = existingBrand;
     } else {
+      const imageHintBrandCorpus = Array.isArray(input.imageHints)
+        ? input.imageHints
+            .filter((h): h is string => typeof h === 'string' && h.trim().length > 0)
+            .map((h) => h.split('?')[0].split('/').slice(-2).join(' ').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '))
+            .join(' ')
+        : '';
+      const brandSearchCorpus = `${rawInputName} ${displayName} ${imageHintBrandCorpus}`;
       for (const b of KNOWN_SPEC_BRANDS) {
         const escaped = b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        if (new RegExp(`(^|\\b)${escaped}(\\b|$)`, 'i').test(displayName)) {
+        if (new RegExp(`(^|\\b)${escaped}(\\b|$)`, 'i').test(brandSearchCorpus)) {
           brand = b;
           break;
         }
@@ -1355,6 +1371,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
         ? String((rawSpecs as Record<string, unknown>).specs)
         : '';
       const searchCorpus = [
+        rawInputName,
         displayName,
         input.zohoName ? String(input.zohoName) : '',
         rawSpecHint,
@@ -1478,7 +1495,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
       } else if (/\b(drum|barrel)\b/.test(n)) {
         size = '50 L – 200 L Industrial Drum Range';
       } else if (/\b(dustbins?|bins?)\b/.test(n)) {
-        size = '10 L – 120 L Commercial Range';
+        size = '';
       } else if (/\b(extension pole|telescopic)\b/.test(n)) {
         size = 'Extendable Reach (Up to 3 – 6 m)';
       } else if (/\b(wet floor|caution)\b/.test(n)) {

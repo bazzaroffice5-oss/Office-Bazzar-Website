@@ -393,10 +393,15 @@ export default function ProductAdminDashboardClient({
 
         if (existingIdx !== undefined) {
           const currentVal = deduped[existingIdx].value.trim();
-          const existingIsPlaceholder = isPlaceholderSpecValue(currentVal);
+          const existingIsDefaultBrand =
+            lowerKey === 'brand' &&
+            /^office\s*bazzar$/i.test(currentVal) &&
+            Boolean(derivedVal) &&
+            !/^office\s*bazzar$/i.test(derivedVal);
+          const existingIsPlaceholder = isPlaceholderSpecValue(currentVal) || existingIsDefaultBrand;
           if (isLocked && !existingIsPlaceholder) continue;
           if (!derivedVal) {
-            if (existingIsPlaceholder) {
+            if (isPlaceholderSpecValue(currentVal)) {
               deduped[existingIdx] = { key: specKey, value: '' };
             }
             continue;
@@ -428,6 +433,7 @@ export default function ProductAdminDashboardClient({
     size: string;
     packSize: string;
     materialBuild: string;
+    fallbackReason?: string;
   } | null>(null);
 
   const fileToDataUrl = (file: File): Promise<string> =>
@@ -495,6 +501,14 @@ export default function ProductAdminDashboardClient({
 
       if (res.ok) {
         const data = await res.json();
+        const apiFallbackReason =
+          typeof data?.fallbackReason === 'string' && data.fallbackReason.trim()
+            ? data.fallbackReason.trim()
+            : typeof data?.visionError === 'string' && data.visionError.trim()
+            ? data.visionError.trim()
+            : typeof data?.fallbackNotice === 'string' && data.fallbackNotice.trim()
+            ? data.fallbackNotice.trim()
+            : undefined;
         if (data?.extractedFacts) {
           const ef = data.extractedFacts;
           setLastExtractedFacts({
@@ -506,10 +520,22 @@ export default function ProductAdminDashboardClient({
             size: String(ef.size || ''),
             packSize: String(ef.packSize || ''),
             materialBuild: String(ef.materialBuild || ''),
+            fallbackReason: apiFallbackReason,
           });
-          // Stage 2 top-level field mapping (never overwrite manually entered or locked values)
-          if (ef.brand && !lockedSpecKeys['brand'] && (!formBrand.trim() || isGenericSpecPlaceholder(formBrand))) {
-            setFormBrand(String(ef.brand));
+          // Allow a real detected brand (e.g., "Gala") to replace default/generic "OfficeBazzar" unless locked to a real brand
+          const currentBrandTrim = formBrand.trim();
+          const isCurrentBrandDefaultOrGeneric =
+            !currentBrandTrim ||
+            /^office\s*bazzar$/i.test(currentBrandTrim) ||
+            isGenericSpecPlaceholder(currentBrandTrim);
+          const lockedBrandRow = formSpecRows.find((r) => r.key.trim().toLowerCase() === 'brand');
+          const brandLockedToReal =
+            Boolean(lockedSpecKeys['brand']) &&
+            Boolean(lockedBrandRow?.value.trim()) &&
+            !/^office\s*bazzar$/i.test(lockedBrandRow!.value.trim()) &&
+            !isPlaceholderSpecValue(lockedBrandRow!.value.trim());
+          if (ef.brand && !/^office\s*bazzar$/i.test(String(ef.brand).trim()) && !brandLockedToReal && isCurrentBrandDefaultOrGeneric) {
+            setFormBrand(String(ef.brand).trim());
           }
           if (ef.packSize && !lockedSpecKeys['pack size / uom'] && (!formPackSize.trim() || isGenericSpecPlaceholder(formPackSize))) {
             setFormPackSize(String(ef.packSize));
@@ -535,19 +561,32 @@ export default function ProductAdminDashboardClient({
           const engineLabel = data?.visionUsed
             ? `Analyzed ${data.imagesAnalyzed || 1} image(s) (${data.toneName || 'Concise B2B'} tone).`
             : `Generated grounded specs & bullets (${data.toneName || 'Concise B2B'} tone).`;
-          const quietNote =
-            !data?.visionUsed && data?.fallbackNotice ? ' (Title & filename signals used)' : '';
+          const reasonNote = apiFallbackReason ? ` [${apiFallbackReason}]` : '';
           showToast(
             'success',
             missing.length > 0
-              ? `${engineLabel}${quietNote} Left unconfirmed fields blank: ${missing.join(', ')}.`
-              : `${engineLabel}${quietNote}`
+              ? `${engineLabel}${reasonNote} Left unconfirmed fields blank: ${missing.join(', ')}.`
+              : `${engineLabel}${reasonNote}`
           );
         }
         return;
       }
     } catch {
-      // Fall through to local deterministic analyzer (never outputs generic placeholders)
+      // Fall through to local deterministic analyzer and surface concise warning
+      setLastExtractedFacts((prev) => ({
+        engine: 'Local Fallback',
+        toneName: prev?.toneName || 'Concise B2B',
+        imagesAnalyzed: 0,
+        brand: prev?.brand || '',
+        category: formCategoryName || prev?.category || '',
+        size: prev?.size || '',
+        packSize: prev?.packSize || '',
+        materialBuild: prev?.materialBuild || '',
+        fallbackReason: 'Vision API timed out or unreachable; used local title signals.',
+      }));
+      if (!opts.silentToast) {
+        showToast('error', 'Vision API timed out or unreachable; used local title signals.');
+      }
     } finally {
       clearTimeout(timeoutId);
       if (analyzeAbortRef.current === controller) {
@@ -2100,6 +2139,11 @@ export default function ProductAdminDashboardClient({
                     {lastExtractedFacts.materialBuild && (
                       <span>
                         <strong>Material:</strong> {lastExtractedFacts.materialBuild}
+                      </span>
+                    )}
+                    {lastExtractedFacts.fallbackReason && (
+                      <span className="w-full text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-2 py-1 mt-0.5">
+                        Vision Notice: {lastExtractedFacts.fallbackReason}
                       </span>
                     )}
                   </div>

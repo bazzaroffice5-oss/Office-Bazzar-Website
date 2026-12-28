@@ -84,6 +84,7 @@ const TONE_MODES = [
 ] as const;
 
 function extractStructuredSignalsFromContext(input: {
+  rawTitle?: string;
   title: string;
   sku: string;
   category: string;
@@ -101,6 +102,8 @@ function extractStructuredSignalsFromContext(input: {
   handleLength: string;
   headWidth: string;
   useEnvironment: string;
+  containerOrBinType: string;
+  lidOrHandleModifier: string;
 } {
   const filenameTokens = input.imageHints
     .map((u) => {
@@ -118,7 +121,8 @@ function extractStructuredSignalsFromContext(input: {
     .replace(/\b\d{4,}\b/g, '')
     .trim();
 
-  const corpus = [input.title, input.packSize, input.subcategory, skuTokens, filenameTokens]
+  // Include rawTitle BEFORE cleanProductName() strips parenthetical sizes/volumes like (12 L), (500 ml), (Pedal)
+  const corpus = [input.rawTitle, input.title, input.packSize, input.subcategory, skuTokens, filenameTokens]
     .filter(Boolean)
     .join(' ')
     .replace(/\s+/g, ' ')
@@ -178,6 +182,61 @@ function extractStructuredSignalsFromContext(input: {
     }
   }
 
+  // Dedicated container / bin / bucket / mug / tray variant detection
+  let containerOrBinType = '';
+  if (/\b(bio[\s-]?hazard|bio[\s-]?medical|medical\s+waste)\b/i.test(lowerAll)) {
+    containerOrBinType = /\bpedal\b|\bfoot\b/i.test(lowerAll)
+      ? 'Bio-Hazard Pedal Waste Bin'
+      : 'Bio-Hazard / Biomedical Waste Bin';
+  } else if (/\b(pedal|foot[\s-]?operated|foot\s+pedal)\b/i.test(lowerAll) && /\b(dust\s*bin|dustbin|bin|waste)\b/i.test(lowerAll)) {
+    containerOrBinType = 'Pedal Dustbin';
+  } else if (/\b(swing|flip[\s-]?top|push[\s-]?lid|push\s+flap)\b/i.test(lowerAll) && /\b(dust\s*bin|dustbin|bin|waste)\b/i.test(lowerAll)) {
+    containerOrBinType = 'Swing-Lid Dustbin';
+  } else if (/\b(mesh|wire\s*mesh|perforated|net)\b/i.test(lowerAll) && /\b(dust\s*bin|dustbin|bin|waste|basket)\b/i.test(lowerAll)) {
+    containerOrBinType = 'Mesh Waste Bin';
+  } else if (/\b(wheel(?:ed)?|trolley)\b/i.test(lowerAll) && /\b(dust\s*bin|dustbin|bin|waste)\b/i.test(lowerAll)) {
+    containerOrBinType = 'Wheeled Waste Bin';
+  } else if (/\b(dust\s*bin|dustbin|waste\s*bin|trash\s*bin)\b/i.test(lowerAll)) {
+    containerOrBinType = /\bwith\s+lid\b|\blid\b|\bcover\b/i.test(lowerAll)
+      ? 'Dustbin with Lid'
+      : 'Open-Top Waste Bin';
+  } else if (/\bbucket\b/i.test(lowerAll)) {
+    if (/\bmop\b|\bwringer\b|\bspin\b/i.test(lowerAll)) {
+      containerOrBinType = 'Mop Wringer Bucket';
+    } else if (/\bwith\s+lid\b|\blid\b/i.test(lowerAll)) {
+      containerOrBinType = 'Utility Bucket with Lid';
+    } else {
+      containerOrBinType = 'Utility Bucket';
+    }
+  } else if (/\b(bath\s*mug|plastic\s*mug|water\s*mug|coffee\s*mug|tea\s*mug|mug)\b/i.test(lowerAll)) {
+    containerOrBinType = /\bcoffee\b|\btea\b|\bceramic\b|\bpantry\b/i.test(lowerAll)
+      ? 'Coffee / Pantry Mug'
+      : 'Utility Plastic Mug';
+  } else if (/\b(document\s*(?:paper\s*)?tray|paper\s*tray|letter\s*tray|desk\s*tray|serving\s*tray|keyboard\s*tray|tray)\b/i.test(lowerAll)) {
+    if (/\bkeyboard\s*tray\b/i.test(lowerAll)) {
+      containerOrBinType = 'Under-Desk Keyboard Tray';
+    } else if (/\bserving\s*tray\b/i.test(lowerAll)) {
+      containerOrBinType = 'Serving Tray';
+    } else if (/\bdocument|paper|letter|desk|tier\b/i.test(lowerAll)) {
+      containerOrBinType = 'Document Paper Tray';
+    } else {
+      containerOrBinType = 'Utility Tray';
+    }
+  }
+
+  let lidOrHandleModifier = '';
+  if (/\bpedal\b|\bfoot[\s-]?operated\b/i.test(lowerAll)) {
+    lidOrHandleModifier = 'Foot-Pedal Lid';
+  } else if (/\bswing\s*lid\b|\bswing\s*top\b|\bflip[\s-]?top\b/i.test(lowerAll)) {
+    lidOrHandleModifier = 'Swing Lid';
+  } else if (/\bwith\s+lid\b|\blid\b/i.test(lowerAll) && containerOrBinType && !/lid/i.test(containerOrBinType)) {
+    lidOrHandleModifier = 'With Lid';
+  } else if (/\bdual\s+handle\b|\bside\s+handle\b/i.test(lowerAll)) {
+    lidOrHandleModifier = 'Dual Side Handles';
+  } else if (/\bwith\s+handle\b|\bplastic\s+handle\b|\bmetal\s+handle\b/i.test(lowerAll) && !handleLength) {
+    lidOrHandleModifier = 'With Carry Handle';
+  }
+
   // 1. Dimensions / GSM / Volume / Capacity / Handle & Head measurements (skip paper formats/GSM for housekeeping tools)
   const sizeParts: string[] = [];
   if (handleLength && /\d/.test(handleLength)) sizeParts.push(handleLength);
@@ -187,18 +246,19 @@ function extractStructuredSignalsFromContext(input: {
   if (dimMatch?.[1]) sizeParts.push(dimMatch[1].replace(/\s+/g, ' ').replace(/x/i, '×'));
 
   const volWeightRegex = isHousekeepingTool
-    ? /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|mm|cm|ft|inch|inches))\b/i
-    : /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltr|litre|litres|liter|liters|g|gm|gms|kg|gsm|micron|microns|mm|cm|gb|tb|sheets?|pages?|ply|pulls?))\b/i;
-  const volWeightMatch = corpus.match(volWeightRegex);
-  if (volWeightMatch?.[1]) {
-    const normalized = volWeightMatch[1]
+    ? /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|mm|cm|ft|inch|inches))\b/gi
+    : /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|gsm|micron|microns|mm|cm|gb|tb|sheets?|pages?|ply|pulls?))\b/gi;
+  for (const m of corpus.matchAll(volWeightRegex)) {
+    if (!m[1]) continue;
+    const normalized = m[1]
       .replace(/\s+/g, ' ')
-      .replace(/\bltr\b|\blitres?\b|\bliters?\b/i, 'L')
+      .replace(/\bltrs?\b|\blitres?\b|\bliters?\b/i, 'L')
       .replace(/\bgms?\b/i, 'g')
       .replace(/\bgsm\b/i, 'GSM');
     if (!sizeParts.some((s) => s.toLowerCase().includes(normalized.toLowerCase()))) {
       sizeParts.push(normalized);
     }
+    if (sizeParts.length >= 2) break;
   }
 
   if (!isHousekeepingTool) {
@@ -288,7 +348,22 @@ function extractStructuredSignalsFromContext(input: {
     handleLength,
     headWidth,
     useEnvironment,
+    containerOrBinType,
+    lidOrHandleModifier,
   };
+}
+
+function isDefaultStoreBrand(val: string): boolean {
+  return /^office\s*bazzar$/i.test(val.trim());
+}
+
+function formatSafeVisionReason(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  if (/timeout|aborted/i.test(msg)) return 'Gemini Vision timed out; used title/filename signals.';
+  if (/429|quota|resource_exhausted|rate/i.test(msg)) return 'Gemini Vision rate-limited; used title/filename signals.';
+  if (/401|403|api.?key|permission|unauthorized/i.test(msg)) return 'Gemini Vision auth unavailable; used title/filename signals.';
+  if (/json|parse/i.test(msg)) return 'Gemini Vision returned unreadable output; used title/filename signals.';
+  return 'Gemini Vision unavailable; used title/filename signals.';
 }
 
 const BANNED_CLICHE_REGEX =
@@ -316,9 +391,10 @@ function deriveSpecificVariant(
   if (candidate && !isBareGenericVariant(candidate)) return candidate;
 
   const signalVariant = [
+    parsedSignals.containerOrBinType,
     parsedSignals.compatibility,
     parsedSignals.bristleOrSweepType,
-    parsedSignals.handleLength,
+    parsedSignals.handleLength || parsedSignals.lidOrHandleModifier,
     parsedSignals.color,
   ]
     .filter(Boolean)
@@ -698,7 +774,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const title = cleanProductName(String(body?.title || '')) || String(body?.title || '').trim();
+    const rawTitle = String(body?.title || '').trim();
+    const title = cleanProductName(rawTitle) || rawTitle;
     const sku = String(body?.sku || '').trim().toUpperCase();
     const brandInput = String(body?.brand || '').trim();
     const categoryInput = String(body?.category || '').trim();
@@ -735,6 +812,7 @@ export async function POST(request: NextRequest) {
     }
 
     const parsedSignals = extractStructuredSignalsFromContext({
+      rawTitle,
       title,
       sku,
       category: categoryInput,
@@ -744,11 +822,14 @@ export async function POST(request: NextRequest) {
     });
     const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
     let visionError: string | undefined;
+    let fallbackReason: string | undefined;
     let clicheRetried = false;
 
     const keepExistingReal = (key: string): string => {
       const val = String(existingSpecs[key] || '').trim();
-      return val && !isGenericSpecPlaceholder(val) ? val : '';
+      if (!val || isGenericSpecPlaceholder(val)) return '';
+      if (key.toLowerCase() === 'brand' && isDefaultStoreBrand(val)) return '';
+      return val;
     };
 
     const allowedSourceCorpus = [
@@ -794,7 +875,7 @@ export async function POST(request: NextRequest) {
           `STAGE 1 — STRICT FACT EXTRACTION for OfficeBazzar (India).`,
           `Inspect the provided product image(s) FIRST, then cross-check with the product title below.`,
           ``,
-          `Product Title: ${title || '(unspecified)'}`,
+          `Product Title: ${rawTitle || title || '(unspecified)'}`,
           `Current Brand Input: ${brandInput || '(unspecified)'}`,
           `Current Category Input: ${categoryInput || '(unspecified)'}`,
           `Current Pack Input: ${packSizeInput || '(unspecified)'}`,
@@ -890,22 +971,29 @@ export async function POST(request: NextRequest) {
                 : '',
           };
 
-          // Respect lockedSpecKeys only when the locked value is real (never preserve stale placeholders)
+          // Respect lockedSpecKeys only when the locked value is real (never let unconfirmed OfficeBazzar or placeholders override real detected brands/specs)
           const cleanBrandInput =
             brandInput &&
-            !/^office\s*bazzar$/i.test(brandInput) &&
+            !isDefaultStoreBrand(brandInput) &&
             !isGenericSpecPlaceholder(brandInput)
               ? brandInput
               : '';
           const keepLockedOr = (lockKey: string, existingKey: string, nextVal: string): string => {
             const lockedVal = String(existingSpecs[existingKey] || '').trim();
             if (lockedSpecKeys[lockKey] && lockedVal && !isGenericSpecPlaceholder(lockedVal)) {
+              if (lockKey === 'brand' && isDefaultStoreBrand(lockedVal) && nextVal && !isDefaultStoreBrand(nextVal)) {
+                return nextVal;
+              }
               return lockedVal;
             }
             return nextVal;
           };
+          const resolvedVisionBrand =
+            extractedFacts.brand && !isDefaultStoreBrand(extractedFacts.brand)
+              ? extractedFacts.brand
+              : cleanBrandInput || extractedFacts.brand || '';
           const specifications: StandardizedProductSpecs = {
-            Brand: keepLockedOr('brand', 'Brand', extractedFacts.brand || cleanBrandInput || ''),
+            Brand: keepLockedOr('brand', 'Brand', resolvedVisionBrand),
             'Model / Variant': keepLockedOr('model / variant', 'Model / Variant', extractedFacts.modelVariant || ''),
             'Material / Build': keepLockedOr('material / build', 'Material / Build', extractedFacts.materialBuild || ''),
             'Size / Capacity': keepLockedOr('size / capacity', 'Size / Capacity', extractedFacts.size || ''),
@@ -923,7 +1011,7 @@ export async function POST(request: NextRequest) {
           }> => {
             const stage2Prompt = [
               `STAGE 2 — FACT-LOCKED "ABOUT THIS ITEM" BULLETS`,
-              `Product Title: ${title || '(unspecified)'}`,
+              `Product Title: ${rawTitle || title || '(unspecified)'}`,
               `Requested Tone: ${activeTone.name} — ${activeTone.directive}`,
               `Grounded Facts JSON (USE ONLY THESE FACTS):`,
               JSON.stringify(extractedFacts, null, 2),
@@ -1007,12 +1095,18 @@ export async function POST(request: NextRequest) {
             `[ProductAdmin Analyze] engine=gemini_vision tone=${activeTone.name} images=${loadedImages.length} retried=${clicheRetried} extractedFacts=${JSON.stringify(extractedFacts)}`
           );
 
+          const imageLoadNote =
+            candidateImages.length > 0 && loadedImages.length === 0
+              ? 'Image fetch timed out or failed; Vision ran text-only on title/context.'
+              : undefined;
+
           const visionPayload = {
             engine: 'gemini_vision',
             visionUsed: loadedImages.length > 0,
             imagesAnalyzed: loadedImages.length,
             toneName: activeTone.name,
             clicheRetried,
+            ...(imageLoadNote ? { fallbackReason: imageLoadNote, fallbackNotice: imageLoadNote } : {}),
             extractedFacts,
             specifications,
             bullets: finalBullets,
@@ -1025,14 +1119,15 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(visionPayload);
         }
       } catch (visionErr) {
-        visionError = visionErr instanceof Error ? visionErr.message : 'Gemini Vision request failed';
-        devWarn('[ProductAdmin Analyze] Gemini Vision fallback notice:', visionError);
+        visionError = formatSafeVisionReason(visionErr);
+        fallbackReason = visionError;
+        devWarn('[ProductAdmin Analyze] Gemini Vision fallback notice:', visionErr instanceof Error ? visionErr.message : visionError);
       }
     }
 
     // Deterministic Stage 1 + Stage 2 fallback when GEMINI_API_KEY is absent or Vision fails
     const fallback = generateUnifiedProductCopyAndSpecs({
-      name: title,
+      name: rawTitle || title,
       brandName: brandInput,
       categoryName: categoryInput,
       subcategoryName: subcategory,
@@ -1051,13 +1146,16 @@ export async function POST(request: NextRequest) {
 
     const cleanBrandFallback =
       brandInput &&
-      !/^office\s*bazzar$/i.test(brandInput) &&
+      !isDefaultStoreBrand(brandInput) &&
       !isGenericSpecPlaceholder(brandInput)
         ? brandInput
         : '';
     const keepLockedFallbackOr = (lockKey: string, existingKey: string, nextVal: string): string => {
       const lockedVal = String(existingSpecs[existingKey] || '').trim();
       if (lockedSpecKeys[lockKey] && lockedVal && !isGenericSpecPlaceholder(lockedVal)) {
+        if (lockKey === 'brand' && isDefaultStoreBrand(lockedVal) && nextVal && !isDefaultStoreBrand(nextVal)) {
+          return nextVal;
+        }
         return lockedVal;
       }
       return nextVal;
@@ -1124,11 +1222,9 @@ export async function POST(request: NextRequest) {
       `[ProductAdmin Analyze] engine=heuristic_fallback tone=${activeTone.name} extractedFacts=${JSON.stringify(fallbackFacts)}`
     );
 
-    const fallbackNotice = !geminiApiKey
-      ? 'Vision API key not configured; generated from title, category, and filename signals.'
-      : visionError
-      ? 'Vision was slow or unavailable; generated from title, category, and filename signals.'
-      : undefined;
+    const resolvedFallbackReason = !geminiApiKey
+      ? 'GEMINI_API_KEY not configured; used title/filename signals.'
+      : fallbackReason || 'Gemini Vision unavailable; used title/filename signals.';
 
     const fallbackPayload = {
       engine: 'heuristic_fallback',
@@ -1136,7 +1232,9 @@ export async function POST(request: NextRequest) {
       imagesAnalyzed: 0,
       toneName: activeTone.name,
       clicheRetried: false,
-      fallbackNotice,
+      fallbackNotice: resolvedFallbackReason,
+      fallbackReason: resolvedFallbackReason,
+      visionError: visionError || (!geminiApiKey ? 'GEMINI_API_KEY not configured' : undefined),
       extractedFacts: fallbackFacts,
       specifications: resolvedFallbackSpecs,
       bullets: fallbackBullets,
