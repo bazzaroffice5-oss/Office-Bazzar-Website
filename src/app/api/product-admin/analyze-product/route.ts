@@ -246,13 +246,14 @@ function extractStructuredSignalsFromContext(input: {
   if (dimMatch?.[1]) sizeParts.push(dimMatch[1].replace(/\s+/g, ' ').replace(/x/i, '×'));
 
   const volWeightRegex = isHousekeepingTool
-    ? /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|mm|cm|ft|inch|inches))\b/gi
-    : /\b(\d+(?:\.\d+)?\s*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|gsm|micron|microns|mm|cm|gb|tb|sheets?|pages?|ply|pulls?))\b/gi;
+    ? /\b(\d+(?:\.\d+)?[\s-]*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|mm|cm|ft|inch|inches))\b/gi
+    : /\b(\d+(?:\.\d+)?[\s-]*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|gsm|micron|microns|mm|cm|gb|tb|sheets?|pages?|ply|pulls?))\b/gi;
   for (const m of corpus.matchAll(volWeightRegex)) {
     if (!m[1]) continue;
     const normalized = m[1]
-      .replace(/\s+/g, ' ')
+      .replace(/[\s-]+/g, ' ')
       .replace(/\bltrs?\b|\blitres?\b|\bliters?\b/i, 'L')
+      .replace(/\bml\b/i, 'ml')
       .replace(/\bgms?\b/i, 'g')
       .replace(/\bgsm\b/i, 'GSM');
     if (!sizeParts.some((s) => s.toLowerCase().includes(normalized.toLowerCase()))) {
@@ -351,6 +352,49 @@ function extractStructuredSignalsFromContext(input: {
     containerOrBinType,
     lidOrHandleModifier,
   };
+}
+
+function extractCapacityAndPackFromText(text: string): { size: string; packSize: string } {
+  if (!text) return { size: '', packSize: '' };
+  let size = '';
+  const capMatch = text.match(
+    /\b(\d+(?:\.\d+)?[\s-]*(?:ml|l|ltrs?|litres?|liters?|g|gm|gms|kg|gsm|mm|cm|inch|inches|ft))\b/i
+  );
+  if (capMatch?.[1]) {
+    const candidate = capMatch[1]
+      .replace(/[\s-]+/g, ' ')
+      .replace(/\bltrs?\b|\blitres?\b|\bliters?\b/i, 'L')
+      .replace(/\bml\b/i, 'ml')
+      .replace(/\bgms?\b/i, 'g')
+      .replace(/\bgsm\b/i, 'GSM')
+      .trim();
+    if (candidate && !isGenericSpecPlaceholder(candidate)) {
+      size = candidate;
+    }
+  }
+
+  let packSize = '';
+  const packMatch =
+    text.match(/\b((?:pack|box|set|carton|case|bundle|roll|strip|pouch|jar|can|bottle|ream)\s+of\s+\d+(?:\s*(?:pcs|pieces|units|sheets|rolls|pens|pads|bags|bottles))?)\b/i) ||
+    text.match(/\b(\d+\s*[x×]\s*\d+(?:\.\d+)?\s*(?:ml|l|g|kg|pcs|sheets|rolls))\b/i) ||
+    text.match(/\b(\d+\s*(?:unit|units|pc|pcs|piece|pieces|roll|rolls|pack|packs|box|boxes|set|sets|ream|reams|bottle|bottles|can|cans))\b/i);
+  if (packMatch?.[1]) {
+    const rawPack = packMatch[1].replace(/\s+/g, ' ').trim();
+    const formatted = rawPack.charAt(0).toUpperCase() + rawPack.slice(1);
+    if (formatted && !isGenericSpecPlaceholder(formatted)) {
+      packSize = formatted;
+    }
+  }
+  return { size, packSize };
+}
+
+function clampHighlightWordBoundary(raw: string, maxLen = 22): string {
+  const clean = raw.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  const trimmed = (lastSpace >= 6 ? cut.slice(0, lastSpace) : cut).replace(/[&/,:;\-–—]+$/g, '').trim();
+  return trimmed || clean.slice(0, maxLen).trim();
 }
 
 function isDefaultStoreBrand(val: string): boolean {
@@ -612,6 +656,9 @@ function sanitizeFactLockedBullet(
   };
   if (highlight && rawHighlightMap[highlight]) {
     highlight = rawHighlightMap[highlight];
+  }
+  if (highlight) {
+    highlight = clampHighlightWordBoundary(highlight, 22);
   }
 
   // Avoid dangling ellipsis or mid-word truncation
@@ -1087,6 +1134,23 @@ export async function POST(request: NextRequest) {
               ? stage2.bullets
               : buildFactLockedDeterministicBullets(title, extractedFacts, activeTone.name);
 
+          // Ensure capacity/volume or pack quantity present in bullets/facts is consistently synced into structured specs
+          const bulletSyncCorpus = [
+            extractedFacts.intendedUse,
+            ...finalBullets.map((b) => `${b.highlight} ${b.text}`),
+          ]
+            .filter(Boolean)
+            .join(' ');
+          const syncedFromBullets = extractCapacityAndPackFromText(bulletSyncCorpus);
+          if (!specifications['Size / Capacity'] && syncedFromBullets.size) {
+            specifications['Size / Capacity'] = keepLockedOr('size / capacity', 'Size / Capacity', syncedFromBullets.size);
+            if (!extractedFacts.size) extractedFacts.size = specifications['Size / Capacity'];
+          }
+          if (!specifications['Pack Size / UOM'] && syncedFromBullets.packSize) {
+            specifications['Pack Size / UOM'] = keepLockedOr('pack size / uom', 'Pack Size / UOM', syncedFromBullets.packSize);
+            if (!extractedFacts.packSize) extractedFacts.packSize = specifications['Pack Size / UOM'];
+          }
+
           const needsManualFields = (
             ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const
           ).filter((k) => !specifications[k] || isGenericSpecPlaceholder(specifications[k]));
@@ -1213,6 +1277,17 @@ export async function POST(request: NextRequest) {
     };
 
     const fallbackBullets = buildFactLockedDeterministicBullets(title, fallbackFacts, activeTone.name);
+
+    const fallbackBulletCorpus = fallbackBullets.map((b) => `${b.highlight} ${b.text}`).join(' ');
+    const syncedFallback = extractCapacityAndPackFromText(fallbackBulletCorpus);
+    if (!resolvedFallbackSpecs['Size / Capacity'] && syncedFallback.size) {
+      resolvedFallbackSpecs['Size / Capacity'] = keepLockedFallbackOr('size / capacity', 'Size / Capacity', syncedFallback.size);
+      if (!fallbackFacts.size) fallbackFacts.size = resolvedFallbackSpecs['Size / Capacity'];
+    }
+    if (!resolvedFallbackSpecs['Pack Size / UOM'] && syncedFallback.packSize) {
+      resolvedFallbackSpecs['Pack Size / UOM'] = keepLockedFallbackOr('pack size / uom', 'Pack Size / UOM', syncedFallback.packSize);
+      if (!fallbackFacts.packSize) fallbackFacts.packSize = resolvedFallbackSpecs['Pack Size / UOM'];
+    }
 
     const needsManualFields = (
       ['Brand', 'Model / Variant', 'Material / Build', 'Size / Capacity', 'Pack Size / UOM'] as const

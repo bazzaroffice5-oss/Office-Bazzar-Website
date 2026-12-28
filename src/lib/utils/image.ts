@@ -957,17 +957,17 @@ function normalizeSizeToken(raw: string): string {
   if (/^a[345]$/i.test(val)) return val.toUpperCase();
   // Normalize multiplication symbol to crisp ×
   val = val.replace(/\s*(?:x|\*|×)\s*/gi, ' × ');
-  // Normalize common units cleanly
+  // Normalize common units cleanly (including hyphenated forms like 18-liter / 500-ml)
   val = val
-    .replace(/\b(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 ml')
-    .replace(/\b(\d+(?:\.\d+)?)\s*(?:ltr|ltrs|litre|litres|liter|liters|l)\b/gi, '$1 L')
-    .replace(/\b(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b/gi, '$1 g')
-    .replace(/\b(\d+(?:\.\d+)?)\s*kg\b/gi, '$1 kg')
-    .replace(/\b(\d+(?:\/\d+)?)\s*gsm\b/gi, '$1 GSM')
-    .replace(/\b(\d+(?:\.\d+)?)\s*(?:inches?|in|")\b/gi, '$1 in')
-    .replace(/\b(\d+(?:\.\d+)?)\s*cm\b/gi, '$1 cm')
-    .replace(/\b(\d+(?:\.\d+)?)\s*mm\b/gi, '$1 mm')
-    .replace(/\b(\d+(?:\.\d+)?)\s*(?:feet|ft)\b/gi, '$1 ft');
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*ml\b/gi, '$1 ml')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*(?:ltr|ltrs|litre|litres|liter|liters|l)\b/gi, '$1 L')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*(?:gms?|grams?)\b/gi, '$1 g')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*kg\b/gi, '$1 kg')
+    .replace(/\b(\d+(?:\/\d+)?)[\s-]*gsm\b/gi, '$1 GSM')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*(?:inches?|in|")\b/gi, '$1 in')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*cm\b/gi, '$1 cm')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*mm\b/gi, '$1 mm')
+    .replace(/\b(\d+(?:\.\d+)?)[\s-]*(?:feet|ft)\b/gi, '$1 ft');
   return val.trim();
 }
 
@@ -977,20 +977,20 @@ function extractDimensionsAndCapacities(text: string): string[] {
   const regexes = [
     // Explicit 2D dimensions with units (e.g., 10.5 x 7 cm, 18 x 20 in, 48mm x 50m, 8x24)
     /\b\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|in)?\s*(?:x|\*|×)\s*\d+(?:\.\d+)?\s*(?:mm|cm|m|ft|feet|inch|inches|in|")?(?=\s|$|[,;.)\]])/gi,
-    // Volume / liquid capacity (e.g., 500 ml, 1.8 Ltr, 5 L)
-    /\b\d+(?:\.\d+)?\s*(?:ml|ltrs?|litres?|liters?|l)\b/gi,
+    // Volume / liquid capacity (e.g., 500 ml, 18-liter, 1.8 Ltr, 5 L)
+    /\b\d+(?:\.\d+)?[\s-]*(?:ml|ltrs?|litres?|liters?|l)\b/gi,
     // Weight
-    /\b\d+(?:\.\d+)?\s*(?:kg|gms?|grams?)\b/gi,
+    /\b\d+(?:\.\d+)?[\s-]*(?:kg|gms?|grams?)\b/gi,
     // Paper GSM (e.g., 80/100 GSM, 120 gsm)
-    /\b\d+(?:\/\d+)?\s*gsm\b/gi,
+    /\b\d+(?:\/\d+)?[\s-]*gsm\b/gi,
     // Paper sizes
     /\b(?:a3|a4|a5|f\/s|foolscap|legal)\b/gi,
     // Single linear dimension (e.g., 12 inch, 30 cm, 50 mm)
-    /\b\d+(?:\.\d+)?\s*(?:mm|cm|inches?|in|ft|feet|metres?|meters?)\b/gi,
+    /\b\d+(?:\.\d+)?[\s-]*(?:mm|cm|inches?|in|ft|feet|metres?|meters?)\b/gi,
     // Storage capacity
-    /\b\d+\s*(?:gb|tb|mb)\b/gi,
+    /\b\d+[\s-]*(?:gb|tb|mb)\b/gi,
     // Sheet / page / ply / pull count
-    /\b\d+\s*(?:ply|sheets?|pages?|pulls?|rolls?|pockets?)\b/gi,
+    /\b\d+[\s-]*(?:ply|sheets?|pages?|pulls?|rolls?|pockets?)\b/gi,
     // Size descriptors
     /\b(small|medium|large|xl|xxl|jumbo|mini|single|double)\b/gi,
   ];
