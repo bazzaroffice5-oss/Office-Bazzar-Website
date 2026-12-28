@@ -269,8 +269,8 @@ export default function AboutPage() {
                 <div className="text-xs font-semibold text-[#16a34a]">Managing Director</div>
                 <h3 className="text-xl font-bold text-slate-900">Mr. Ajith P Dhedhi</h3>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal border-l-2 border-[#16a34a] pl-3 py-1">
-                Mr. Ajith P Dhedhi holds an M.Com degree and joined Officebazzar in 2009. With extensive leadership experience in financial operations and executive management, he directs customer fulfillment, operational expansion, and institutional service delivery.
+              <p className="text-xs sm:text-sm text-slate-600 italic border-l-2 border-[#16a34a] pl-3 py-1">
+                &ldquo;Mr. Ajith P Dhedhi holds an M.Com degree and joined Officebazzar in 2009. With extensive leadership experience in financial operations and executive management, he directs customer fulfillment, operational expansion, and institutional service delivery.&rdquo;
               </p>
             </div>
           </div>
