@@ -67,11 +67,20 @@ export interface ContactEmailNotificationResult {
  * Resolve verified Zoho sender address for administrative alerts
  */
 export function getEmailFromAddress(): string {
-  const configuredFrom = (process.env.EMAIL_FROM_ADDRESS || '').replace(/[\r\n]/g, '').trim();
+  const configuredFrom = (
+    process.env.EMAIL_FROM_ADDRESS ||
+    process.env.SMTP_FROM ||
+    process.env.MAIL_FROM_ADDRESS ||
+    process.env.QUOTE_MARKETING_EMAIL ||
+    ''
+  )
+    .replace(/[\r\n]/g, '')
+    .trim();
   if (configuredFrom) {
-    return configuredFrom;
+    const bare = configuredFrom.replace(/.*<([^>]+)>.*/, '$1').trim();
+    return bare.includes('@') ? `Office Bazzar <${bare}>` : configuredFrom;
   }
-  return 'Office Bazzar <dm@officebazzar.com>';
+  return 'Office Bazzar <marketing@officebazzar.com>';
 }
 
 /**
@@ -218,109 +227,122 @@ export function buildQuotationEmailHtml(
     })
     .join('');
 
+  const submittedIst = new Date(quotation.createdAt).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+  });
+
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>New Quote Request — ${escapeEmailHtml(quotation.quotationNumber)} | Office Bazzar</title>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; margin: 0; padding: 20px;">
-  <div style="max-width: 650px; margin: 0 auto; background: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
-    <div style="background-color: #004b87; padding: 20px 24px; color: #ffffff;">
-      <h1 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.5px;">OfficeBazzar &bull; Quotation Alert</h1>
-      <p style="margin: 6px 0 0 0; font-size: 13px; opacity: 0.9;">New Request for Quotation Saved in Zoho CRM</p>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px 12px; color: #0f172a;">
+  <div style="max-width: 640px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0;">
+    <!-- Clean Transactional Header (White Surface + Crisp RFQ Badge) -->
+    <div style="padding: 20px 24px 16px 24px; border-bottom: 1px solid #e2e8f0;">
+      <table style="width: 100%; border-collapse: collapse;">
+        <tr>
+          <td style="vertical-align: middle;">
+            <div style="font-size: 16px; font-weight: 800; color: #004b87; letter-spacing: -0.3px;">OfficeBazzar</div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">New B2B Quotation Request &bull; ${escapeEmailHtml(submittedIst)} IST</div>
+          </td>
+          <td style="text-align: right; vertical-align: middle;">
+            <span style="display: inline-block; background-color: #eff6ff; color: #004b87; border: 1px solid #bfdbfe; border-radius: 9999px; padding: 4px 12px; font-size: 12px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;">
+              ${escapeEmailHtml(quotation.quotationNumber)}
+            </span>
+          </td>
+        </tr>
+      </table>
     </div>
 
-    <div style="background-color: #eff6ff; border-bottom: 1px solid #dbeafe; padding: 10px 24px; font-size: 12px; color: #1e40af;">
-      <strong>Assigned Lead Owner:</strong> ${escapeEmailHtml(quotation.assignedTo || recipientEmail)} &nbsp;&bull;&nbsp; Round-Robin Customer Lead Assignment
-    </div>
-
-    <div style="background-color: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 14px 24px;">
-      <div>
-        <span style="font-size: 12px; color: #004b87; text-transform: uppercase; font-weight: 700;">RFQ Reference</span>
-        <div style="font-size: 18px; font-weight: 800; color: #004b87;">${escapeEmailHtml(quotation.quotationNumber)}</div>
+    <div style="padding: 22px 24px;">
+      <!-- Buyer & Delivery Key-Value Summary Card -->
+      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 10px;">
+        Buyer &amp; Delivery Summary
       </div>
-      <div style="margin-top: 6px; font-size: 12px; color: #374151;">
-        <strong>Quotation Submission Date:</strong> ${new Date(quotation.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
-      </div>
-    </div>
-
-    <div style="padding: 24px;">
-      <h3 style="margin-top: 0; font-size: 14px; text-transform: uppercase; color: #374151; letter-spacing: 0.5px; border-bottom: 2px solid #f3f4f6; padding-bottom: 8px;">
-        Customer &amp; Company Information
-      </h3>
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px;">
-        <tr>
-          <td style="padding: 6px 0; color: #6b7280; width: 35%;">Customer Name:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.customerName || 'Not Provided')}</td>
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px; color: #64748b; width: 34%; background-color: #f8fafc;">Customer Name</td>
+          <td style="padding: 8px 12px; color: #0f172a; font-weight: 600;">${escapeEmailHtml(quotation.customerName || 'Not Provided')}</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Company</td>
+          <td style="padding: 8px 12px; color: #0f172a; font-weight: 600;">${escapeEmailHtml(quotation.companyName || 'Not Provided')}</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Email</td>
+          <td style="padding: 8px 12px; color: #0f172a;"><a href="mailto:${escapeEmailHtml(quotation.email)}" style="color: #004b87; text-decoration: none; font-weight: 500;">${escapeEmailHtml(quotation.email || 'Not Provided')}</a></td>
+        </tr>
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Phone</td>
+          <td style="padding: 8px 12px; color: #0f172a;"><a href="tel:${escapeEmailHtml(quotation.phone)}" style="color: #004b87; text-decoration: none; font-weight: 500;">${escapeEmailHtml(quotation.phone || 'Not Provided')}</a></td>
+        </tr>
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">GSTIN</td>
+          <td style="padding: 8px 12px; color: #0f172a; font-weight: 600;">${escapeEmailHtml(quotation.gstin || 'Not Provided')}</td>
+        </tr>
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Delivery Location</td>
+          <td style="padding: 8px 12px; color: #0f172a;">${escapeEmailHtml(quotation.deliveryLocation || 'Not Provided')}${quotation.pincode ? ` — ${escapeEmailHtml(quotation.pincode)}` : ''}</td>
         </tr>
         <tr>
-          <td style="padding: 6px 0; color: #6b7280;">Company Name:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.companyName || 'Not Provided')}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #6b7280;">Email Address:</td>
-          <td style="padding: 6px 0; color: #111827;"><a href="mailto:${escapeEmailHtml(quotation.email)}" style="color: #004b87;">${escapeEmailHtml(quotation.email || 'Not Provided')}</a></td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #6b7280;">Phone Number:</td>
-          <td style="padding: 6px 0; color: #111827;"><a href="tel:${escapeEmailHtml(quotation.phone)}" style="color: #004b87;">${escapeEmailHtml(quotation.phone || 'Not Provided')}</a></td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #6b7280;">GSTIN:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.gstin || 'Not Provided')}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #6b7280;">Delivery Address:</td>
-          <td style="padding: 6px 0; color: #111827;">${escapeEmailHtml(quotation.deliveryLocation || 'Not Provided')}</td>
-        </tr>
-        <tr>
-          <td style="padding: 6px 0; color: #6b7280;">PIN Code:</td>
-          <td style="padding: 6px 0; color: #111827; font-weight: 600;">${escapeEmailHtml(quotation.pincode || 'Not Provided')}</td>
+          <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Assigned Desk</td>
+          <td style="padding: 8px 12px; color: #0f172a;">${escapeEmailHtml(quotation.assignedTo || recipientEmail)}</td>
         </tr>
       </table>
 
-      <div style="background-color: #f8fafc; border-left: 4px solid #004b87; padding: 12px 16px; margin: 20px 0; border-radius: 0 4px 4px 0;">
-        <div style="font-size: 12px; color: #004b87; font-weight: 700; text-transform: uppercase;">Customer Message:</div>
-        <div style="font-size: 13px; color: #1e293b; margin-top: 4px; white-space: pre-wrap;">${escapeEmailHtml(quotation.additionalRequirements || 'Not Provided')}</div>
-      </div>
+      ${
+        quotation.additionalRequirements
+          ? `<div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 20px;">
+        <div style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Buyer Requirements</div>
+        <div style="font-size: 13px; color: #1e293b; margin-top: 4px; white-space: pre-wrap; line-height: 1.5;">${escapeEmailHtml(quotation.additionalRequirements)}</div>
+      </div>`
+          : ''
+      }
 
-      <h3 style="font-size: 14px; text-transform: uppercase; color: #374151; letter-spacing: 0.5px; border-bottom: 2px solid #f3f4f6; padding-bottom: 8px; margin-top: 24px;">
-        Products Requested (${quotation.items.length} Items)
-      </h3>
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+      <!-- Requested Items Table -->
+      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; margin-bottom: 10px;">
+        Requested Items (${quotation.items.length})
+      </div>
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
         <thead>
-          <tr style="background-color: #f9fafb; border-bottom: 1px solid #e5e7eb;">
-            <th style="padding: 8px 10px; text-align: left; font-size: 12px; color: #6b7280;">Product &amp; SKU</th>
-            <th style="padding: 8px 10px; text-align: center; font-size: 12px; color: #6b7280;">Original Requested Qty</th>
-            <th style="padding: 8px 10px; text-align: right; font-size: 12px; color: #6b7280;">Indicative Unit (₹)</th>
-            <th style="padding: 8px 10px; text-align: right; font-size: 12px; color: #6b7280;">Indicative Total (₹)</th>
+          <tr style="background-color: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+            <th style="padding: 9px 10px; text-align: left; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Product &amp; SKU</th>
+            <th style="padding: 9px 10px; text-align: center; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Qty</th>
+            <th style="padding: 9px 10px; text-align: right; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Unit (₹)</th>
+            <th style="padding: 9px 10px; text-align: right; font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Total (₹)</th>
           </tr>
         </thead>
         <tbody>
           ${itemsRows}
         </tbody>
-        <tfoot>
+        <tfoot style="background-color: #f8fafc;">
           <tr>
-            <td colspan="3" style="padding: 8px 10px; text-align: right; font-size: 13px; color: #4b5563;">Indicative Subtotal:</td>
-            <td style="padding: 8px 10px; text-align: right; font-size: 13px; color: #111827; font-weight: 600;">₹${quotation.indicativeSubtotal.toLocaleString('en-IN')}</td>
+            <td colspan="3" style="padding: 8px 10px; text-align: right; font-size: 12px; color: #475569;">Indicative Subtotal</td>
+            <td style="padding: 8px 10px; text-align: right; font-size: 13px; color: #0f172a; font-weight: 600;">₹${quotation.indicativeSubtotal.toLocaleString('en-IN')}</td>
           </tr>
           <tr>
-            <td colspan="3" style="padding: 4px 10px; text-align: right; font-size: 13px; color: #4b5563;">Indicative GST (18%):</td>
-            <td style="padding: 4px 10px; text-align: right; font-size: 13px; color: #111827; font-weight: 600;">₹${quotation.indicativeGstAmount.toLocaleString('en-IN')}</td>
+            <td colspan="3" style="padding: 4px 10px; text-align: right; font-size: 12px; color: #475569;">Estimated GST (18%)</td>
+            <td style="padding: 4px 10px; text-align: right; font-size: 13px; color: #0f172a; font-weight: 600;">₹${quotation.indicativeGstAmount.toLocaleString('en-IN')}</td>
           </tr>
-          <tr style="border-top: 1px solid #e5e7eb;">
-            <td colspan="3" style="padding: 10px; text-align: right; font-size: 14px; color: #111827; font-weight: 700;">Indicative Total:</td>
+          <tr style="border-top: 1px solid #e2e8f0;">
+            <td colspan="3" style="padding: 10px; text-align: right; font-size: 13px; color: #0f172a; font-weight: 700;">Indicative Total</td>
             <td style="padding: 10px; text-align: right; font-size: 15px; color: #004b87; font-weight: 800;">₹${quotation.indicativeTotal.toLocaleString('en-IN')}</td>
           </tr>
         </tfoot>
       </table>
 
-      <div style="text-align: center; margin: 28px 0 12px 0;">
-        <a href="${adminUrl}" style="background-color: #004b87; color: #ffffff; text-decoration: none; padding: 12px 28px; font-size: 14px; font-weight: 700; border-radius: 6px; display: inline-block;">
-          View Quotation in Admin Dashboard &rarr;
+      <div style="text-align: center; padding-top: 4px;">
+        <a href="${adminUrl}" style="background-color: #004b87; color: #ffffff; text-decoration: none; padding: 11px 24px; font-size: 13px; font-weight: 700; border-radius: 8px; display: inline-block;">
+          Review Quotation in Admin Dashboard &rarr;
         </a>
       </div>
+    </div>
+
+    <div style="padding: 12px 24px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center;">
+      Reply directly to this email to respond to ${escapeEmailHtml(quotation.customerName || 'the buyer')}.
     </div>
   </div>
 </body>

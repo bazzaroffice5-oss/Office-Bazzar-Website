@@ -83,9 +83,19 @@ export async function resolveZohoCrmFromAddress(): Promise<ZohoFromAddress> {
     // Fallback to configured corporate Zoho address
   }
 
+  const envFallbackEmail = (
+    process.env.EMAIL_FROM_ADDRESS ||
+    process.env.SMTP_FROM ||
+    process.env.QUOTE_MARKETING_EMAIL ||
+    'marketing@officebazzar.com'
+  )
+    .replace(/.*<([^>]+)>.*/, '$1')
+    .replace(/[\r\n]/g, '')
+    .trim();
+
   return {
     user_name: 'Office Bazzar',
-    email: 'marketing@officebazzar.com',
+    email: envFallbackEmail || 'marketing@officebazzar.com',
   };
 }
 
@@ -126,11 +136,21 @@ async function resolveZohoMailAccountId(token: string): Promise<{
     if (res.ok && Array.isArray(data?.data) && data.data.length > 0) {
       const acc = data.data[0];
       const accountId = String(acc.accountId || '');
+      const envFallbackFrom = (
+        process.env.EMAIL_FROM_ADDRESS ||
+        process.env.SMTP_FROM ||
+        process.env.QUOTE_MARKETING_EMAIL ||
+        'marketing@officebazzar.com'
+      )
+        .replace(/.*<([^>]+)>.*/, '$1')
+        .replace(/[\r\n]/g, '')
+        .trim();
       const fromEmail =
         acc.primaryEmailAddress ||
         acc.incomingUserName ||
         acc.sendMailDetails?.[0]?.fromAddress ||
-        'dm@officebazzar.com';
+        envFallbackFrom ||
+        'marketing@officebazzar.com';
       if (accountId) {
         cachedZohoMailAccountId = accountId;
         return { accountId, fromEmail };
