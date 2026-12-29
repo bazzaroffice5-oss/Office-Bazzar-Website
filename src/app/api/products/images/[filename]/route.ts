@@ -7,13 +7,13 @@ export const dynamic = 'force-dynamic';
 const PLACEHOLDER_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#f8fafc"/><rect x="110" y="110" width="180" height="180" rx="20" fill="#e2e8f0"/><path d="M150 245l42-48 34 36 24-26 30 38H150z" fill="#94a3b8"/><circle cx="172" cy="158" r="14" fill="#94a3b8"/></svg>';
 
-function placeholderSvgResponse() {
+function placeholderSvgResponse(noStore = false) {
   return new NextResponse(PLACEHOLDER_SVG, {
     status: 200,
     headers: {
       'Content-Type': 'image/svg+xml; charset=utf-8',
-      // Short TTL on fallback placeholder so transient cold-start misses never stick on CDN for days
-      'Cache-Control': 'public, s-maxage=60, max-age=60',
+      // Short TTL on transient misses; strict no-store on error paths
+      'Cache-Control': noStore ? 'no-store, max-age=0' : 'public, s-maxage=60, max-age=60',
     },
   });
 }
@@ -53,12 +53,12 @@ export async function GET(
       headers: {
         'Content-Type': image.mimeType,
         'Content-Length': image.buffer.length.toString(),
-        'Cache-Control': 'public, s-maxage=31536000, max-age=31536000, immutable',
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
         ETag: etag,
       },
     });
   } catch (err) {
     console.error('[Product Image API] Serving error:', err);
-    return placeholderSvgResponse();
+    return placeholderSvgResponse(true);
   }
 }

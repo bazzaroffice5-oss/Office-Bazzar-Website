@@ -6,6 +6,10 @@ import { Quotation } from '@/types';
 
 export const dynamic = 'force-dynamic';
 
+const PRIVATE_NO_STORE_HEADERS = {
+  'Cache-Control': 'private, no-store, max-age=0',
+};
+
 export async function GET(req: NextRequest) {
   try {
     const sessionUser = getSessionFromRequest(req);
@@ -19,7 +23,7 @@ export async function GET(req: NextRequest) {
     if (!sessionUser) {
       return NextResponse.json(
         { error: 'Unauthorized: Authentication required to view quotation history. Please sign in.' },
-        { status: 401 }
+        { status: 401, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
 
@@ -67,17 +71,20 @@ export async function GET(req: NextRequest) {
       return safe;
     });
 
-    return NextResponse.json({
-      success: true,
-      quotations: safeQuotations,
-      count: safeQuotations.length,
-      limit: limitParam,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        quotations: safeQuotations,
+        count: safeQuotations.length,
+        limit: limitParam,
+      },
+      { headers: PRIVATE_NO_STORE_HEADERS }
+    );
   } catch (err: unknown) {
     console.error('[Customer Quotations API Error]:', err);
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to retrieve quotation history.' },
-      { status: 500 }
+      { status: 500, headers: PRIVATE_NO_STORE_HEADERS }
     );
   }
 }

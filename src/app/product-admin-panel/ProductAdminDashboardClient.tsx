@@ -503,6 +503,7 @@ export default function ProductAdminDashboardClient({
 
   const [analyzingProduct, setAnalyzingProduct] = useState(false);
   const analyzingInFlightRef = useRef(false);
+  const lastAnalyzeAtRef = useRef<number>(0);
   const analyzeAbortRef = useRef<AbortController | null>(null);
   const lastAnalyzedImageRef = useRef<string>('');
   const [lastExtractedFacts, setLastExtractedFacts] = useState<{
@@ -533,26 +534,37 @@ export default function ProductAdminDashboardClient({
     overrideImageDataUrl?: string;
     silentToast?: boolean;
   }) => {
+    const now = Date.now();
+    if (analyzingInFlightRef.current || now - lastAnalyzeAtRef.current < 400) return;
+
     const trimmedName = formName.trim();
     const targetImgUrl = (opts.overrideImageUrl ?? formImageUrl).trim();
-    const rawDataUrl = opts.overrideImageDataUrl || (formImageFile ? await fileToDataUrl(formImageFile) : '');
-    // Cap inline image payload to <= 2.5 MB before sending to /api/product-admin/analyze-product (2 GB server safety)
-    const targetDataUrl = rawDataUrl.length <= 2_500_000 ? rawDataUrl : '';
-
-    if (!trimmedName && !targetImgUrl && !targetDataUrl) {
+    if (!trimmedName && !targetImgUrl && !opts.overrideImageDataUrl && !formImageFile) {
       if (!opts.silentToast) {
         showToast('error', 'Enter a product name or select an image first.');
       }
       return;
     }
 
-    if (analyzingInFlightRef.current) return;
     analyzingInFlightRef.current = true;
     setAnalyzingProduct(true);
-    const controller = new AbortController();
-    analyzeAbortRef.current = controller;
-    const timeoutId = setTimeout(() => controller.abort(), 9000);
+    let controller: AbortController | null = null;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     try {
+      const rawDataUrl = opts.overrideImageDataUrl || (formImageFile ? await fileToDataUrl(formImageFile) : '');
+      // Cap inline image payload to <= 2.5 MB before sending to /api/product-admin/analyze-product (2 GB server safety)
+      const targetDataUrl = rawDataUrl.length <= 2_500_000 ? rawDataUrl : '';
+
+      if (!trimmedName && !targetImgUrl && !targetDataUrl) {
+        if (!opts.silentToast) {
+          showToast('error', 'Enter a product name or select an image first.');
+        }
+        return;
+      }
+
+      controller = new AbortController();
+      analyzeAbortRef.current = controller;
+      timeoutId = setTimeout(() => controller?.abort(), 9000);
       const galleryUrls = [
         formBackImageUrl.trim(),
         formView3Url.trim(),
@@ -696,10 +708,11 @@ export default function ProductAdminDashboardClient({
         showToast('error', 'Vision API timed out or unreachable; used local title signals.');
       }
     } finally {
-      clearTimeout(timeoutId);
-      if (analyzeAbortRef.current === controller) {
+      if (timeoutId) clearTimeout(timeoutId);
+      if (controller && analyzeAbortRef.current === controller) {
         analyzeAbortRef.current = null;
       }
+      lastAnalyzeAtRef.current = Date.now();
       analyzingInFlightRef.current = false;
       setAnalyzingProduct(false);
     }

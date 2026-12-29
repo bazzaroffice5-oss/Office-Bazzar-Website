@@ -101,6 +101,7 @@ export function sanitizeBlogImageUrl(raw: unknown): { url: string; error?: strin
 
 export function revalidateBlogCache(slug?: string) {
   blogCacheVersion += 1;
+  cachedLocalBlogState = null;
   try {
     revalidatePath('/');
     revalidatePath('/blog');
@@ -140,19 +141,41 @@ function getLocalStateFilePath(): string {
   }
 }
 
+let cachedLocalBlogState: { filePath: string; mtimeMs: number; state: LocalBlogState } | null = null;
+
 function readLocalBlogState(): LocalBlogState {
   const filePath = getLocalStateFilePath();
   try {
     if (fs.existsSync(filePath)) {
+      const mtimeMs = fs.statSync(filePath).mtimeMs;
+      if (
+        cachedLocalBlogState &&
+        cachedLocalBlogState.filePath === filePath &&
+        cachedLocalBlogState.mtimeMs === mtimeMs
+      ) {
+        return {
+          version: 1,
+          deletedSlugs: [...cachedLocalBlogState.state.deletedSlugs],
+          posts: { ...cachedLocalBlogState.state.posts },
+        };
+      }
       const raw = fs.readFileSync(filePath, 'utf8');
       const parsed = JSON.parse(raw);
       if (parsed && parsed.version === 1) {
-        return {
+        const nextState: LocalBlogState = {
           version: 1,
           deletedSlugs: Array.isArray(parsed.deletedSlugs) ? parsed.deletedSlugs : [],
           posts: parsed.posts && typeof parsed.posts === 'object' ? parsed.posts : {},
         };
+        cachedLocalBlogState = { filePath, mtimeMs, state: nextState };
+        return {
+          version: 1,
+          deletedSlugs: [...nextState.deletedSlugs],
+          posts: { ...nextState.posts },
+        };
       }
+    } else {
+      cachedLocalBlogState = null;
     }
   } catch {
     // fallback
@@ -167,8 +190,19 @@ function readLocalBlogState(): LocalBlogState {
 
 function writeLocalBlogState(state: LocalBlogState): void {
   const filePath = getLocalStateFilePath();
+  cachedLocalBlogState = null;
   try {
     fs.writeFileSync(filePath, JSON.stringify(state, null, 2), 'utf8');
+    const mtimeMs = fs.statSync(filePath).mtimeMs;
+    cachedLocalBlogState = {
+      filePath,
+      mtimeMs,
+      state: {
+        version: 1,
+        deletedSlugs: [...state.deletedSlugs],
+        posts: { ...state.posts },
+      },
+    };
   } catch {
     // Read-only serverless filesystem expected
   }

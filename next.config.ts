@@ -121,6 +121,24 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: '/(favicon.ico|favicon-16x16.png|favicon-32x32.png|favicon.png|apple-touch-icon.png|android-chrome-192x192.png|android-chrome-512x512.png|icon.png|icon.svg|llms.txt)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        source: '/uploads/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
         source: '/assets/brands/best-print-f3d515e.png',
         headers: [
           {
