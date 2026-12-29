@@ -16,6 +16,7 @@ const EXCLUDED_OR_REDIRECTED_SLUGS = new Set<string>([
   'kangaro-staplers-hd-10d',
   'kangaro-staplers-hd-10d-1',
   'tissue-paper-napkin-1',
+  'epson-ecotank-l6160-printer',
   'epson-ecotank-l6160-wi-fi-duplex-multi-function-ink-tank-printer',
   'epson-ecotank-16160-wi-fi-duplex-multi-function-ink-tank-printer',
   'lazzo-sanitary-cubes-wonder-clean-flush-mate-kwick-drain-cleaner-ob-hou-2127',

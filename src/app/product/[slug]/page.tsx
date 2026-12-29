@@ -17,10 +17,20 @@ export const dynamicParams = true; // Always allow newly published / custom prod
 
 const DUPLICATE_PRODUCT_REDIRECTS: Record<string, string> = {
   'tissue-paper-napkin-1': '/product/tissue-paper-napkin',
+  'epson-ecotank-l6160-printer': '/product/epson-ecotank-l6160-ink-tank-printer',
   'epson-ecotank-l6160-wi-fi-duplex-multi-function-ink-tank-printer': '/product/epson-ecotank-l6160-ink-tank-printer',
   'epson-ecotank-16160-wi-fi-duplex-multi-function-ink-tank-printer': '/product/epson-ecotank-l6160-ink-tank-printer',
   'lazzo-sanitary-cubes-wonder-clean-flush-mate-kwick-drain-cleaner-ob-hou-2127': '/product/lazzo-sanitary-cubes-drain-cleaner-ob-hou-2127',
 };
+
+function resolveCanonicalProductSlug(rawSlug: string): string {
+  const clean = (rawSlug || '').toLowerCase().trim();
+  const redirectTarget = DUPLICATE_PRODUCT_REDIRECTS[clean];
+  if (redirectTarget && redirectTarget.startsWith('/product/')) {
+    return redirectTarget.slice('/product/'.length).toLowerCase().trim();
+  }
+  return clean;
+}
 import JsonLd from '@/components/seo/JsonLd';
 
 export async function generateMetadata({
@@ -54,7 +64,8 @@ export async function generateMetadata({
   const metaTitle = formatProductSeoTitle(product);
   const metaDescription = formatProductSeoDescription(product);
 
-  const canonicalUrl = getCanonicalUrl(`/product/${product.slug}`);
+  const canonicalSlug = resolveCanonicalProductSlug(product.slug);
+  const canonicalUrl = getCanonicalUrl(`/product/${canonicalSlug}`);
   const ogImage = getAbsoluteProductImageUrl(product, SITE_CONFIG.url, SITE_CONFIG.defaultOgImage);
 
   return {
@@ -111,8 +122,11 @@ export default async function ProductPage({
   }
 
   // If resolved via legacy slug, PID, SKU, ID, or renamed alias, permanently redirect to the canonical /product/<slug> URL
-  if (product.slug && product.slug.toLowerCase() !== decodeURIComponent(slug).toLowerCase().trim()) {
-    permanentRedirect(`/product/${product.slug}`);
+  // Resolve through DUPLICATE_PRODUCT_REDIRECTS first so an alias-to-canonical mapping can never bounce back in an A <-> B 308 loop
+  const requestedSlug = decodeURIComponent(slug).toLowerCase().trim();
+  const canonicalSlug = resolveCanonicalProductSlug(product.slug);
+  if (canonicalSlug && canonicalSlug !== requestedSlug) {
+    permanentRedirect(`/product/${canonicalSlug}`);
   }
 
   const [rawRelatedProducts, brands] = await Promise.all([
@@ -142,12 +156,13 @@ export default async function ProductPage({
     ) || null;
 
   // Authentic Schema.org Product & Breadcrumb Structured Data
-  const productJsonLd = getProductJsonLd(product);
+  const canonicalProduct = canonicalSlug && canonicalSlug !== product.slug ? { ...product, slug: canonicalSlug } : product;
+  const productJsonLd = getProductJsonLd(canonicalProduct);
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: 'Home', url: '/' },
     { name: 'Products', url: '/products' },
     { name: product.categoryName || 'Office Supplies', url: `/category/${product.categoryId || 'office-supplies-stationery'}` },
-    { name: product.name, url: `/product/${product.slug}` },
+    { name: product.name, url: `/product/${canonicalSlug || product.slug}` },
   ]);
 
   // Primary LCP Hero Image Preload (strictly from this product's canonical image)
