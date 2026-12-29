@@ -88,14 +88,53 @@ export function getEmailFromAddress(): string {
  * ADMIN 1: sales4@officebazzar.com
  * ADMIN 2: marketing@officebazzar.com
  */
+function decodeEmailEntities(input: string): string {
+  return input
+    .replace(/&nbsp;|&#160;|&#x0*a0;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    });
+}
+
+function truncateEmailWordBoundary(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace >= Math.floor(maxLen * 0.5) ? cut.slice(0, lastSpace) : cut).trim();
+}
+
 function stripMarkupToPlainText(value: unknown, maxLen = 500): string {
   const raw = value === null || value === undefined ? '' : String(value);
-  return raw
+  const cleaned = decodeEmailEntities(raw)
     .replace(/<[^>]*>/g, ' ')
     .replace(/[<>]/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+    .trim();
+  return truncateEmailWordBoundary(cleaned, maxLen);
+}
+
+function sanitizeEmailCompanyName(value: unknown): string {
+  const fallback = 'Direct Procurement / Enterprise Client';
+  const cleaned = stripMarkupToPlainText(value, 240);
+  if (!cleaned || cleaned.length < 2) return fallback;
+  const looksLikeNonCompany =
+    cleaned.length > 80 ||
+    cleaned.split(/\s+/).length > 10 ||
+    /\b(search\s+console|confirmation\s+required|verify\s+your|unsubscribe|view\s+in\s+browser|do\s+not\s+reply|we\s+have\s+received|thank\s+you\s+for|click\s+here|google\s+search|has\s+been|is\s+required|subject\s*:)\b/i.test(
+      cleaned
+    );
+  return looksLikeNonCompany ? fallback : truncateEmailWordBoundary(cleaned, 80) || fallback;
 }
 
 function escapeEmailHtml(value: unknown): string {
@@ -235,6 +274,7 @@ export function buildQuotationEmailHtml(
     })
     .join('');
 
+  const safeCompanyDisplay = sanitizeEmailCompanyName(quotation.companyName);
   const submittedIst = new Date(quotation.createdAt).toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
   });
@@ -277,7 +317,7 @@ export function buildQuotationEmailHtml(
         </tr>
         <tr style="border-bottom: 1px solid #f1f5f9;">
           <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Company</td>
-          <td style="padding: 8px 12px; color: #0f172a; font-weight: 600;">${escapeEmailHtml(quotation.companyName || 'Not Provided')}</td>
+          <td style="padding: 8px 12px; color: #0f172a; font-weight: 600;">${escapeEmailHtml(safeCompanyDisplay)}</td>
         </tr>
         <tr style="border-bottom: 1px solid #f1f5f9;">
           <td style="padding: 8px 12px; color: #64748b; background-color: #f8fafc;">Email</td>

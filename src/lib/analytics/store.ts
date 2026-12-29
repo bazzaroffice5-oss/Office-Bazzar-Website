@@ -383,19 +383,57 @@ async function saveAnalyticsToCloudinary(payload: DurableAnalyticsPayload): Prom
 // RECORDING METHODS (Fault-tolerant, Non-blocking)
 // ----------------------------------------------------------------------------
 
+function decodeAnalyticsEntities(input: string): string {
+  return input
+    .replace(/&nbsp;|&#160;|&#x0*a0;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    });
+}
+
+function truncateAnalyticsWordBoundary(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace >= Math.floor(maxLen * 0.5) ? cut.slice(0, lastSpace) : cut).trim();
+}
+
 function sanitizeQuoteText(value: unknown, maxLen = 160): string {
   if (value === null || value === undefined) return '';
-  return String(value)
+  const cleaned = decodeAnalyticsEntities(String(value))
     .replace(/<[^>]*>/g, ' ')
     .replace(/[<>]/g, ' ')
     .replace(/[\u0000-\u001F\u007F]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+    .trim();
+  return truncateAnalyticsWordBoundary(cleaned, maxLen);
+}
+
+function sanitizeQuoteCompanyName(value: unknown): string {
+  const fallback = 'Direct Procurement / Enterprise Client';
+  const cleaned = sanitizeQuoteText(value, 240);
+  if (!cleaned || cleaned.length < 2) return fallback;
+  const looksLikeNonCompany =
+    cleaned.length > 80 ||
+    cleaned.split(/\s+/).length > 10 ||
+    /\b(search\s+console|confirmation\s+required|verify\s+your|unsubscribe|view\s+in\s+browser|do\s+not\s+reply|we\s+have\s+received|thank\s+you\s+for|click\s+here|google\s+search|has\s+been|is\s+required|subject\s*:)\b/i.test(
+      cleaned
+    );
+  return looksLikeNonCompany ? fallback : truncateAnalyticsWordBoundary(cleaned, 80) || fallback;
 }
 
 function sanitizeQuoteLogRecord(quote: QuoteLogRecord): QuoteLogRecord {
-  const cleanCompany = sanitizeQuoteText(quote.company_name, 140);
+  const cleanCompany = sanitizeQuoteCompanyName(quote.company_name);
   const cleanCustomer = sanitizeQuoteText(quote.customer_name, 120);
   const cleanEmail = sanitizeQuoteText(quote.email, 160);
   const cleanPhone = sanitizeQuoteText(quote.phone, 32);
@@ -412,7 +450,7 @@ function sanitizeQuoteLogRecord(quote: QuoteLogRecord): QuoteLogRecord {
   return {
     ...quote,
     customer_name: cleanCustomer || 'Customer',
-    company_name: cleanCompany || 'Direct Procurement / Enterprise Client',
+    company_name: cleanCompany,
     email: cleanEmail,
     phone: cleanPhone,
     delivery_location: cleanDelivery || undefined,

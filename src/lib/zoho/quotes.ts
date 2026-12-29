@@ -238,15 +238,52 @@ export function extractStructuredMeta(description?: string | null): ZohoQuoteStr
   return null;
 }
 
+function decodeZohoEntities(input: string): string {
+  return input
+    .replace(/&nbsp;|&#160;|&#x0*a0;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    })
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+    });
+}
+
+function truncateZohoWordBoundary(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace >= Math.floor(maxLen * 0.5) ? cut.slice(0, lastSpace) : cut).trim();
+}
+
 function sanitizeZohoPlainText(value: unknown, maxLen = 200): string {
   if (value === null || value === undefined) return '';
-  return String(value)
+  const cleaned = decodeZohoEntities(String(value))
     .replace(/<[^>]*>/g, ' ')
     .replace(/[<>]/g, ' ')
     .replace(/[\u0000-\u001F\u007F]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, maxLen);
+    .trim();
+  return truncateZohoWordBoundary(cleaned, maxLen);
+}
+
+function sanitizeZohoCompanyName(value: unknown, fallback = 'Enterprise Client'): string {
+  const cleaned = sanitizeZohoPlainText(value, 240);
+  if (!cleaned || cleaned.length < 2 || cleaned === 'Not Specified') return fallback;
+  const looksLikeNonCompany =
+    cleaned.length > 80 ||
+    cleaned.split(/\s+/).length > 10 ||
+    /\b(search\s+console|confirmation\s+required|verify\s+your|unsubscribe|view\s+in\s+browser|do\s+not\s+reply|we\s+have\s+received|thank\s+you\s+for|click\s+here|google\s+search|has\s+been|is\s+required|subject\s*:)\b/i.test(
+      cleaned
+    );
+  return looksLikeNonCompany ? fallback : truncateZohoWordBoundary(cleaned, 80) || fallback;
 }
 
 /**
@@ -282,13 +319,13 @@ function parseLegacyDescriptionFields(description?: string | null): {
   const preferredContactMethod: 'phone' | 'whatsapp' | 'email' | undefined =
     prefRaw === 'phone' || prefRaw === 'whatsapp' || prefRaw === 'email' ? prefRaw : undefined;
 
-  const companyVal = sanitizeZohoPlainText(getLineValue('Company'), 140);
+  const companyVal = sanitizeZohoCompanyName(getLineValue('Company'), '');
 
   return {
     quotationNumber: sanitizeZohoPlainText(getLineValue('Website Quotation Reference'), 64) || undefined,
     submittedAt: getLineValue('Submitted At'),
     customerName: sanitizeZohoPlainText(getLineValue('Customer Name'), 120) || undefined,
-    companyName: companyVal && companyVal !== 'Not Specified' ? companyVal : undefined,
+    companyName: companyVal || undefined,
     email: sanitizeZohoPlainText(getLineValue('Email'), 160) || undefined,
     phone: sanitizeZohoPlainText(getLineValue('Phone'), 32) || undefined,
     gstin: sanitizeZohoPlainText(getLineValue('GSTIN'), 24) || undefined,
@@ -686,7 +723,7 @@ export async function syncQuotationToZohoLead(
   const cleanRef = sanitizeZohoPlainText(quotation.quotationNumber, 64);
   const cleanEmail = sanitizeZohoPlainText(quotation.email, 160).toLowerCase();
   const cleanCustomerName = sanitizeZohoPlainText(quotation.customerName, 120) || 'Procurement Contact';
-  const cleanCompanyName = sanitizeZohoPlainText(quotation.companyName, 140) || 'Institutional Customer';
+  const cleanCompanyName = sanitizeZohoCompanyName(quotation.companyName, 'Enterprise Client');
   const cleanPhone = sanitizeZohoPlainText(quotation.phone, 32);
   const cleanDeliveryLocation = sanitizeZohoPlainText(quotation.deliveryLocation, 240);
   const cleanRemarks = sanitizeZohoPlainText(quotation.additionalRequirements, 1500);

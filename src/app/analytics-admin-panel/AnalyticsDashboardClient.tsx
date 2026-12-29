@@ -44,14 +44,51 @@ export default function AnalyticsDashboardClient({
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'marketing_sent' | 'customer_sent' | 'failed'>('all');
-  const sanitizeDisplayText = (value: unknown, fallback = ''): string => {
+  const decodeEntities = (input: string): string =>
+    input
+      .replace(/&nbsp;|&#160;|&#x0*a0;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+        const cp = parseInt(hex, 16);
+        return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+      })
+      .replace(/&#(\d+);/g, (_, dec) => {
+        const cp = parseInt(dec, 10);
+        return Number.isFinite(cp) && cp >= 32 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ' ';
+      });
+
+  const truncateWordBoundary = (text: string, maxLen: number): string => {
+    if (text.length <= maxLen) return text;
+    const cut = text.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(' ');
+    return (lastSpace >= Math.floor(maxLen * 0.5) ? cut.slice(0, lastSpace) : cut).trim();
+  };
+
+  const sanitizeDisplayText = (value: unknown, fallback = '', maxLen = 400): string => {
     if (value === null || value === undefined) return fallback;
-    const cleaned = String(value)
+    const cleaned = decodeEntities(String(value))
       .replace(/<[^>]*>/g, ' ')
       .replace(/[<>]/g, ' ')
+      .replace(/[\u0000-\u001F\u007F]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-    return cleaned || fallback;
+    return cleaned ? truncateWordBoundary(cleaned, maxLen) : fallback;
+  };
+
+  const sanitizeCompanyDisplay = (value: unknown, fallback = 'Direct Procurement'): string => {
+    const cleaned = sanitizeDisplayText(value, '', 240);
+    if (!cleaned || cleaned.length < 2) return fallback;
+    const looksLikeNonCompany =
+      cleaned.length > 80 ||
+      cleaned.split(/\s+/).length > 10 ||
+      /\b(search\s+console|confirmation\s+required|verify\s+your|unsubscribe|view\s+in\s+browser|do\s+not\s+reply|we\s+have\s+received|thank\s+you\s+for|click\s+here|google\s+search|has\s+been|is\s+required|subject\s*:)\b/i.test(
+        cleaned
+      );
+    return looksLikeNonCompany ? fallback : truncateWordBoundary(cleaned, 80) || fallback;
   };
 
   const [selectedQuote, setSelectedQuote] = useState<QuoteLogRecord | null>(null);
@@ -109,7 +146,7 @@ export default function AnalyticsDashboardClient({
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
         const matchName = q.customer_name.toLowerCase().includes(query);
-        const matchCompany = sanitizeDisplayText(q.company_name).toLowerCase().includes(query);
+        const matchCompany = sanitizeCompanyDisplay(q.company_name, '').toLowerCase().includes(query);
         const matchEmail = q.email.toLowerCase().includes(query);
         const matchPhone = q.phone.includes(query);
         const matchNumber = (q.quotation_number || q.id).toLowerCase().includes(query);
@@ -447,9 +484,9 @@ export default function AnalyticsDashboardClient({
                             <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
                             <span
                               className="truncate max-w-[150px]"
-                              title={sanitizeDisplayText(q.company_name, 'Individual / Enterprise')}
+                              title={sanitizeCompanyDisplay(q.company_name, 'Direct Procurement')}
                             >
-                              {sanitizeDisplayText(q.company_name, 'Individual / Enterprise')}
+                              {sanitizeCompanyDisplay(q.company_name, 'Direct Procurement')}
                             </span>
                           </div>
                         </td>
@@ -624,7 +661,7 @@ export default function AnalyticsDashboardClient({
                   <div>
                     <span className="text-slate-400 block text-[11px]">Company Name:</span>
                     <span className="font-bold text-slate-900 break-words">
-                      {sanitizeDisplayText(selectedQuote.company_name, 'Individual Enterprise')}
+                      {sanitizeCompanyDisplay(selectedQuote.company_name, 'Enterprise Client')}
                     </span>
                   </div>
                   <div>
