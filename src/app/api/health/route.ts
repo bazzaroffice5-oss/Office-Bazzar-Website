@@ -40,6 +40,9 @@ export async function GET(req: NextRequest) {
   }
 
   // 2. Product Catalog Store Check
+  // Use a resilient floor (env-configurable, default 500) so legitimate admin curation/deletions
+  // never trigger false 503s while still catching a genuine catalog wipe/load failure.
+  const minHealthyCatalog = Math.max(1, Number(process.env.HEALTH_MIN_CATALOG_PRODUCTS) || 500);
   let catalogHealthy = false;
   let catalogCount = 0;
   let catalogLatency = 0;
@@ -48,7 +51,7 @@ export async function GET(req: NextRequest) {
     const { total } = await getProducts({ limit: 1 });
     catalogCount = total;
     catalogLatency = Date.now() - catStart;
-    catalogHealthy = total >= 1800;
+    catalogHealthy = total >= minHealthyCatalog;
   } catch {
     catalogHealthy = false;
   }
