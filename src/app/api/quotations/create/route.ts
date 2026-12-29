@@ -29,6 +29,29 @@ interface CachedSubmission {
 const recentSubmissionsMap = new Map<string, CachedSubmission>();
 const DEDUP_WINDOW_MS = 5000; // 5 seconds
 
+function sanitizeRfqPlainText(value: unknown, maxLen = 160): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeRfqMultilineText(value: unknown, maxLen = 1500): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, maxLen);
+}
+
 function checkRateLimit(clientIp: string, email?: string): boolean {
   const now = Date.now();
   const ipKey = `ip:${clientIp}`;
@@ -68,7 +91,22 @@ export async function POST(req: Request) {
     const forwardedHeader = req.headers.get('x-forwarded-for');
     const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '127.0.0.1';
 
-    const body = await req.json().catch(() => ({}));
+    let body: Record<string, any>;
+    try {
+      const parsed = await req.json();
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return NextResponse.json(
+          { error: 'Invalid quotation request payload. Expected a JSON object.' },
+          { status: 400 }
+        );
+      }
+      body = parsed;
+    } catch {
+      return NextResponse.json(
+        { error: 'Malformed JSON in quotation request payload.' },
+        { status: 400 }
+      );
+    }
     const idempotencyHeader =
       req.headers.get('Idempotency-Key') || req.headers.get('x-idempotency-key');
     const idempotencyKey = idempotencyHeader || body.idempotencyKey;
@@ -115,7 +153,8 @@ export async function POST(req: Request) {
     }
 
     // 2. Field Validations
-    if (!customerName || typeof customerName !== 'string' || customerName.trim().length < 2) {
+    const cleanCustomerName = sanitizeRfqPlainText(customerName, 120);
+    if (!cleanCustomerName || cleanCustomerName.length < 2) {
       return NextResponse.json(
         { error: 'Customer contact person name is required (minimum 2 characters).' },
         { status: 400 }
@@ -124,13 +163,14 @@ export async function POST(req: Request) {
 
     // Company or business enterprise name (optional fallback for individual/freelance buyers)
     const cleanCompanyName =
-      companyName && typeof companyName === 'string' && companyName.trim().length >= 2
-        ? companyName.trim()
+      sanitizeRfqPlainText(companyName, 140).length >= 2
+        ? sanitizeRfqPlainText(companyName, 140)
         : 'Direct Procurement / Enterprise Client';
 
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email.trim())) {
+    const cleanEmail = sanitizeRfqPlainText(email, 160).toLowerCase();
+    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
       return NextResponse.json(
         { error: 'A valid corporate or business email address is required.' },
         { status: 400 }
@@ -159,8 +199,8 @@ export async function POST(req: Request) {
 
     // Optional delivery location (billing/shipping address)
     const cleanDeliveryLocation =
-      deliveryLocation && typeof deliveryLocation === 'string' && deliveryLocation.trim().length > 0
-        ? deliveryLocation.trim()
+      sanitizeRfqPlainText(deliveryLocation, 240).length > 0
+        ? sanitizeRfqPlainText(deliveryLocation, 240)
         : undefined;
 
     // Optional photo URLs
@@ -275,9 +315,9 @@ export async function POST(req: Request) {
     const savedQuotation = await createQuotation({
       idempotencyKey: idempotencyKey || undefined,
       customerId: customerId || undefined,
-      customerName: customerName.trim(),
+      customerName: cleanCustomerName,
       companyName: cleanCompanyName,
-      email: email.trim().toLowerCase(),
+      email: cleanEmail,
       phone: cleanPhone,
       gstin: cleanGstin,
       deliveryLocation: cleanDeliveryLocation,
@@ -286,7 +326,7 @@ export async function POST(req: Request) {
       preferredContactMethod: ['phone', 'whatsapp', 'email'].includes(preferredContactMethod)
         ? preferredContactMethod
         : 'email',
-      additionalRequirements: additionalRequirements ? String(additionalRequirements).trim() : undefined,
+      additionalRequirements: sanitizeRfqMultilineText(additionalRequirements, 1500) || undefined,
       items: validatedItems,
       indicativeSubtotal,
       indicativeGstAmount,

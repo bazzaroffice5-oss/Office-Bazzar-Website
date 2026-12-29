@@ -44,6 +44,16 @@ export default function AnalyticsDashboardClient({
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'marketing_sent' | 'customer_sent' | 'failed'>('all');
+  const sanitizeDisplayText = (value: unknown, fallback = ''): string => {
+    if (value === null || value === undefined) return fallback;
+    const cleaned = String(value)
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/[<>]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return cleaned || fallback;
+  };
+
   const [selectedQuote, setSelectedQuote] = useState<QuoteLogRecord | null>(null);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -99,7 +109,7 @@ export default function AnalyticsDashboardClient({
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase().trim();
         const matchName = q.customer_name.toLowerCase().includes(query);
-        const matchCompany = (q.company_name || '').toLowerCase().includes(query);
+        const matchCompany = sanitizeDisplayText(q.company_name).toLowerCase().includes(query);
         const matchEmail = q.email.toLowerCase().includes(query);
         const matchPhone = q.phone.includes(query);
         const matchNumber = (q.quotation_number || q.id).toLowerCase().includes(query);
@@ -432,10 +442,15 @@ export default function AnalyticsDashboardClient({
                           </span>
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">{q.customer_name}</div>
+                          <div className="font-bold text-slate-900">{sanitizeDisplayText(q.customer_name, 'Customer')}</div>
                           <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
                             <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span className="truncate max-w-[150px]">{q.company_name || 'Individual / Enterprise'}</span>
+                            <span
+                              className="truncate max-w-[150px]"
+                              title={sanitizeDisplayText(q.company_name, 'Individual / Enterprise')}
+                            >
+                              {sanitizeDisplayText(q.company_name, 'Individual / Enterprise')}
+                            </span>
                           </div>
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap text-[11px]">
@@ -604,11 +619,13 @@ export default function AnalyticsDashboardClient({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
                     <span className="text-slate-400 block text-[11px]">Customer Name:</span>
-                    <span className="font-bold text-slate-900 text-sm">{selectedQuote.customer_name}</span>
+                    <span className="font-bold text-slate-900 text-sm">{sanitizeDisplayText(selectedQuote.customer_name, 'Customer')}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px]">Company Name:</span>
-                    <span className="font-bold text-slate-900">{selectedQuote.company_name || 'Individual Enterprise'}</span>
+                    <span className="font-bold text-slate-900 break-words">
+                      {sanitizeDisplayText(selectedQuote.company_name, 'Individual Enterprise')}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px]">Phone:</span>
@@ -625,8 +642,8 @@ export default function AnalyticsDashboardClient({
                   {selectedQuote.delivery_location && (
                     <div className="sm:col-span-2">
                       <span className="text-slate-400 block text-[11px]">Delivery Location:</span>
-                      <span className="font-medium text-slate-800">
-                        {selectedQuote.delivery_location} {selectedQuote.pincode ? `(PIN: ${selectedQuote.pincode})` : ''}
+                      <span className="font-medium text-slate-800 break-words">
+                        {sanitizeDisplayText(selectedQuote.delivery_location)} {selectedQuote.pincode ? `(PIN: ${sanitizeDisplayText(selectedQuote.pincode)})` : ''}
                       </span>
                     </div>
                   )}
@@ -639,7 +656,7 @@ export default function AnalyticsDashboardClient({
                   <span className="text-[11px] font-bold text-amber-900 uppercase block mb-1">
                     Customer Requirements / Notes:
                   </span>
-                  <p className="text-xs text-amber-950 whitespace-pre-wrap">{selectedQuote.message}</p>
+                  <p className="text-xs text-amber-950 whitespace-pre-wrap break-words">{sanitizeDisplayText(selectedQuote.message)}</p>
                 </div>
               )}
 

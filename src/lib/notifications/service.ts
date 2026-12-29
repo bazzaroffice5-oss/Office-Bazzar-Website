@@ -88,8 +88,18 @@ export function getEmailFromAddress(): string {
  * ADMIN 1: sales4@officebazzar.com
  * ADMIN 2: marketing@officebazzar.com
  */
+function stripMarkupToPlainText(value: unknown, maxLen = 500): string {
+  const raw = value === null || value === undefined ? '' : String(value);
+  return raw
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
 function escapeEmailHtml(value: unknown): string {
-  const str = value === null || value === undefined ? '' : String(value);
+  const str = stripMarkupToPlainText(value, 1500);
   return str
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -99,12 +109,10 @@ function escapeEmailHtml(value: unknown): string {
 }
 
 function sanitizeEmailSubjectPart(value: unknown): string {
-  return (value === null || value === undefined ? '' : String(value))
-    .replace(/<[^>]*>/g, ' ')
+  return stripMarkupToPlainText(value, 120)
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
+    .trim();
 }
 
 export function getNotificationRecipients(): { salesEmail: string; marketingEmail: string } {

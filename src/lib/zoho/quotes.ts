@@ -238,6 +238,17 @@ export function extractStructuredMeta(description?: string | null): ZohoQuoteStr
   return null;
 }
 
+function sanitizeZohoPlainText(value: unknown, maxLen = 200): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
 /**
  * Parse legacy plain-text Zoho Quote Description lines for customer contact details
  */
@@ -271,20 +282,20 @@ function parseLegacyDescriptionFields(description?: string | null): {
   const preferredContactMethod: 'phone' | 'whatsapp' | 'email' | undefined =
     prefRaw === 'phone' || prefRaw === 'whatsapp' || prefRaw === 'email' ? prefRaw : undefined;
 
-  const companyVal = getLineValue('Company');
+  const companyVal = sanitizeZohoPlainText(getLineValue('Company'), 140);
 
   return {
-    quotationNumber: getLineValue('Website Quotation Reference'),
+    quotationNumber: sanitizeZohoPlainText(getLineValue('Website Quotation Reference'), 64) || undefined,
     submittedAt: getLineValue('Submitted At'),
-    customerName: getLineValue('Customer Name'),
+    customerName: sanitizeZohoPlainText(getLineValue('Customer Name'), 120) || undefined,
     companyName: companyVal && companyVal !== 'Not Specified' ? companyVal : undefined,
-    email: getLineValue('Email'),
-    phone: getLineValue('Phone'),
-    gstin: getLineValue('GSTIN'),
-    deliveryLocation: getLineValue('Delivery Address'),
-    pincode: getLineValue('Delivery PIN Code'),
+    email: sanitizeZohoPlainText(getLineValue('Email'), 160) || undefined,
+    phone: sanitizeZohoPlainText(getLineValue('Phone'), 32) || undefined,
+    gstin: sanitizeZohoPlainText(getLineValue('GSTIN'), 24) || undefined,
+    deliveryLocation: sanitizeZohoPlainText(getLineValue('Delivery Address'), 240) || undefined,
+    pincode: sanitizeZohoPlainText(getLineValue('Delivery PIN Code'), 16) || undefined,
     preferredContactMethod,
-    additionalRequirements: reqMatch?.[1]?.trim() || undefined,
+    additionalRequirements: sanitizeZohoPlainText(reqMatch?.[1], 1500) || undefined,
   };
 }
 
@@ -672,12 +683,17 @@ export async function syncQuotationToZohoLead(
     originalError?: string;
   } = {}
 ): Promise<ZohoQuoteSyncResult> {
-  const cleanRef = quotation.quotationNumber.trim();
-  const cleanEmail = quotation.email.trim().toLowerCase();
-  const { firstName, lastName } = parseContactName(quotation.customerName);
+  const cleanRef = sanitizeZohoPlainText(quotation.quotationNumber, 64);
+  const cleanEmail = sanitizeZohoPlainText(quotation.email, 160).toLowerCase();
+  const cleanCustomerName = sanitizeZohoPlainText(quotation.customerName, 120) || 'Procurement Contact';
+  const cleanCompanyName = sanitizeZohoPlainText(quotation.companyName, 140) || 'Institutional Customer';
+  const cleanPhone = sanitizeZohoPlainText(quotation.phone, 32);
+  const cleanDeliveryLocation = sanitizeZohoPlainText(quotation.deliveryLocation, 240);
+  const cleanRemarks = sanitizeZohoPlainText(quotation.additionalRequirements, 1500);
+  const { firstName, lastName } = parseContactName(cleanCustomerName);
 
   console.log(
-    `[ZohoCRM] Executing Authoritative RFQ Lead Synchronization for ${cleanRef} (${quotation.companyName || quotation.customerName})...`
+    `[ZohoCRM] Executing Authoritative RFQ Lead Synchronization for ${cleanRef} (${cleanCompanyName || cleanCustomerName})...`
   );
 
   const descriptionLines: string[] = [
@@ -685,20 +701,20 @@ export async function syncQuotationToZohoLead(
     `Reference Number: ${cleanRef}`,
     `Submitted At: ${quotation.createdAt || new Date().toISOString()}`,
     `Assigned Lead Owner: ${quotation.assignedTo || 'Unassigned'}`,
-    `Company Name: ${quotation.companyName}`,
-    `Contact Person: ${quotation.customerName}`,
+    `Company Name: ${cleanCompanyName}`,
+    `Contact Person: ${cleanCustomerName}`,
     `Email: ${cleanEmail}`,
-    `Phone: ${quotation.phone}`,
-    quotation.gstin ? `GSTIN: ${quotation.gstin}` : '',
-    `Delivery Address: ${quotation.deliveryLocation ? `${quotation.deliveryLocation}, ` : ''}PIN: ${quotation.pincode}`,
-    quotation.additionalRequirements ? `Customer Remarks: ${quotation.additionalRequirements}` : '',
+    `Phone: ${cleanPhone}`,
+    quotation.gstin ? `GSTIN: ${sanitizeZohoPlainText(quotation.gstin, 24)}` : '',
+    `Delivery Address: ${cleanDeliveryLocation ? `${cleanDeliveryLocation}, ` : ''}PIN: ${sanitizeZohoPlainText(quotation.pincode, 16)}`,
+    cleanRemarks ? `Customer Remarks: ${cleanRemarks}` : '',
     context.contactId ? `Linked Zoho Contact ID: ${context.contactId}` : '',
     context.accountId ? `Linked Zoho Account ID: ${context.accountId}` : '',
     ``,
     `--- Requested Products (${quotation.items.length} items) ---`,
     ...quotation.items.map(
       (it, i) =>
-        `${i + 1}. [${it.sku || 'N/A'}] ${it.productName} (${it.packSize || 'Standard'}) — Qty: ${it.quantity} | Unit Price: ₹${it.indicativeUnitPrice.toFixed(2)} | Total: ₹${it.indicativeTotalPrice.toFixed(2)}`
+        `${i + 1}. [${sanitizeZohoPlainText(it.sku || 'N/A', 64)}] ${sanitizeZohoPlainText(it.productName, 160)} (${sanitizeZohoPlainText(it.packSize || '1 Unit', 64)}) — Qty: ${it.quantity} | Unit Price: ₹${it.indicativeUnitPrice.toFixed(2)} | Total: ₹${it.indicativeTotalPrice.toFixed(2)}`
     ),
     ``,
     `Indicative Subtotal: ₹${quotation.indicativeSubtotal.toFixed(2)}`,
@@ -712,14 +728,14 @@ export async function syncQuotationToZohoLead(
       {
         First_Name: firstName || undefined,
         Last_Name: lastName,
-        Company: quotation.companyName || 'Institutional Customer',
+        Company: cleanCompanyName,
         Designation: cleanRef,
         Email: cleanEmail,
-        Phone: quotation.phone,
+        Phone: cleanPhone,
         Lead_Source: 'Website Institutional RFQ',
         Description: descriptionLines.filter(Boolean).join('\n'),
-        City: quotation.deliveryLocation || 'Chennai',
-        Zip_Code: quotation.pincode,
+        City: cleanDeliveryLocation || 'Chennai',
+        Zip_Code: sanitizeZohoPlainText(quotation.pincode, 16),
         Annual_Revenue: quotation.grandTotal || quotation.indicativeTotal,
       },
     ],

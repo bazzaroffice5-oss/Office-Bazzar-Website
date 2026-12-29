@@ -383,14 +383,53 @@ async function saveAnalyticsToCloudinary(payload: DurableAnalyticsPayload): Prom
 // RECORDING METHODS (Fault-tolerant, Non-blocking)
 // ----------------------------------------------------------------------------
 
+function sanitizeQuoteText(value: unknown, maxLen = 160): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/[<>]/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeQuoteLogRecord(quote: QuoteLogRecord): QuoteLogRecord {
+  const cleanCompany = sanitizeQuoteText(quote.company_name, 140);
+  const cleanCustomer = sanitizeQuoteText(quote.customer_name, 120);
+  const cleanEmail = sanitizeQuoteText(quote.email, 160);
+  const cleanPhone = sanitizeQuoteText(quote.phone, 32);
+  const cleanDelivery = sanitizeQuoteText(quote.delivery_location, 240);
+  const cleanMessage = sanitizeQuoteText(quote.message, 1000);
+  const cleanProducts = Array.isArray(quote.products)
+    ? quote.products.map((p) => ({
+        ...p,
+        name: sanitizeQuoteText(p?.name, 160) || 'Requested Item',
+        sku: sanitizeQuoteText(p?.sku, 64),
+      }))
+    : [];
+
+  return {
+    ...quote,
+    customer_name: cleanCustomer || 'Customer',
+    company_name: cleanCompany || 'Direct Procurement / Enterprise Client',
+    email: cleanEmail,
+    phone: cleanPhone,
+    delivery_location: cleanDelivery || undefined,
+    message: cleanMessage || undefined,
+    products: cleanProducts,
+  };
+}
+
 export async function recordQuoteSubmission(quote: QuoteLogRecord): Promise<void> {
   try {
     loadLocalAnalyticsJournal();
+    const sanitizedQuote = sanitizeQuoteLogRecord(quote);
 
     // 1. Update memory + local persistent journal immediately (survives restarts & mPanel deploys)
-    const quoteKey = (quote.quotation_number || quote.id || '').trim();
+    const quoteKey = (sanitizedQuote.quotation_number || sanitizedQuote.id || '').trim();
     memoryQuotes = [
-      quote,
+      sanitizedQuote,
       ...memoryQuotes.filter((q) => (q.quotation_number || q.id || '').trim() !== quoteKey),
     ].slice(0, 500);
     saveLocalAnalyticsJournal();
@@ -401,12 +440,12 @@ export async function recordQuoteSubmission(quote: QuoteLogRecord): Promise<void
       await querySupabase('quote_logs', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-        body: JSON.stringify(quote),
+        body: JSON.stringify(sanitizedQuote),
       }).catch(() => {});
     }
 
     // 3. Dual-persist to Upstash KV list (capped at 500 recent items)
-    await callKV(['LPUSH', KV_KEY_ANALYTICS_QUOTES, JSON.stringify(quote)]).catch(() => {});
+    await callKV(['LPUSH', KV_KEY_ANALYTICS_QUOTES, JSON.stringify(sanitizedQuote)]).catch(() => {});
     await callKV(['LTRIM', KV_KEY_ANALYTICS_QUOTES, 0, 499]).catch(() => {});
 
     // 4. Snapshot to Cloudinary in background
@@ -569,6 +608,9 @@ export async function getAnalyticsData(range: DateRangePreset = 'all'): Promise<
     quotes = quotes.filter((q) => new Date(q.created_at).getTime() >= startMs);
     views = views.filter((v) => new Date(v.visited_at).getTime() >= startMs);
   }
+
+  // Sanitize all quote rows on read so legacy malformed markup rows render cleanly as plain text
+  quotes = quotes.map(sanitizeQuoteLogRecord);
 
   // Sort newest first
   quotes.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
