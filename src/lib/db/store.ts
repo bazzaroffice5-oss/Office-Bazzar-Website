@@ -92,6 +92,18 @@ function extractValidStoreImages(raw: Partial<Product> | null | undefined): stri
   return out;
 }
 
+function getMaxStoreCloudinaryVersion(urls: string[]): number {
+  let maxV = 0;
+  for (const u of urls) {
+    const m = u.match(/res\.cloudinary\.com\/[^/]+\/image\/upload\/v(\d+)\//i);
+    if (m?.[1]) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxV) maxV = n;
+    }
+  }
+  return maxV;
+}
+
 function mergeValidStoreImages(
   existing: Partial<Product> | null | undefined,
   incoming: Partial<Product> | null | undefined
@@ -99,10 +111,28 @@ function mergeValidStoreImages(
   const existingValid = extractValidStoreImages(existing);
   const incomingValid = extractValidStoreImages(incoming);
   if (incomingValid.length === 0) return existingValid;
+  if (existingValid.length === 0) return incomingValid;
+
+  const existingTs = existing?.updatedAt ? Date.parse(existing.updatedAt) : 0;
+  const incomingTs = incoming?.updatedAt ? Date.parse(incoming.updatedAt) : 0;
+  const incomingExplicitlyNewer = incomingTs > 0 && existingTs > 0 && incomingTs > existingTs;
+
   const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
-  const incomingOnlyLegacyApi = incomingValid.every((u) => u.startsWith('/api/products/images/'));
-  if (existingHasCloudinary && incomingOnlyLegacyApi) {
+  const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
+  const incomingOnlyLegacy = incomingValid.every(
+    (u) => u.startsWith('/api/products/images/') || u.startsWith('/assets/product')
+  );
+
+  // Never let a stale local/legacy path overwrite a durable Cloudinary URL unless incoming is strictly newer
+  if (existingHasCloudinary && incomingOnlyLegacy && !incomingExplicitlyNewer) {
     return existingValid;
+  }
+  if (existingHasCloudinary && incomingHasCloudinary && !incomingExplicitlyNewer) {
+    const existingVer = getMaxStoreCloudinaryVersion(existingValid);
+    const incomingVer = getMaxStoreCloudinaryVersion(incomingValid);
+    if (existingVer > incomingVer) {
+      return existingValid;
+    }
   }
   return incomingValid;
 }

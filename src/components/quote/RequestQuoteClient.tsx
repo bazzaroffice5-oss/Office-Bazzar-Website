@@ -25,7 +25,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLocation } from '@/context/LocationContext';
-import { getVersionedImageUrl, resolveProductImageUrl } from '@/lib/utils/image';
+import { getCanonicalProductImages, getVersionedImageUrl, resolveProductImageUrl } from '@/lib/utils/image';
 
 interface PhotoItem {
   id: string;
@@ -77,9 +77,7 @@ function QuoteProductRow({ item, onUpdateQuantity, onRemove }: QuoteProductRowPr
       <div className="flex items-center gap-3 min-w-0">
         <div className="relative w-12 h-12 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
           <Image
-            src={getVersionedImageUrl(
-              item.product.images?.[0] || '/assets/placeholder-product.svg'
-            )}
+            src={getCanonicalProductImages(item.product)[0]}
             alt={item.product.name}
             fill
             className="object-contain"
@@ -393,7 +391,7 @@ export default function RequestQuoteClient() {
                 gstPercent: it.product.gstPercent || 18,
                 quantity: qty,
                 indicativeTotalPrice: (it.product.price ?? 0) * qty,
-                productImage: resolveProductImageUrl(it.product.images?.[0]),
+                productImage: getCanonicalProductImages(it.product)[0],
                 packSize: it.product.packSize || 'Standard Pack',
               };
             }),

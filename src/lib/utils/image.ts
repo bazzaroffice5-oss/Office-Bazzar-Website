@@ -231,18 +231,28 @@ export function getCanonicalProductImages(
   if (Array.isArray(product.images)) {
     for (const img of product.images) {
       if (isValidProductImageUrl(img)) {
-        candidates.push(normalizeProductImageUrl(img));
+        const norm = normalizeProductImageUrl(img);
+        if (norm && !norm.startsWith('blob:')) candidates.push(norm);
       }
     }
   }
-  if (candidates.length === 0 && isValidProductImageUrl(product.image)) {
-    candidates.push(normalizeProductImageUrl(product.image));
+  if (isValidProductImageUrl(product.imageUrl)) {
+    const norm = normalizeProductImageUrl(product.imageUrl);
+    if (norm && !norm.startsWith('blob:')) candidates.push(norm);
   }
-  if (candidates.length === 0 && isValidProductImageUrl(product.imageUrl)) {
-    candidates.push(normalizeProductImageUrl(product.imageUrl));
+  if (isValidProductImageUrl(product.image)) {
+    const norm = normalizeProductImageUrl(product.image);
+    if (norm && !norm.startsWith('blob:')) candidates.push(norm);
   }
   if (candidates.length > 0) {
-    return Array.from(new Set(candidates)).map((u) => getVersionedImageUrl(u, versionToken));
+    const unique = Array.from(new Set(candidates));
+    // Prioritize durable Cloudinary HTTPS URLs over legacy /api/products/images/ proxy URLs
+    unique.sort((a, b) => {
+      const score = (u: string) =>
+        u.includes('res.cloudinary.com') ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
+      return score(a) - score(b);
+    });
+    return unique.map((u) => getVersionedImageUrl(u, versionToken));
   }
   return [getVersionedImageUrl(fallback)];
 }

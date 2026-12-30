@@ -143,7 +143,7 @@ export default async function ProductPage({
     tags: undefined,
     metaTitle: undefined,
     metaDescription: undefined,
-    images: p.images && p.images.length > 0 ? [p.images[0]] : [],
+    images: Array.isArray(p.images) && p.images.length > 0 ? p.images.slice(0, 3) : [],
   }));
 
   const brandNameClean = (product.brandName || 'OfficeBazzar').toLowerCase();

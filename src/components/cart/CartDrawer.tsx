@@ -14,7 +14,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { getVersionedImageUrl, resolveProductImageUrl } from '@/lib/utils/image';
+import { getCanonicalProductImages } from '@/lib/utils/image';
 
 export default function CartDrawer() {
   const {
@@ -87,7 +87,7 @@ export default function CartDrawer() {
                 <div key={item.product.id} className="py-3.5 first:pt-0 last:pb-0 flex space-x-3">
                   <div className="relative w-16 h-16 rounded-md bg-white border border-slate-200 overflow-hidden shrink-0">
                     <Image
-                      src={resolveProductImageUrl(item.product.images?.[0])}
+                      src={getCanonicalProductImages(item.product)[0]}
                       alt={item.product.name}
                       fill
                       className="object-contain p-1"
