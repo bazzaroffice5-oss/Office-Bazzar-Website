@@ -76,12 +76,27 @@ export default function ProductCard({
     [product]
   );
   const [fallbackIdx, setFallbackIdx] = useState<number>(0);
+  const imgRef = React.useRef<HTMLImageElement | null>(null);
   const imgSrc = fallbackChain[Math.min(fallbackIdx, fallbackChain.length - 1)];
+
+  const advanceFallback = React.useCallback(() => {
+    setFallbackIdx((prev) =>
+      prev + 1 < fallbackChain.length ? prev + 1 : prev
+    );
+  }, [fallbackChain.length]);
 
   // Reset fallback index strictly when product identity or canonical primary image changes
   React.useEffect(() => {
     setFallbackIdx(0);
   }, [product.id, product.sku, fallbackChain[0]]);
+
+  // Hydration safety: if an SSR image already failed before React attached onError, advance immediately
+  React.useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      advanceFallback();
+    }
+  }, [imgSrc, advanceFallback]);
 
   const brandDisplayName = product.brandName || 'OfficeBazzar';
   const displayName = cleanProductName(product.name) || product.name;
@@ -93,16 +108,17 @@ export default function ProductCard({
       className={`group relative flex flex-col justify-between bg-white border border-[#E2EBE3] hover:border-[#3B82F6]/50 rounded-[22px] transition-all duration-300 ease-out shadow-[0_4px_20px_-2px_rgba(0,0,0,0.05),0_2px_6px_-1px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_-4px_rgba(0,0,0,0.1),0_4px_10px_-2px_rgba(0,0,0,0.05)] hover:-translate-y-1 h-full select-none cursor-pointer overflow-hidden ${className}`}
     >
       {/* 1. Product Image Display Area (Soft Pastel Mint-Green Radial Stage, Centered Product, Object-Fit Contain) */}
-      <div className="product-stage-mint relative w-full aspect-square sm:aspect-auto sm:h-64 flex items-center justify-center p-2.5 sm:p-4 overflow-hidden">
+      <div className="product-stage-mint relative w-full aspect-square sm:aspect-auto sm:h-64 min-h-[160px] flex items-center justify-center p-2.5 sm:p-4 overflow-hidden">
         {/* Clean Centered Image Stage */}
         <Link
           href={productUrl}
-          className="relative z-10 w-full h-full flex items-center justify-center focus:outline-none"
+          className="absolute inset-2.5 sm:inset-4 z-10 flex items-center justify-center focus:outline-none"
           tabIndex={-1}
           aria-hidden="true"
         >
           <div className="relative w-full h-full transition-transform duration-300 ease-out group-hover:scale-105 flex items-center justify-center">
             <Image
+              ref={imgRef}
               src={imgSrc}
               alt={displayName}
               fill
@@ -111,11 +127,12 @@ export default function ProductCard({
               decoding={priority || eager ? 'sync' : 'auto'}
               sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
               className="object-contain object-center"
-              onError={() => {
-                setFallbackIdx((prev) =>
-                  prev + 1 < fallbackChain.length ? prev + 1 : prev
-                );
+              onLoad={(e) => {
+                if (e.currentTarget.naturalWidth === 0) {
+                  advanceFallback();
+                }
               }}
+              onError={advanceFallback}
             />
           </div>
         </Link>

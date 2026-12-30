@@ -37,6 +37,8 @@ import {
 import { Product } from '@/types';
 import {
   resolveProductImageUrl,
+  getProductImageFallbackChain,
+  advanceImageFallbackOnElement,
   FALLBACK_PRODUCT_IMAGE,
   getAboutThisItemBullets,
   getStandardizedProductSpecs,
@@ -1872,32 +1874,32 @@ export default function ProductAdminDashboardClient({
                   </tr>
                 ) : (
                   paginatedProducts.map((p) => {
-                    const primaryCandidate = [
-                      ...(Array.isArray(p.images) ? p.images : []),
-                      (p as any).imageUrl,
-                      (p as any).image,
-                    ].find(
-                      (u): u is string =>
-                        typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg') && !u.startsWith('blob:')
-                    );
-                    const imgUrl = resolveProductImageUrl(primaryCandidate);
+                    const fallbackChain = getProductImageFallbackChain(p);
+                    const imgUrl = fallbackChain[0];
                     const isPublished = p.isActive !== false;
                     return (
                       <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
                         <td className="py-3 px-4">
-                          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden relative flex items-center justify-center p-1">
+                          <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 overflow-hidden relative flex items-center justify-center p-1">
                             <Image
+                              key={imgUrl}
+                              ref={(el) => {
+                                if (el && el.complete && el.naturalWidth === 0) {
+                                  advanceImageFallbackOnElement(el, fallbackChain);
+                                }
+                              }}
                               src={imgUrl}
                               alt={p.name}
                               width={48}
                               height={48}
                               className="object-contain w-full h-full"
-                              onError={(e) => {
-                                const el = e.currentTarget as HTMLImageElement;
-                                if (!el.dataset.fallbackApplied) {
-                                  el.dataset.fallbackApplied = '1';
-                                  el.src = '/assets/placeholder-product.svg';
+                              onLoad={(e) => {
+                                if (e.currentTarget.naturalWidth === 0) {
+                                  advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
                                 }
+                              }}
+                              onError={(e) => {
+                                advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
                               }}
                             />
                           </div>
@@ -2470,7 +2472,12 @@ export default function ProductAdminDashboardClient({
                           width={96}
                           height={96}
                           className="object-contain w-full h-full"
-                          onError={() => setFormImagePreview('/assets/placeholder-product.svg')}
+                          onLoad={(e) => {
+                            if (e.currentTarget.naturalWidth === 0) {
+                              setFormImagePreview(FALLBACK_PRODUCT_IMAGE);
+                            }
+                          }}
+                          onError={() => setFormImagePreview(FALLBACK_PRODUCT_IMAGE)}
                         />
                       </div>
                     ) : (
@@ -3060,16 +3067,32 @@ export default function ProductAdminDashboardClient({
               {/* Left Column: Large Image & Quick Actions */}
               <div className="md:col-span-5 flex flex-col items-center">
                 <div className="product-stage-mint w-full aspect-square max-w-[280px] rounded-2xl border border-[#E2EBE3] p-4 flex items-center justify-center relative shadow-inner overflow-hidden">
-                  <Image
-                    src={resolveProductImageUrl(viewingProduct.images?.[0])}
-                    alt={viewingProduct.name}
-                    width={260}
-                    height={260}
-                    className="object-contain max-h-[240px] w-auto drop-shadow-md"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = '/assets/placeholder-product.svg';
-                    }}
-                  />
+                  {(() => {
+                    const viewChain = getProductImageFallbackChain(viewingProduct);
+                    return (
+                      <Image
+                        key={viewChain[0]}
+                        ref={(el) => {
+                          if (el && el.complete && el.naturalWidth === 0) {
+                            advanceImageFallbackOnElement(el, viewChain);
+                          }
+                        }}
+                        src={viewChain[0]}
+                        alt={viewingProduct.name}
+                        width={260}
+                        height={260}
+                        className="object-contain max-h-[240px] w-auto drop-shadow-md"
+                        onLoad={(e) => {
+                          if (e.currentTarget.naturalWidth === 0) {
+                            advanceImageFallbackOnElement(e.currentTarget, viewChain);
+                          }
+                        }}
+                        onError={(e) => {
+                          advanceImageFallbackOnElement(e.currentTarget, viewChain);
+                        }}
+                      />
+                    );
+                  })()}
                 </div>
 
                 <div className="w-full mt-4 flex flex-col gap-2">

@@ -18,7 +18,7 @@ import {
   Search,
 } from 'lucide-react';
 import { ProductCardSuggestion } from '@/app/api/chat/route';
-import { getVersionedImageUrl } from '@/lib/utils/image';
+import { getVersionedImageUrl, advanceImageFallbackOnElement, FALLBACK_PRODUCT_IMAGE } from '@/lib/utils/image';
 
 interface Message {
   id: string;
@@ -599,11 +599,24 @@ export default function BazzarAIChatbot() {
                                 {prod.imageUrl ? (
                                   <div className="w-10 h-10 bg-white rounded-lg p-1 border border-slate-200 shrink-0 flex items-center justify-center">
                                     <Image
+                                      ref={(el) => {
+                                        if (el && el.complete && el.naturalWidth === 0) {
+                                          advanceImageFallbackOnElement(el, [getVersionedImageUrl(prod.imageUrl), getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE)]);
+                                        }
+                                      }}
                                       src={getVersionedImageUrl(prod.imageUrl)}
                                       alt={prod.name}
                                       width={40}
                                       height={40}
                                       className="max-h-full max-w-full object-contain"
+                                      onLoad={(e) => {
+                                        if (e.currentTarget.naturalWidth === 0) {
+                                          advanceImageFallbackOnElement(e.currentTarget, [getVersionedImageUrl(prod.imageUrl), getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE)]);
+                                        }
+                                      }}
+                                      onError={(e) => {
+                                        advanceImageFallbackOnElement(e.currentTarget, [getVersionedImageUrl(prod.imageUrl), getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE)]);
+                                      }}
                                     />
                                   </div>
                                 ) : (

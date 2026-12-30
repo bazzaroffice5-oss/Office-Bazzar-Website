@@ -25,7 +25,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLocation } from '@/context/LocationContext';
-import { getCanonicalProductImages, getVersionedImageUrl, resolveProductImageUrl } from '@/lib/utils/image';
+import { getCanonicalProductImages, getProductImageFallbackChain, advanceImageFallbackOnElement } from '@/lib/utils/image';
 
 interface PhotoItem {
   id: string;
@@ -72,16 +72,31 @@ function QuoteProductRow({ item, onUpdateQuantity, onRemove }: QuoteProductRowPr
     }
   };
 
+  const fallbackChain = getProductImageFallbackChain(item.product);
+
   return (
     <div className="py-3 flex items-center justify-between gap-3 text-xs">
       <div className="flex items-center gap-3 min-w-0">
         <div className="relative w-12 h-12 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center p-1">
           <Image
-            src={getCanonicalProductImages(item.product)[0]}
+            ref={(el) => {
+              if (el && el.complete && el.naturalWidth === 0) {
+                advanceImageFallbackOnElement(el, fallbackChain);
+              }
+            }}
+            src={fallbackChain[0]}
             alt={item.product.name}
             fill
             className="object-contain"
             sizes="48px"
+            onLoad={(e) => {
+              if (e.currentTarget.naturalWidth === 0) {
+                advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+              }
+            }}
+            onError={(e) => {
+              advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+            }}
           />
         </div>
         <div className="min-w-0">

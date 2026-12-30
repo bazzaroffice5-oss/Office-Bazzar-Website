@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { PackageCheck, Truck, FileText, Lock } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Order } from '@/types';
-import { getVersionedImageUrl, resolveProductImageUrl } from '@/lib/utils/image';
+import { resolveProductImageUrl, advanceImageFallbackOnElement, FALLBACK_PRODUCT_IMAGE, getVersionedImageUrl } from '@/lib/utils/image';
 
 interface CustomerOrdersClientProps {
   initialOrders: Order[];
@@ -117,16 +117,32 @@ export default function CustomerOrdersClient({ initialOrders }: CustomerOrdersCl
 
               {/* Items List */}
               <div className="p-5 sm:p-6 divide-y divide-slate-100">
-                {order.items.map((item) => (
+                {order.items.map((item) => {
+                  const primaryImg = resolveProductImageUrl(item.productImage);
+                  const fallbackChain = [primaryImg, getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE)];
+                  return (
                   <div key={item.id} className="py-4 first:pt-0 last:pb-0 flex items-center space-x-4">
                     <div className="w-16 h-16 rounded-xl overflow-hidden bg-white relative shrink-0 border border-slate-200 flex items-center justify-center">
                       <Image
-                        src={resolveProductImageUrl(item.productImage)}
+                        ref={(el) => {
+                          if (el && el.complete && el.naturalWidth === 0) {
+                            advanceImageFallbackOnElement(el, fallbackChain);
+                          }
+                        }}
+                        src={primaryImg}
                         alt={item.productName}
                         fill
                         quality={85}
                         className="object-contain p-1.5"
                         sizes="64px"
+                        onLoad={(e) => {
+                          if (e.currentTarget.naturalWidth === 0) {
+                            advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                          }
+                        }}
+                        onError={(e) => {
+                          advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                        }}
                       />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -150,7 +166,8 @@ export default function CustomerOrdersClient({ initialOrders }: CustomerOrdersCl
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               {/* Order Footer & Invoicing Details */}

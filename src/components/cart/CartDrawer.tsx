@@ -14,7 +14,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { getCanonicalProductImages } from '@/lib/utils/image';
+import { getProductImageFallbackChain, advanceImageFallbackOnElement } from '@/lib/utils/image';
 
 export default function CartDrawer() {
   const {
@@ -83,15 +83,30 @@ export default function CartDrawer() {
                 </button>
               </div>
             ) : (
-              items.map((item) => (
+              items.map((item) => {
+                const fallbackChain = getProductImageFallbackChain(item.product);
+                return (
                 <div key={item.product.id} className="py-3.5 first:pt-0 last:pb-0 flex space-x-3">
                   <div className="relative w-16 h-16 rounded-md bg-white border border-slate-200 overflow-hidden shrink-0">
                     <Image
-                      src={getCanonicalProductImages(item.product)[0]}
+                      ref={(el) => {
+                        if (el && el.complete && el.naturalWidth === 0) {
+                          advanceImageFallbackOnElement(el, fallbackChain);
+                        }
+                      }}
+                      src={fallbackChain[0]}
                       alt={item.product.name}
                       fill
                       className="object-contain p-1"
                       sizes="64px"
+                      onLoad={(e) => {
+                        if (e.currentTarget.naturalWidth === 0) {
+                          advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                        }
+                      }}
+                      onError={(e) => {
+                        advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                      }}
                     />
                   </div>
 
@@ -149,7 +164,8 @@ export default function CartDrawer() {
                     </div>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 

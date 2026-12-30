@@ -21,7 +21,7 @@ import { Brand, Product } from '@/types';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { getBrandLogoUrl } from '@/lib/utils/brandLogos';
-import { getCanonicalProductImages, getProductImageFallbackChain, cleanProductName, getStandardizedProductSpecs, getAboutThisItemBullets } from '@/lib/utils/image';
+import { getCanonicalProductImages, getProductImageFallbackChain, advanceImageFallbackOnElement, cleanProductName, getStandardizedProductSpecs, getAboutThisItemBullets } from '@/lib/utils/image';
 import ProductCard from './ProductCard';
 
 interface ProductDetailClientProps {
@@ -166,6 +166,7 @@ export default function ProductDetailClient({
   const [activeImage, setActiveImage] = useState<string>(productImages[0]);
   const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
   const [heroFallbackIdx, setHeroFallbackIdx] = useState<number>(0);
+  const heroImgRef = React.useRef<HTMLImageElement | null>(null);
   const heroFallbackChain = React.useMemo(
     () => getProductImageFallbackChain(product, activeImage),
     [product, activeImage]
@@ -173,6 +174,12 @@ export default function ProductDetailClient({
   const resolvedHeroSrc =
     heroFallbackChain[Math.min(heroFallbackIdx, heroFallbackChain.length - 1)];
   const [isShowingVideo, setIsShowingVideo] = useState<boolean>(false);
+
+  const advanceHeroFallback = React.useCallback(() => {
+    setHeroFallbackIdx((prev) =>
+      prev + 1 < heroFallbackChain.length ? prev + 1 : prev
+    );
+  }, [heroFallbackChain.length]);
 
   // Synchronize when product or images prop updates dynamically
   React.useEffect(() => {
@@ -182,6 +189,15 @@ export default function ProductDetailClient({
     setHeroFallbackIdx(0);
     setIsShowingVideo(false);
   }, [product]);
+
+  // Hydration safety: if the SSR hero image already errored or decoded at 0px before hydration, advance immediately
+  React.useEffect(() => {
+    if (isShowingVideo) return;
+    const img = heroImgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      advanceHeroFallback();
+    }
+  }, [resolvedHeroSrc, isShowingVideo, advanceHeroFallback]);
 
   const inWishlist = isInWishlist(product.id);
   const cartItem = items.find((i) => i.product.id === product.id);
@@ -274,6 +290,11 @@ export default function ProductDetailClient({
                         }`}
                       >
                         <Image
+                          ref={(el) => {
+                            if (el && el.complete && el.naturalWidth === 0) {
+                              advanceImageFallbackOnElement(el, getProductImageFallbackChain(product, img));
+                            }
+                          }}
                           src={img}
                           alt={`${cleanProductName(product.name) || product.name} image ${idx + 1}`}
                           fill
@@ -281,6 +302,14 @@ export default function ProductDetailClient({
                           decoding="sync"
                           sizes="56px"
                           className="object-contain p-0.5"
+                          onLoad={(e) => {
+                            if (e.currentTarget.naturalWidth === 0) {
+                              advanceImageFallbackOnElement(e.currentTarget, getProductImageFallbackChain(product, img));
+                            }
+                          }}
+                          onError={(e) => {
+                            advanceImageFallbackOnElement(e.currentTarget, getProductImageFallbackChain(product, img));
+                          }}
                         />
                       </div>
                     </button>
@@ -317,7 +346,7 @@ export default function ProductDetailClient({
             )}
 
             {/* Main Preview Frame — Balanced, Compact Product Sizing */}
-            <div className="flex-1 w-full max-w-[360px] sm:max-w-[390px] mx-auto aspect-square rounded-2xl border border-[#E2EBE3] bg-white p-5 sm:p-7 flex items-center justify-center relative overflow-hidden shadow-xs">
+            <div className="flex-1 w-full max-w-[360px] sm:max-w-[390px] mx-auto aspect-square min-h-[260px] rounded-2xl border border-[#E2EBE3] bg-white p-5 sm:p-7 flex items-center justify-center relative overflow-hidden shadow-xs">
               {isShowingVideo && videoSource ? (
                 videoSource.type === 'iframe' ? (
                   <iframe
@@ -338,6 +367,7 @@ export default function ProductDetailClient({
                 )
               ) : (
                 <Image
+                  ref={heroImgRef}
                   src={resolvedHeroSrc}
                   alt={cleanProductName(product.name) || product.name}
                   fill
@@ -347,11 +377,12 @@ export default function ProductDetailClient({
                   fetchPriority="high"
                   sizes="(max-width: 768px) 85vw, 380px"
                   className="object-contain p-5 sm:p-7 transition-transform duration-300 hover:scale-[1.03]"
-                  onError={() =>
-                    setHeroFallbackIdx((prev) =>
-                      prev + 1 < heroFallbackChain.length ? prev + 1 : prev
-                    )
-                  }
+                  onLoad={(e) => {
+                    if (e.currentTarget.naturalWidth === 0) {
+                      advanceHeroFallback();
+                    }
+                  }}
+                  onError={advanceHeroFallback}
                 />
               )}
             </div>

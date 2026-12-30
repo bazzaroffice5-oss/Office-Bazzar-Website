@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { Heart, ShoppingCart, Trash2 } from 'lucide-react';
 import { useWishlist } from '@/context/WishlistContext';
 import { useCart } from '@/context/CartContext';
-import { getCanonicalProductImages } from '@/lib/utils/image';
+import { getProductImageFallbackChain, advanceImageFallbackOnElement } from '@/lib/utils/image';
 
 export default function WishlistPage() {
   const { wishlist, removeFromWishlist } = useWishlist();
@@ -46,14 +46,36 @@ export default function WishlistPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {wishlist.map((product) => (
+          {wishlist.map((product) => {
+            const fallbackChain = getProductImageFallbackChain(product);
+            return (
             <div
               key={product.id}
               className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3 hover:shadow-lg transition-all"
             >
               <div>
                 <div className="relative aspect-square bg-white border border-slate-100 rounded-xl overflow-hidden mb-3 flex items-center justify-center">
-                  <Image src={getCanonicalProductImages(product)[0]} alt={product.name} fill quality={85} className="object-contain p-2" sizes="250px" />
+                  <Image
+                    ref={(el) => {
+                      if (el && el.complete && el.naturalWidth === 0) {
+                        advanceImageFallbackOnElement(el, fallbackChain);
+                      }
+                    }}
+                    src={fallbackChain[0]}
+                    alt={product.name}
+                    fill
+                    quality={85}
+                    className="object-contain p-2"
+                    sizes="250px"
+                    onLoad={(e) => {
+                      if (e.currentTarget.naturalWidth === 0) {
+                        advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                      }
+                    }}
+                    onError={(e) => {
+                      advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                    }}
+                  />
                 </div>
                 <div className="text-xs font-semibold text-blue-900">
                   {product.brandName}
@@ -92,7 +114,8 @@ export default function WishlistPage() {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

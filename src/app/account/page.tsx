@@ -21,7 +21,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { Quotation, Address } from '@/types';
-import { getVersionedImageUrl } from '@/lib/utils/image';
+import { getProductImageFallbackChain, advanceImageFallbackOnElement } from '@/lib/utils/image';
 
 function CustomerAccountDashboardContent() {
   const router = useRouter();
@@ -570,7 +570,9 @@ function CustomerAccountDashboardContent() {
 
                 {wishlist.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {wishlist.map((item) => (
+                    {wishlist.map((item) => {
+                      const fallbackChain = getProductImageFallbackChain(item);
+                      return (
                       <div
                         key={item.id}
                         className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3 hover:border-slate-300 transition-colors"
@@ -578,10 +580,23 @@ function CustomerAccountDashboardContent() {
                         <div className="flex items-center gap-3 min-w-0">
                           <div className="relative w-12 h-12 rounded-lg bg-white border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
                             <Image
-                              src={getVersionedImageUrl(item.images?.[0] || '/assets/placeholder-product.svg')}
+                              ref={(el) => {
+                                if (el && el.complete && el.naturalWidth === 0) {
+                                  advanceImageFallbackOnElement(el, fallbackChain);
+                                }
+                              }}
+                              src={fallbackChain[0]}
                               alt={item.name}
                               fill
                               className="object-contain p-1.5"
+                              onLoad={(e) => {
+                                if (e.currentTarget.naturalWidth === 0) {
+                                  advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                                }
+                              }}
+                              onError={(e) => {
+                                advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                              }}
                             />
                           </div>
                           <div className="min-w-0">
@@ -604,7 +619,8 @@ function CustomerAccountDashboardContent() {
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="py-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">

@@ -15,7 +15,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { getCanonicalProductImages } from '@/lib/utils/image';
+import { getProductImageFallbackChain, advanceImageFallbackOnElement } from '@/lib/utils/image';
 
 const FALLBACK_IMAGE =
   '/assets/placeholder-product.svg';
@@ -84,7 +84,8 @@ export default function QuoteCartPage() {
             <div className="flex flex-wrap justify-center gap-4 sm:gap-5 mx-auto">
               {items.map((item) => {
                 const product = item.product;
-                const displayImage = getCanonicalProductImages(product)[0];
+                const fallbackChain = getProductImageFallbackChain(product);
+                const displayImage = fallbackChain[0];
                 const productUrl = `/product/${product.slug || product.id}`;
 
                 return (
@@ -100,11 +101,24 @@ export default function QuoteCartPage() {
                         title={product.name}
                       >
                         <Image
+                          ref={(el) => {
+                            if (el && el.complete && el.naturalWidth === 0) {
+                              advanceImageFallbackOnElement(el, fallbackChain);
+                            }
+                          }}
                           src={displayImage}
                           alt={product.name}
                           fill
                           className="object-contain p-2.5 transition-transform duration-200 group-hover:scale-105"
                           sizes="(max-width: 640px) 100vw, 230px"
+                          onLoad={(e) => {
+                            if (e.currentTarget.naturalWidth === 0) {
+                              advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                            }
+                          }}
+                          onError={(e) => {
+                            advanceImageFallbackOnElement(e.currentTarget, fallbackChain);
+                          }}
                         />
                       </Link>
 

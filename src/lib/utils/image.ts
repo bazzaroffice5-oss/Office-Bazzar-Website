@@ -294,6 +294,15 @@ export function getProductImageFallbackChain(
 
   if (first && !first.includes('placeholder-product.svg')) {
     pushUnique(first);
+    // If a versioned remote URL fails on a strict CDN, also try the clean un-queried base URL
+    if (/^https?:\/\//i.test(first) && /[?&]v=/.test(first)) {
+      const stripped = first
+        .replace(/([?&])v=[^&]*&?/i, '$1')
+        .replace(/[?&]$/, '');
+      if (stripped && stripped !== first) {
+        pushUnique(stripped);
+      }
+    }
     // Add one deterministic cache-busted retry for transient Edge/network hiccups
     if (!first.startsWith('data:') && !first.startsWith('blob:')) {
       const retrySep = first.includes('?') ? '&' : '?';
@@ -304,11 +313,49 @@ export function getProductImageFallbackChain(
   for (const img of canonical) {
     if (!img.includes('placeholder-product.svg')) {
       pushUnique(img);
+      if (/^https?:\/\//i.test(img) && /[?&]v=/.test(img)) {
+        const stripped = img
+          .replace(/([?&])v=[^&]*&?/i, '$1')
+          .replace(/[?&]$/, '');
+        if (stripped && stripped !== img) {
+          pushUnique(stripped);
+        }
+      }
     }
   }
 
   pushUnique(getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE));
   return chain;
+}
+
+/**
+ * Advances an HTMLImageElement to the next candidate URL in a fallback chain
+ * when an image fails to load or finishes with naturalWidth === 0 (including SSR hydration races).
+ * Bounded by data-ob-fallback-idx / data-ob-fallback-final so it can never loop.
+ */
+export function advanceImageFallbackOnElement(
+  el: HTMLImageElement | null,
+  fallbackChain: readonly string[]
+): void {
+  if (!el || fallbackChain.length === 0) return;
+  const currentIdx = Number.parseInt(el.dataset.obFallbackIdx || '0', 10);
+  const safeIdx = Number.isFinite(currentIdx) && currentIdx >= 0 ? currentIdx : 0;
+  const nextIdx = safeIdx + 1;
+  if (nextIdx < fallbackChain.length) {
+    el.dataset.obFallbackIdx = String(nextIdx);
+    const nextSrc = fallbackChain[nextIdx];
+    if (nextSrc && el.getAttribute('src') !== nextSrc) {
+      el.src = nextSrc;
+    }
+    return;
+  }
+  const finalFallback = getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE);
+  if (el.dataset.obFallbackFinal !== '1') {
+    el.dataset.obFallbackFinal = '1';
+    if (!el.src.includes('placeholder-product.svg')) {
+      el.src = finalFallback;
+    }
+  }
 }
 
 /**
