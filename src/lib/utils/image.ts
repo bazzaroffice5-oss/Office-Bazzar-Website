@@ -227,8 +227,10 @@ const KNOWN_DEAD_CLOUDINARY_PUBLIC_IDS = new Set<string>([
   'onkfqzfsvsgsdiegwigj', // OB-PAP-15
   'iq9vjfwe2ldgklop632b', // OB-FIL-30
   'ywvo7qopfobhkf6nozlb', // OB-FIL-32
-  'z8nxeqpjal9l5ctmxoh4', // OB-PEN-38
-  'l2fpmokwleentsw3razp', // OB-PEN-40
+  'z8nxeqpjal9l5ctmxoh4', // OB-PEN-38 (front)
+  'uvhdcmobdampnw2rmuzh', // OB-PEN-38 (secondary)
+  'l2fpmokwleentsw3razp', // OB-PEN-40 (front)
+  'cod0zlpu6s4vgtaen5ny', // OB-PEN-40 (secondary)
 ]);
 
 export function isKnownDeadProductImageUrl(url: string): boolean {
@@ -522,17 +524,23 @@ export function getAbsoluteProductImageUrl(
         if (isValidProductImageUrl(img)) rawCandidates.push(normalizeProductImageUrl(img));
       }
     }
-    if (rawCandidates.length === 0 && isValidProductImageUrl(product.image)) {
+    if (isValidProductImageUrl(product.image)) {
       rawCandidates.push(normalizeProductImageUrl(product.image));
     }
-    if (rawCandidates.length === 0 && isValidProductImageUrl(product.imageUrl)) {
+    if (isValidProductImageUrl(product.imageUrl)) {
       rawCandidates.push(normalizeProductImageUrl(product.imageUrl));
     }
     if (rawCandidates.length === 0) {
       rawCandidates.push(...getVerifiedSkuFallbackImages(product));
     }
   }
-  const chosen = rawCandidates[0];
+  const uniqueCandidates = Array.from(new Set(rawCandidates));
+  uniqueCandidates.sort((a, b) => {
+    const score = (u: string) =>
+      /^https?:\/\//i.test(u) ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
+    return score(a) - score(b);
+  });
+  const chosen = uniqueCandidates[0];
   if (!chosen) {
     return `${cleanSiteUrl}${fallbackPath.startsWith('/') ? fallbackPath : `/${fallbackPath}`}`;
   }

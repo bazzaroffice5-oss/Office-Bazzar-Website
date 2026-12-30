@@ -67,7 +67,11 @@ export async function GET(request: NextRequest) {
             .map((u) => normalizeProductImageUrl(u))
             .filter((u) => Boolean(u) && isValidProductImageUrl(u) && !u.includes('placeholder-product.svg') && !u.startsWith('blob:'))
         )
-      );
+      ).sort((a, b) => {
+        const score = (u: string) =>
+          /^https?:\/\//i.test(u) ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
+        return score(a) - score(b);
+      });
       const resolvedImages = validImages.length > 0 ? validImages : getVerifiedSkuFallbackImages(p);
       return {
         ...p,
