@@ -502,17 +502,25 @@ export async function POST(req: Request) {
     }
 
     const { marketingEmail } = getNotificationRecipients();
-    const customerNotify = notificationResults.find(
-      (r) => r.channel === 'email_quote' || r.recipient.toLowerCase() === savedQuotation.email.toLowerCase()
-    );
-    const adminNotify = notificationResults.find(
-      (r) => r.channel === 'email_admin' || r.recipient.toLowerCase() === marketingEmail.toLowerCase()
-    );
+    const customerNotify =
+      notificationResults.find((r) => r.channel === 'email_quote') ||
+      notificationResults.find(
+        (r) =>
+          r.channel !== 'email_admin' &&
+          String(r.recipient ?? '').toLowerCase() === String(savedQuotation.email ?? '').toLowerCase()
+      );
+    const adminNotify =
+      notificationResults.find((r) => r.channel === 'email_admin') ||
+      notificationResults.find(
+        (r) =>
+          r.channel !== 'email_quote' &&
+          String(r.recipient ?? '').toLowerCase() === String(marketingEmail ?? '').toLowerCase()
+      );
 
     const mktStatus = adminNotify ? adminNotify.status : (notificationResults.length > 0 ? 'failed' : 'pending');
-    const mktError = adminNotify?.errorMessage;
+    const mktError = mktStatus === 'sent' ? undefined : adminNotify?.errorMessage;
     const custStatus = customerNotify ? customerNotify.status : (notificationResults.length > 0 ? 'failed' : 'pending');
-    const custError = customerNotify?.errorMessage;
+    const custError = custStatus === 'sent' ? undefined : customerNotify?.errorMessage;
 
     if (mktStatus !== 'sent') {
       console.error(
@@ -603,19 +611,29 @@ export async function POST(req: Request) {
           // 2. Drain notification results and log explicit failure or record confirmed conversion
           const bgResults = await notifyPromise;
           if (bgResults && bgResults.length > 0) {
-            const bgAdmin = bgResults.find(
-              (r) => r.channel === 'email_admin' || r.recipient.toLowerCase() === marketingEmail.toLowerCase()
-            );
-            const bgCustomer = bgResults.find(
-              (r) => r.channel === 'email_quote' || r.recipient.toLowerCase() === savedQuotation.email.toLowerCase()
-            );
+            const bgAdmin =
+              bgResults.find((r) => r.channel === 'email_admin') ||
+              bgResults.find(
+                (r) =>
+                  r.channel !== 'email_quote' &&
+                  String(r.recipient ?? '').toLowerCase() === String(marketingEmail ?? '').toLowerCase()
+              );
+            const bgCustomer =
+              bgResults.find((r) => r.channel === 'email_quote') ||
+              bgResults.find(
+                (r) =>
+                  r.channel !== 'email_admin' &&
+                  String(r.recipient ?? '').toLowerCase() === String(savedQuotation.email ?? '').toLowerCase()
+              );
             const finalMktStatus = bgAdmin?.status || mktStatus;
             const finalCustStatus = bgCustomer?.status || custStatus;
+            const finalMktError = finalMktStatus === 'sent' ? undefined : (bgAdmin?.errorMessage || mktError);
+            const finalCustError = finalCustStatus === 'sent' ? undefined : (bgCustomer?.errorMessage || custError);
 
             if (finalMktStatus !== 'sent') {
               console.error(
                 `[Quotation API] Final marketing email delivery failed for ${savedQuotation.quotationNumber} -> ${marketingEmail}:`,
-                bgAdmin?.errorMessage || mktError || 'Unknown mail transport error'
+                finalMktError || 'Unknown mail transport error'
               );
             }
 
@@ -624,15 +642,15 @@ export async function POST(req: Request) {
                 ...quoteLog,
                 sync_status: finalCrmSynced ? 'SYNCED' : (savedQuotation.syncStatus || 'PENDING'),
                 marketing_status: finalMktStatus,
-                marketing_error: bgAdmin?.errorMessage || mktError,
+                marketing_error: finalMktError,
                 marketing_provider: bgAdmin?.provider || adminNotify?.provider,
                 marketing_message_id: bgAdmin?.messageId || adminNotify?.messageId,
                 recipient_1_status: finalMktStatus,
-                recipient_1_error: bgAdmin?.errorMessage || mktError,
+                recipient_1_error: finalMktError,
                 recipient_2_status: finalMktStatus,
-                recipient_2_error: bgAdmin?.errorMessage || mktError,
+                recipient_2_error: finalMktError,
                 customer_email_status: finalCustStatus,
-                customer_email_error: bgCustomer?.errorMessage || custError,
+                customer_email_error: finalCustError,
                 customer_email_provider: bgCustomer?.provider || customerNotify?.provider,
               }).catch(() => {});
             }

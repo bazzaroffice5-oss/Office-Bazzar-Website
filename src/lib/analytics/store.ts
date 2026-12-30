@@ -447,6 +447,9 @@ function sanitizeQuoteLogRecord(quote: QuoteLogRecord): QuoteLogRecord {
       }))
     : [];
 
+  const resolvedMktStatus = quote.marketing_status || quote.recipient_2_status || quote.recipient_1_status;
+  const resolvedCustStatus = quote.customer_email_status;
+
   return {
     ...quote,
     customer_name: cleanCustomer || 'Customer',
@@ -456,6 +459,10 @@ function sanitizeQuoteLogRecord(quote: QuoteLogRecord): QuoteLogRecord {
     delivery_location: cleanDelivery || undefined,
     message: cleanMessage || undefined,
     products: cleanProducts,
+    marketing_error: resolvedMktStatus === 'sent' ? undefined : quote.marketing_error,
+    recipient_1_error: resolvedMktStatus === 'sent' ? undefined : quote.recipient_1_error,
+    recipient_2_error: resolvedMktStatus === 'sent' ? undefined : quote.recipient_2_error,
+    customer_email_error: resolvedCustStatus === 'sent' ? undefined : quote.customer_email_error,
   };
 }
 

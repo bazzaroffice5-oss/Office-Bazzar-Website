@@ -503,19 +503,31 @@ export default function AnalyticsDashboardClient({
                           </div>
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          {custStatus === 'sent' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#057a3b] border border-emerald-200">
-                              <CheckCircle2 className="w-3 h-3" /> Sent
-                            </span>
-                          ) : custStatus === 'failed' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={custErr || 'Dispatch failed'}>
-                              <AlertCircle className="w-3 h-3" /> Failed
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
-                              Pending
-                            </span>
-                          )}
+                          <div className="inline-flex flex-col items-center gap-0.5">
+                            {custStatus === 'sent' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-[#057a3b] border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3" /> Sent
+                              </span>
+                            ) : custStatus === 'failed' ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={custErr || 'Customer confirmation email failed'}>
+                                <AlertCircle className="w-3 h-3" /> Failed
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                Pending
+                              </span>
+                            )}
+                            {custStatus === 'sent' && q.customer_email_provider && (
+                              <span className="text-[9px] font-mono text-slate-400">
+                                via {q.customer_email_provider}
+                              </span>
+                            )}
+                            {custStatus === 'failed' && q.customer_email_provider && (
+                              <span className="text-[9px] font-mono text-rose-400" title={custErr || undefined}>
+                                failed ({q.customer_email_provider})
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <div className="inline-flex flex-col items-center gap-0.5">
@@ -524,7 +536,7 @@ export default function AnalyticsDashboardClient({
                                 <CheckCircle2 className="w-3 h-3" /> Sent
                               </span>
                             ) : mktStatus === 'failed' ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={mktErr || 'Dispatch failed'}>
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200" title={mktErr || 'Marketing alert email failed'}>
                                 <AlertCircle className="w-3 h-3" /> Failed
                               </span>
                             ) : (
@@ -532,9 +544,14 @@ export default function AnalyticsDashboardClient({
                                 Pending
                               </span>
                             )}
-                            {q.marketing_provider && (
+                            {mktStatus === 'sent' && q.marketing_provider && (
                               <span className="text-[9px] font-mono text-slate-400">
                                 via {q.marketing_provider}
+                              </span>
+                            )}
+                            {mktStatus === 'failed' && q.marketing_provider && (
+                              <span className="text-[9px] font-mono text-rose-400" title={mktErr || undefined}>
+                                failed ({q.marketing_provider})
                               </span>
                             )}
                           </div>
@@ -761,7 +778,7 @@ export default function AnalyticsDashboardClient({
                         Customer Confirmation Email
                         {selectedQuote.customer_email_provider ? (
                           <span className="ml-1.5 font-mono text-slate-400">
-                            • via {selectedQuote.customer_email_provider}
+                            • {selectedQuote.customer_email_status === 'sent' ? 'via' : 'attempted'} {selectedQuote.customer_email_provider}
                           </span>
                         ) : null}
                       </div>
@@ -769,14 +786,14 @@ export default function AnalyticsDashboardClient({
                   </div>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      (selectedQuote.customer_email_status || 'sent') === 'sent'
+                      selectedQuote.customer_email_status === 'sent'
                         ? 'bg-emerald-50 text-[#057a3b] border border-emerald-200'
                         : selectedQuote.customer_email_status === 'failed'
                         ? 'bg-rose-50 text-rose-700 border border-rose-200'
                         : 'bg-slate-100 text-slate-600'
                     }`}
                   >
-                    {(selectedQuote.customer_email_status || 'sent') === 'sent'
+                    {selectedQuote.customer_email_status === 'sent'
                       ? 'SENT'
                       : selectedQuote.customer_email_status === 'failed'
                       ? 'FAILED'
@@ -801,7 +818,7 @@ export default function AnalyticsDashboardClient({
                         Marketing Lead Desk (Internal Alert)
                         {selectedQuote.marketing_provider ? (
                           <span className="ml-1.5 font-mono text-slate-500">
-                            • via {selectedQuote.marketing_provider}
+                            • {(selectedQuote.marketing_status || selectedQuote.recipient_2_status || selectedQuote.recipient_1_status) === 'sent' ? 'via' : 'attempted'} {selectedQuote.marketing_provider}
                           </span>
                         ) : null}
                       </div>
@@ -834,6 +851,28 @@ export default function AnalyticsDashboardClient({
                     <strong>Error:</strong> {selectedQuote.marketing_error || selectedQuote.recipient_2_error || selectedQuote.recipient_1_error}
                   </div>
                 )}
+
+                {/* 3. Zoho CRM Sync Status (separated from Email Delivery) */}
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-white border border-slate-200">
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-[#004b87]" />
+                    <div>
+                      <div className="font-bold text-slate-900 text-[11px]">Zoho CRM Lead / Quote Sync</div>
+                      <div className="text-[10px] text-slate-500">CRM Pipeline Record Status (Independent of Email)</div>
+                    </div>
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      String(selectedQuote.sync_status ?? '').toUpperCase() === 'SYNCED'
+                        ? 'bg-emerald-50 text-[#057a3b] border border-emerald-200'
+                        : String(selectedQuote.sync_status ?? '').toUpperCase() === 'FAILED'
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                        : 'bg-amber-50 text-amber-800 border border-amber-200'
+                    }`}
+                  >
+                    {String(selectedQuote.sync_status || 'PENDING').toUpperCase()}
+                  </span>
+                </div>
               </div>
             </div>
 
