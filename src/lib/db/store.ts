@@ -66,7 +66,46 @@ import {
   cleanProductName,
   isGenericSpecPlaceholder,
   getStandardizedProductSpecs,
+  isValidProductImageUrl,
+  normalizeProductImageUrl,
 } from '@/lib/utils/image';
+
+function extractValidStoreImages(raw: Partial<Product> | null | undefined): string[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const candidates: unknown[] = [];
+  if (Array.isArray(raw.images)) candidates.push(...raw.images);
+  if ((raw as any).imageUrl) candidates.push((raw as any).imageUrl);
+  if ((raw as any).image) candidates.push((raw as any).image);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of candidates) {
+    if (typeof item !== 'string') continue;
+    const norm = normalizeProductImageUrl(item);
+    if (!norm || !isValidProductImageUrl(norm) || norm.includes('placeholder-product.svg') || norm.startsWith('blob:')) {
+      continue;
+    }
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      out.push(norm);
+    }
+  }
+  return out;
+}
+
+function mergeValidStoreImages(
+  existing: Partial<Product> | null | undefined,
+  incoming: Partial<Product> | null | undefined
+): string[] {
+  const existingValid = extractValidStoreImages(existing);
+  const incomingValid = extractValidStoreImages(incoming);
+  if (incomingValid.length === 0) return existingValid;
+  const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
+  const incomingOnlyLegacyApi = incomingValid.every((u) => u.startsWith('/api/products/images/'));
+  if (existingHasCloudinary && incomingOnlyLegacyApi) {
+    return existingValid;
+  }
+  return incomingValid;
+}
 
 // Shared store state attached to globalThis to prevent process/worker boundary divergence in Next.js
 interface GlobalStoreState {
@@ -456,21 +495,7 @@ async function syncCustomProducts(force = false) {
         } as Product;
 
         if (exIdx !== -1) {
-          const existingImgs = storeState.productsList[exIdx].images || [];
-          const incomingImgs = Array.isArray(resolved.images) ? resolved.images : [];
-          const hasCustomIncoming = incomingImgs.some(
-            (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
-          );
-          const hasCustomExisting = existingImgs.some(
-            (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
-          );
-          const mergedImages = hasCustomIncoming
-            ? incomingImgs
-            : hasCustomExisting
-              ? existingImgs
-              : incomingImgs.length > 0
-                ? incomingImgs
-                : existingImgs;
+          const mergedImages = mergeValidStoreImages(storeState.productsList[exIdx], resolved);
 
         const mergedSpecs = mergeProductSpecifications(
           storeState.productsList[exIdx].specifications,
@@ -579,16 +604,7 @@ async function syncCustomProducts(force = false) {
         }
       }
 
-      const existingImgs = existingEntry.images || [];
-      const incomingImgs = Array.isArray(sanitizedDp.images) ? sanitizedDp.images : [];
-      const incomingHasCustom = incomingImgs.some(
-        (u: unknown) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
-      );
-      const mergedImages = incomingHasCustom
-        ? incomingImgs
-        : existingImgs.length > 0
-          ? existingImgs
-          : incomingImgs;
+      const mergedImages = mergeValidStoreImages(existingEntry, sanitizedDp);
 
       const mergedSpecs = mergeProductSpecifications(
         existingEntry.specifications,

@@ -5,7 +5,7 @@ import { createZohoProduct, updateProductInLiveCache, isDefacementText } from '@
 import { saveProduct, getAllAdminProducts, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage } from '@/lib/products/image-store';
 import { isOversizedInlineBase64Image } from '@/lib/products/custom-store';
-import { buildSimpleProductDescription } from '@/lib/utils/image';
+import { buildSimpleProductDescription, isValidProductImageUrl, normalizeProductImageUrl } from '@/lib/utils/image';
 import { Product } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -54,7 +54,27 @@ export async function GET(request: NextRequest) {
 
     const total = filtered.length;
     const startIndex = (page - 1) * limit;
-    const paginatedProducts = filtered.slice(startIndex, startIndex + limit);
+    const paginatedProducts = filtered.slice(startIndex, startIndex + limit).map((p) => {
+      const candidates = [
+        ...(Array.isArray(p.images) ? p.images : []),
+        (p as any).imageUrl,
+        (p as any).image,
+      ];
+      const validImages = Array.from(
+        new Set(
+          candidates
+            .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+            .map((u) => normalizeProductImageUrl(u))
+            .filter((u) => Boolean(u) && isValidProductImageUrl(u) && !u.includes('placeholder-product.svg') && !u.startsWith('blob:'))
+        )
+      );
+      return {
+        ...p,
+        images: validImages,
+        image: validImages[0] || '',
+        imageUrl: validImages[0] || '',
+      };
+    });
 
     // Compute real metrics directly from Zoho CRM catalog records (zero hardcoded counts)
     const totalCount = allProducts.length;

@@ -945,7 +945,36 @@ export default function ProductAdminDashboardClient({
           const skuKey = String(item.sku ?? '').toUpperCase();
           return !deletedKeysRef.current.has(idKey) && !deletedKeysRef.current.has(skuKey);
         });
-        setProducts(filtered);
+        // Preserve valid existing client images if Zoho sync returns empty/placeholder media for a product
+        setProducts((prev) => {
+          const prevImagesByKey = new Map<string, string[]>();
+          for (const existing of prev) {
+            const validExisting = (Array.isArray(existing.images) ? existing.images : []).filter(
+              (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg') && !u.startsWith('blob:')
+            );
+            if (validExisting.length > 0) {
+              if (existing.id) prevImagesByKey.set(String(existing.id).toLowerCase(), validExisting);
+              if (existing.sku) prevImagesByKey.set(String(existing.sku).toUpperCase(), validExisting);
+            }
+          }
+          return filtered.map((item) => {
+            const incomingValid = [
+              ...(Array.isArray(item.images) ? item.images : []),
+              (item as any).imageUrl,
+              (item as any).image,
+            ].filter(
+              (u): u is string =>
+                typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg') && !u.startsWith('blob:')
+            );
+            if (incomingValid.length > 0) {
+              return { ...item, images: Array.from(new Set(incomingValid)) };
+            }
+            const preserved =
+              prevImagesByKey.get(String(item.sku ?? '').toUpperCase()) ||
+              prevImagesByKey.get(String(item.id ?? '').toLowerCase());
+            return preserved ? { ...item, images: preserved } : item;
+          });
+        });
         showToast('success', `Product catalogue refreshed (${filtered.length} records).`);
       } else {
         const errMsg = data.error || data.details || 'Unable to refresh product records from Zoho CRM.';
@@ -1843,7 +1872,15 @@ export default function ProductAdminDashboardClient({
                   </tr>
                 ) : (
                   paginatedProducts.map((p) => {
-                    const imgUrl = resolveProductImageUrl(p.images?.[0]);
+                    const primaryCandidate = [
+                      ...(Array.isArray(p.images) ? p.images : []),
+                      (p as any).imageUrl,
+                      (p as any).image,
+                    ].find(
+                      (u): u is string =>
+                        typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg') && !u.startsWith('blob:')
+                    );
+                    const imgUrl = resolveProductImageUrl(primaryCandidate);
                     const isPublished = p.isActive !== false;
                     return (
                       <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
@@ -1856,7 +1893,11 @@ export default function ProductAdminDashboardClient({
                               height={48}
                               className="object-contain w-full h-full"
                               onError={(e) => {
-                                (e.target as HTMLImageElement).src = '/assets/placeholder-product.svg';
+                                const el = e.currentTarget as HTMLImageElement;
+                                if (!el.dataset.fallbackApplied) {
+                                  el.dataset.fallbackApplied = '1';
+                                  el.src = '/assets/placeholder-product.svg';
+                                }
                               }}
                             />
                           </div>

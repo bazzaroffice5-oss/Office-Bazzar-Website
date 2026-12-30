@@ -17,7 +17,44 @@ import zohoMappingData from '@/lib/data/zoho_product_mapping.json';
 import { loadDurableCustomProducts, invalidateDurableCustomProductCache } from '@/lib/products/custom-store';
 import { deleteZohoAttachment } from './attachments';
 import { getDurableProductDeletedSkus, deleteDurableProductOverride, getDurableProductState } from '@/lib/durable-store';
-import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs } from '@/lib/utils/image';
+import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs, isValidProductImageUrl, normalizeProductImageUrl } from '@/lib/utils/image';
+
+function extractValidNormalizedImages(raw: Partial<Product> | null | undefined): string[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const candidates: unknown[] = [];
+  if (Array.isArray(raw.images)) candidates.push(...raw.images);
+  if ((raw as any).imageUrl) candidates.push((raw as any).imageUrl);
+  if ((raw as any).image) candidates.push((raw as any).image);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const item of candidates) {
+    if (typeof item !== 'string') continue;
+    const norm = normalizeProductImageUrl(item);
+    if (!norm || !isValidProductImageUrl(norm) || norm.includes('placeholder-product.svg') || norm.startsWith('blob:')) {
+      continue;
+    }
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      out.push(norm);
+    }
+  }
+  return out;
+}
+
+function mergePreservedProductImages(
+  existing: Partial<Product> | null | undefined,
+  incoming: Partial<Product> | null | undefined
+): string[] {
+  const existingValid = extractValidNormalizedImages(existing);
+  const incomingValid = extractValidNormalizedImages(incoming);
+  if (incomingValid.length === 0) return existingValid;
+  const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
+  const incomingOnlyLegacyApi = incomingValid.every((u) => u.startsWith('/api/products/images/'));
+  if (existingHasCloudinary && incomingOnlyLegacyApi) {
+    return existingValid;
+  }
+  return incomingValid;
+}
 
 export interface ZohoProductRecord {
   id: string;
@@ -963,28 +1000,8 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
           continue;
         }
 
-        // Resolve images authoritatively from the Zoho Note without letting placeholders overwrite custom URLs
-        const noteImages =
-          Array.isArray(sanitizedNote.images) && sanitizedNote.images.length > 0
-            ? sanitizedNote.images
-            : (sanitizedNote as any).imageUrl
-              ? [(sanitizedNote as any).imageUrl]
-              : (sanitizedNote as any).image
-                ? [(sanitizedNote as any).image]
-                : null;
-
-        const existingImgs = existing?.images || [];
-        const noteHasCustom = Boolean(
-          noteImages && noteImages.some((u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg'))
-        );
-        const existingHasCustom = existingImgs.some(
-          (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
-        );
-        const finalImages = noteHasCustom
-          ? noteImages!
-          : existingHasCustom
-            ? existingImgs
-            : noteImages || existingImgs;
+        // Resolve images safely without letting empty/placeholder/stale paths overwrite valid existing images
+        const finalImages = mergePreservedProductImages(existing, sanitizedNote);
 
         const noteActive =
           sanitizedNote.publishStatus === 'published' || (sanitizedNote as any).status === 'active'
@@ -1074,10 +1091,22 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         const existing = productsMap.get(cleanSku);
         const sanitizedCp = sanitizeProductOverride(cp, existing);
         if (!sanitizedCp) continue;
+        const mergedCpImages = mergePreservedProductImages(existing, sanitizedCp);
         if (existing) {
-          productsMap.set(cleanSku, { ...existing, ...sanitizedCp });
+          productsMap.set(cleanSku, {
+            ...existing,
+            ...sanitizedCp,
+            images: mergedCpImages,
+            image: mergedCpImages[0] || '',
+            imageUrl: mergedCpImages[0] || '',
+          } as Product);
         } else {
-          productsMap.set(cleanSku, sanitizedCp);
+          productsMap.set(cleanSku, {
+            ...sanitizedCp,
+            images: mergedCpImages,
+            image: mergedCpImages[0] || '',
+            imageUrl: mergedCpImages[0] || '',
+          } as Product);
         }
       }
     } catch (dErr) {
@@ -1113,21 +1142,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
           (sanitizedCloud.isActive === false &&
             sanitizedCloud.publishStatus !== 'published' &&
             (sanitizedCloud as any).status !== 'active');
-        const existingImgs = existing?.images || [];
-        const cpImgs = Array.isArray(sanitizedCloud.images) ? sanitizedCloud.images : [];
-        const cpHasCustom = cpImgs.some(
-          (u: unknown) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
-        );
-        const existingHasCustom = existingImgs.some(
-          (u) => typeof u === 'string' && u.trim() !== '' && !u.includes('placeholder-product.svg')
-        );
-        const resolvedImages = cpHasCustom
-          ? cpImgs
-          : existingHasCustom
-            ? existingImgs
-            : cpImgs.length > 0
-              ? cpImgs
-              : existingImgs;
+        const resolvedImages = mergePreservedProductImages(existing, sanitizedCloud);
 
         const resolved: Product = {
           ...(existing || {}),
