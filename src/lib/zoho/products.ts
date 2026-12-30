@@ -69,6 +69,8 @@ function mergePreservedProductImages(
   const incomingExplicitlyNewer = validIncomingTs > 0 && validExistingTs > 0 && validIncomingTs > validExistingTs;
   const incomingOlderOrMissing = validExistingTs > 0 && (validIncomingTs === 0 || validIncomingTs < validExistingTs);
 
+  const existingHasDurableRemote = existingValid.some((u) => /^https?:\/\//i.test(u));
+  const incomingHasDurableRemote = incomingValid.some((u) => /^https?:\/\//i.test(u));
   const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
   const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
   const existingVer = getMaxCloudinaryVersion(existingValid);
@@ -83,8 +85,8 @@ function mergePreservedProductImages(
     return existingValid;
   }
 
-  // Never let a non-Cloudinary/legacy path downgrade a durable Cloudinary URL unless incoming is strictly newer
-  if (existingHasCloudinary && !incomingHasCloudinary && !incomingExplicitlyNewer) {
+  // Never let a local/legacy path downgrade a durable external HTTPS URL (Cloudinary, ImageKit, CDN) unless incoming is strictly newer
+  if (existingHasDurableRemote && !incomingHasDurableRemote && !incomingExplicitlyNewer) {
     return existingValid;
   }
   // If both are Cloudinary URLs and incoming is not strictly newer, preserve the higher (or equal existing) Cloudinary upload version

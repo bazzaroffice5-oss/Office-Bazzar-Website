@@ -257,7 +257,8 @@ export async function POST(request: NextRequest) {
             return null;
           }
         }
-        return slotUrl && slotUrl.trim() ? slotUrl.trim() : null;
+        const normalizedSlot = slotUrl ? normalizeProductImageUrl(slotUrl) : '';
+        return normalizedSlot && isValidProductImageUrl(normalizedSlot) ? normalizedSlot : null;
       };
 
       const [frontResolved, backResolved, view3Resolved, view4Resolved, ...extraFileUrls] = await Promise.all([
@@ -288,15 +289,18 @@ export async function POST(request: NextRequest) {
           const parsedExtras = JSON.parse(extraImageUrlsRaw);
           if (Array.isArray(parsedExtras)) {
             for (const u of parsedExtras) {
-              if (typeof u === 'string' && u.trim() && !imagesList.includes(u.trim())) {
-                imagesList.push(u.trim());
+              const norm = normalizeProductImageUrl(u);
+              if (norm && isValidProductImageUrl(norm) && !imagesList.includes(norm)) {
+                imagesList.push(norm);
               }
             }
           }
         } catch {
           for (const line of extraImageUrlsRaw.split(/\r?\n/)) {
-            const u = line.trim();
-            if (u && !imagesList.includes(u)) imagesList.push(u);
+            const norm = normalizeProductImageUrl(line);
+            if (norm && isValidProductImageUrl(norm) && !imagesList.includes(norm)) {
+              imagesList.push(norm);
+            }
           }
         }
       }

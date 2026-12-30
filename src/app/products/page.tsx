@@ -3,6 +3,7 @@ import ProductListingClient from '@/components/product/ProductListingClient';
 import { getProducts, getCategories, getCatalogFilterMetadata } from '@/lib/db/store';
 import { FilterParams, Product } from '@/types';
 import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
+import { getCanonicalProductImages } from '@/lib/utils/image';
 import JsonLd from '@/components/seo/JsonLd';
 
 export const revalidate = 3600; // Hybrid ISR: 1-hour edge cache with instant on-demand revalidation on admin updates
@@ -143,17 +144,25 @@ export default async function ProductsPage({
       getCategories().catch(() => []),
     ]);
 
-  // Trim heavy detail-only fields from listing cards to keep serialized HTML compact
-  const leanProducts: Product[] = paginatedProducts.map((p) => ({
-    ...p,
-    description: '',
-    shortDescription: '',
-    specifications: {},
-    tags: undefined,
-    metaTitle: undefined,
-    metaDescription: undefined,
-    images: p.images && p.images.length > 0 ? [p.images[0]] : [],
-  }));
+  // Trim heavy detail-only fields from listing cards while preserving up to 4 normalized canonical image URLs for reliable fallback
+  const leanProducts: Product[] = paginatedProducts.map((p) => {
+    const canonicalImages = getCanonicalProductImages(p)
+      .filter((u) => !u.includes('placeholder-product.svg'))
+      .slice(0, 4);
+    const primaryImg = canonicalImages[0] || '';
+    return {
+      ...p,
+      description: '',
+      shortDescription: '',
+      specifications: {},
+      tags: undefined,
+      metaTitle: undefined,
+      metaDescription: undefined,
+      images: canonicalImages,
+      image: primaryImg,
+      imageUrl: primaryImg,
+    } as Product;
+  });
 
   const categories = APPROVED_CATEGORIES.map((slug) =>
     allCategories.find((c) => c.slug === slug)

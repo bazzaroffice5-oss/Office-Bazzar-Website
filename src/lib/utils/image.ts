@@ -80,7 +80,11 @@ export function cleanProductName(rawName: string | null | undefined): string {
  */
 export function normalizeProductImageUrl(rawUrl: unknown): string {
   if (typeof rawUrl !== 'string') return '';
-  let trimmed = rawUrl.trim();
+  let trimmed = rawUrl
+    .replace(/[\u200B-\u200D\uFEFF\r\n\t]+/g, '')
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .trim();
   if (!trimmed) return '';
 
   if (trimmed.startsWith('data:') || trimmed.startsWith('blob:')) {
@@ -89,6 +93,36 @@ export function normalizeProductImageUrl(rawUrl: unknown): string {
 
   // Convert Windows backslashes to forward slashes on non-data URLs
   trimmed = trimmed.replace(/\\/g, '/');
+
+  // Protocol-relative external URLs (e.g. //ik.imagekit.io/... or //res.cloudinary.com/...)
+  if (/^\/\/[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:\/|$)/i.test(trimmed)) {
+    trimmed = `https:${trimmed}`;
+  }
+
+  // Scheme-less external host URLs (e.g. ik.imagekit.io/..., res.cloudinary.com/..., www.domain.com/...)
+  if (
+    !/^https?:\/\//i.test(trimmed) &&
+    !trimmed.startsWith('/') &&
+    /^(?:www\.|[a-z0-9-]+\.(?:cloudinary\.com|imagekit\.io|amazonaws\.com|googleusercontent\.com|google\.com|officebazzar\.com|officebazzar\.co\.in|unsplash\.com|imgix\.net|cloudfront\.net|shopify\.com|media-amazon\.com|flixcart\.com))\//i.test(trimmed)
+  ) {
+    trimmed = `https://${trimmed}`;
+  }
+
+  // Convert Google Drive share/viewer URLs into directly renderable image URLs
+  const gdriveFileMatch = trimmed.match(
+    /^https?:\/\/drive\.google\.com\/(?:file\/d\/([a-zA-Z0-9_-]{10,})|open\?(?:[^#]*&)?id=([a-zA-Z0-9_-]{10,})|uc\?(?:[^#]*&)?id=([a-zA-Z0-9_-]{10,}))/i
+  );
+  if (gdriveFileMatch) {
+    const fileId = gdriveFileMatch[1] || gdriveFileMatch[2] || gdriveFileMatch[3];
+    if (fileId) {
+      return `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
+    }
+  }
+
+  // Upgrade external http:// URLs (non-localhost) to https:// to prevent CSP/mixed-content blocks
+  if (/^http:\/\/(?!localhost\b|127\.0\.0\.1\b)/i.test(trimmed)) {
+    trimmed = trimmed.replace(/^http:\/\//i, 'https://');
+  }
 
   // Absolute HTTP(S) URLs: encode raw spaces cleanly
   if (/^https?:\/\//i.test(trimmed)) {
@@ -257,10 +291,11 @@ export function getCanonicalProductImages(
   }
   if (candidates.length > 0) {
     const unique = Array.from(new Set(candidates));
-    // Prioritize durable Cloudinary HTTPS URLs over legacy /api/products/images/ proxy URLs
+    // Prioritize durable external HTTPS URLs (Cloudinary, ImageKit, CDN) equally while preserving
+    // explicit admin slot order (images[0] first); only demote legacy /api/products/images/ proxy URLs.
     unique.sort((a, b) => {
       const score = (u: string) =>
-        u.includes('res.cloudinary.com') ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
+        /^https?:\/\//i.test(u) ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
       return score(a) - score(b);
     });
     return unique.map((u) => getVersionedImageUrl(u, versionToken));

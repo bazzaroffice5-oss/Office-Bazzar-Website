@@ -37,6 +37,7 @@ import {
 import { Product } from '@/types';
 import {
   resolveProductImageUrl,
+  normalizeProductImageUrl,
   getProductImageFallbackChain,
   advanceImageFallbackOnElement,
   FALLBACK_PRODUCT_IMAGE,
@@ -1448,12 +1449,18 @@ export default function ProductAdminDashboardClient({
     }
 
     // Optimistic instant update in Admin list & immediate modal close (reconciles cleanly with PUT response)
+    const normalizedFront = normalizeProductImageUrl(formImageUrl);
+    const normalizedBack = normalizeProductImageUrl(formBackImageUrl);
+    const normalizedView3 = normalizeProductImageUrl(formView3Url);
+    const normalizedView4 = normalizeProductImageUrl(formView4Url);
+    const safeFrontPreview =
+      formImagePreview && !formImagePreview.includes('placeholder-product.svg') ? formImagePreview : '';
     const optimisticGallery = [
-      formImagePreview || formImageUrl.trim() || target.images?.[0] || '',
-      formBackImagePreview || formBackImageUrl.trim() || '',
-      formView3Preview || formView3Url.trim() || '',
-      formView4Preview || formView4Url.trim() || '',
-      ...cleanExtras,
+      normalizedFront || safeFrontPreview || target.images?.[0] || '',
+      normalizedBack || (formBackImagePreview && !formBackImagePreview.includes('placeholder-product.svg') ? formBackImagePreview : ''),
+      normalizedView3 || (formView3Preview && !formView3Preview.includes('placeholder-product.svg') ? formView3Preview : ''),
+      normalizedView4 || (formView4Preview && !formView4Preview.includes('placeholder-product.svg') ? formView4Preview : ''),
+      ...cleanExtras.map((u) => normalizeProductImageUrl(u)),
     ].filter(Boolean);
 
     const optimisticUpdated: AdminProduct = {
@@ -2562,15 +2569,19 @@ export default function ProductAdminDashboardClient({
                         const nextUrl = e.target.value;
                         setFormImageFile(null);
                         setFormImageUrl(nextUrl);
-                        const trimmedUrl = nextUrl.trim();
-                        if (trimmedUrl) {
-                          setFormImagePreview(trimmedUrl);
+                        const normalized = normalizeProductImageUrl(nextUrl);
+                        if (normalized) {
+                          setFormImagePreview(normalized);
                         }
                       }}
                       onBlur={(e) => {
-                        const trimmedUrl = e.target.value.trim();
-                        if (trimmedUrl && !trimmedUrl.includes('placeholder-product.svg')) {
-                          runSmartImageReanalysis({ imageUrl: trimmedUrl });
+                        const normalized = normalizeProductImageUrl(e.target.value);
+                        if (normalized) {
+                          setFormImageUrl(normalized);
+                          setFormImagePreview(normalized);
+                          if (!normalized.includes('placeholder-product.svg')) {
+                            runSmartImageReanalysis({ imageUrl: normalized });
+                          }
                         }
                       }}
                       placeholder="Front View URL: e.g. /assets/products/catalog_2026/OB-PROD.webp or https://..."

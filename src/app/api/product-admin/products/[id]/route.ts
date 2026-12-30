@@ -5,7 +5,7 @@ import { updateZohoProduct, deleteZohoProduct, updateProductInLiveCache, removeP
 import { saveProduct, deleteProduct, getProductById, getProductBySlug, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage, purgeObsoleteProductImages } from '@/lib/products/image-store';
 import { isOversizedInlineBase64Image } from '@/lib/products/custom-store';
-import { buildSimpleProductDescription } from '@/lib/utils/image';
+import { buildSimpleProductDescription, normalizeProductImageUrl, isValidProductImageUrl } from '@/lib/utils/image';
 import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
 import { Product } from '@/types';
 
@@ -195,9 +195,11 @@ export async function PUT(
             return null;
           }
         }
-        return slotUrl && slotUrl.trim() ? slotUrl.trim() : null;
+        const normalizedSlot = slotUrl ? normalizeProductImageUrl(slotUrl) : '';
+        return normalizedSlot && isValidProductImageUrl(normalizedSlot) ? normalizedSlot : null;
       };
 
+      const normalizedFrontInput = imageUrlInput ? normalizeProductImageUrl(imageUrlInput) : '';
       const frontPromise: Promise<string | null> =
         file && file.size > 0
           ? (async () => {
@@ -218,8 +220,8 @@ export async function PUT(
               return stored.publicUrl;
             })()
           : Promise.resolve(
-              imageUrlInput && imageUrlInput.trim()
-                ? imageUrlInput.trim()
+              normalizedFrontInput && isValidProductImageUrl(normalizedFrontInput)
+                ? normalizedFrontInput
                 : hasGalleryFields && Array.isArray(existing.images) && existing.images[0]
                   ? existing.images[0]
                   : null
@@ -269,15 +271,18 @@ export async function PUT(
             const parsedExtras = JSON.parse(extraImageUrlsRaw);
             if (Array.isArray(parsedExtras)) {
               for (const u of parsedExtras) {
-                if (typeof u === 'string' && u.trim() && !nextGallery.includes(u.trim())) {
-                  nextGallery.push(u.trim());
+                const norm = normalizeProductImageUrl(u);
+                if (norm && isValidProductImageUrl(norm) && !nextGallery.includes(norm)) {
+                  nextGallery.push(norm);
                 }
               }
             }
           } catch {
             for (const line of extraImageUrlsRaw.split(/\r?\n/)) {
-              const u = line.trim();
-              if (u && !nextGallery.includes(u)) nextGallery.push(u);
+              const norm = normalizeProductImageUrl(line);
+              if (norm && isValidProductImageUrl(norm) && !nextGallery.includes(norm)) {
+                nextGallery.push(norm);
+              }
             }
           }
         }
