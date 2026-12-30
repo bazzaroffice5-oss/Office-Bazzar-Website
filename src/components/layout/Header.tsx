@@ -91,15 +91,23 @@ export default function Header() {
     { name: 'Careers', href: '/careers' },
   ];
 
+  const isAdminRoute =
+    pathname?.startsWith('/product-admin-panel') ||
+    pathname?.startsWith('/blog-admin-panel') ||
+    pathname?.startsWith('/analytics-admin-panel') ||
+    pathname === '/admin' ||
+    pathname?.startsWith('/admin/');
+  const logoHref = isAdminRoute ? pathname || '/product-admin-panel' : '/';
+
   return (
     <header className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-sm border-b border-gray-100 shadow-sm transition-all">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-[68px] flex items-center justify-between gap-4">
         {/* Left: Official OfficeBazzar Logo */}
         <div className="flex items-center shrink-0">
           <Link
-            href="/"
+            href={logoHref}
             className="flex items-center transition-opacity hover:opacity-95 shrink-0"
-            title="OfficeBazzar – Corporate Procurement"
+            title={isAdminRoute ? 'OfficeBazzar Admin Portal' : 'OfficeBazzar – Corporate Procurement'}
           >
             <Image
               src="/images/officebazzar-logo-transparent.webp"

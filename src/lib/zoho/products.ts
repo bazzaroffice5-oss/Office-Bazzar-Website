@@ -62,25 +62,34 @@ function mergePreservedProductImages(
   if (incomingValid.length === 0) return existingValid;
   if (existingValid.length === 0) return incomingValid;
 
-  const existingTs = existing?.updatedAt ? Date.parse(existing.updatedAt) : 0;
-  const incomingTs = incoming?.updatedAt ? Date.parse(incoming.updatedAt) : 0;
-  const incomingExplicitlyNewer = incomingTs > 0 && existingTs > 0 && incomingTs > existingTs;
+  const existingTs = existing?.updatedAt ? Date.parse(String(existing.updatedAt)) : 0;
+  const incomingTs = incoming?.updatedAt ? Date.parse(String(incoming.updatedAt)) : 0;
+  const validExistingTs = Number.isFinite(existingTs) ? existingTs : 0;
+  const validIncomingTs = Number.isFinite(incomingTs) ? incomingTs : 0;
+  const incomingExplicitlyNewer = validIncomingTs > 0 && validExistingTs > 0 && validIncomingTs > validExistingTs;
+  const incomingOlderOrMissing = validExistingTs > 0 && (validIncomingTs === 0 || validIncomingTs < validExistingTs);
 
   const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
   const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
-  const incomingOnlyLegacy = incomingValid.every(
-    (u) => u.startsWith('/api/products/images/') || u.startsWith('/assets/product')
-  );
+  const existingVer = getMaxCloudinaryVersion(existingValid);
+  const incomingVer = getMaxCloudinaryVersion(incomingValid);
 
-  // Never let a stale Zoho/local path overwrite a durable Cloudinary URL unless incoming is strictly newer
-  if (existingHasCloudinary && incomingOnlyLegacy && !incomingExplicitlyNewer) {
+  // Never let an older or undated Zoho note roll back a newer timestamped record
+  if (incomingOlderOrMissing) {
+    // Only allow incoming if both are Cloudinary and incoming carries a strictly newer upload version
+    if (existingHasCloudinary && incomingHasCloudinary && incomingVer > existingVer) {
+      return incomingValid;
+    }
     return existingValid;
   }
-  // If both are Cloudinary URLs and incoming is not explicitly newer, preserve the higher Cloudinary upload version
+
+  // Never let a non-Cloudinary/legacy path downgrade a durable Cloudinary URL unless incoming is strictly newer
+  if (existingHasCloudinary && !incomingHasCloudinary && !incomingExplicitlyNewer) {
+    return existingValid;
+  }
+  // If both are Cloudinary URLs and incoming is not strictly newer, preserve the higher (or equal existing) Cloudinary upload version
   if (existingHasCloudinary && incomingHasCloudinary && !incomingExplicitlyNewer) {
-    const existingVer = getMaxCloudinaryVersion(existingValid);
-    const incomingVer = getMaxCloudinaryVersion(incomingValid);
-    if (existingVer > incomingVer) {
+    if (existingVer >= incomingVer && existingVer > 0) {
       return existingValid;
     }
   }
@@ -339,14 +348,17 @@ export function updateProductInLiveCache(
 
   // Clean up stale previous identifiers if renamed/changed
   if (previousIdentifiers) {
-    if (previousIdentifiers.slug && previousIdentifiers.slug.toLowerCase().trim() !== cleanSlug) {
-      productBySlugMap.delete(previousIdentifiers.slug.toLowerCase().trim());
+    const prevSlugNorm = String(previousIdentifiers.slug ?? '').toLowerCase().trim();
+    const prevSkuNorm = String(previousIdentifiers.sku ?? '').toUpperCase().trim();
+    const prevIdNorm = String(previousIdentifiers.id ?? '').toLowerCase().trim();
+    if (prevSlugNorm && prevSlugNorm !== cleanSlug) {
+      productBySlugMap.delete(prevSlugNorm);
     }
-    if (previousIdentifiers.sku && previousIdentifiers.sku.toUpperCase().trim() !== cleanSku) {
-      productBySkuMap.delete(previousIdentifiers.sku.toUpperCase().trim());
+    if (prevSkuNorm && prevSkuNorm !== cleanSku) {
+      productBySkuMap.delete(prevSkuNorm);
     }
-    if (previousIdentifiers.id && previousIdentifiers.id.toLowerCase().trim() !== cleanId) {
-      productByIdMap.delete(previousIdentifiers.id.toLowerCase().trim());
+    if (prevIdNorm && prevIdNorm !== cleanId) {
+      productByIdMap.delete(prevIdNorm);
     }
   }
 
@@ -373,12 +385,12 @@ export function updateProductInLiveCache(
 
     const idx = cachedProducts.findIndex(
       (p) =>
-        (cleanId && p.id && p.id.toLowerCase() === cleanId) ||
-        (cleanSku && p.sku && p.sku.toUpperCase() === cleanSku) ||
-        (cleanSlug && p.slug && p.slug.toLowerCase() === cleanSlug) ||
-        (prevId && p.id && p.id.toLowerCase() === prevId) ||
-        (prevSku && p.sku && p.sku.toUpperCase() === prevSku) ||
-        (prevSlug && p.slug && p.slug.toLowerCase() === prevSlug)
+        (cleanId && String(p?.id ?? '').toLowerCase() === cleanId) ||
+        (cleanSku && String(p?.sku ?? '').toUpperCase() === cleanSku) ||
+        (cleanSlug && String(p?.slug ?? '').toLowerCase() === cleanSlug) ||
+        (prevId && String(p?.id ?? '').toLowerCase() === prevId) ||
+        (prevSku && String(p?.sku ?? '').toUpperCase() === prevSku) ||
+        (prevSlug && String(p?.slug ?? '').toLowerCase() === prevSlug)
     );
     if (idx !== -1) {
       cachedProducts[idx] = { ...cachedProducts[idx], ...normalizedProduct };
@@ -577,10 +589,30 @@ async function fetchZohoProductNotes(force = false): Promise<
         if (res && res.data && Array.isArray(res.data) && res.data.length > 0) {
           for (const note of res.data) {
             if (note.Note_Title && typeof note.Note_Title === 'string') {
-              if (note.Note_Title.startsWith('OB_PROD_')) {
+              if (note.Note_Title.startsWith('OB_DEL_')) {
+                const delKey = note.Note_Title.replace(/^OB_DEL_/, '').trim().toUpperCase();
+                if (delKey) inMemoryDeletedSkus.add(delKey);
+                if (note.Note_Content) {
+                  try {
+                    const parsed = JSON.parse(note.Note_Content);
+                    if (parsed && typeof parsed === 'object') {
+                      if (parsed.sku) inMemoryDeletedSkus.add(String(parsed.sku).trim().toUpperCase());
+                      if (parsed.id) inMemoryDeletedSkus.add(String(parsed.id).trim().toUpperCase());
+                      if (parsed.slug) inMemoryDeletedSkus.add(String(parsed.slug).trim().toUpperCase());
+                    }
+                  } catch {
+                    // ignore non-JSON tombstone body
+                  }
+                }
+              } else if (note.Note_Title.startsWith('OB_PROD_')) {
                 const sku = note.Note_Title.replace(/^OB_PROD_/, '').trim().toUpperCase();
                 try {
                   const parsed = JSON.parse(note.Note_Content);
+                  if (parsed && parsed.isDeleted) {
+                    inMemoryDeletedSkus.add(sku);
+                    if (parsed.id) inMemoryDeletedSkus.add(String(parsed.id).trim().toUpperCase());
+                    if (parsed.slug) inMemoryDeletedSkus.add(String(parsed.slug).trim().toUpperCase());
+                  }
                   notesMap.set(sku, { noteId: note.id, product: parsed });
                 } catch {
                   // ignore malformed note
@@ -992,9 +1024,10 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
   // 1. Baseline catalog from catalog.ts (excluding deletedSkus)
   const initialBase = buildInitialCatalog();
   for (const p of initialBase) {
-    const cleanSku = p.sku.toUpperCase();
-    const cleanId = p.id ? p.id.toUpperCase() : '';
-    const cleanSlug = p.slug ? p.slug.toUpperCase() : '';
+    const cleanSku = String(p?.sku ?? '').toUpperCase().trim();
+    if (!cleanSku) continue;
+    const cleanId = String(p?.id ?? '').toUpperCase().trim();
+    const cleanSlug = String(p?.slug ?? '').toUpperCase().trim();
     if (deletedSkus.has(cleanSku) || (cleanId && deletedSkus.has(cleanId)) || (cleanSlug && deletedSkus.has(cleanSlug))) {
       continue;
     }
@@ -1117,7 +1150,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         const cpIdLower = cp.id ? String(cp.id).toLowerCase() : '';
         const cpSlug = cp.slug ? String(cp.slug).toUpperCase() : '';
 
-        if (deletedSkus.has(cleanSku) || (cpId && deletedSkus.has(cpId)) || (cpSlug && deletedSkus.has(cpSlug)) || cp.isDeleted) {
+        if (deletedSkus.has(cleanSku) || inMemoryDeletedSkus.has(cleanSku) || (cpId && (deletedSkus.has(cpId) || inMemoryDeletedSkus.has(cpId))) || (cpSlug && (deletedSkus.has(cpSlug) || inMemoryDeletedSkus.has(cpSlug))) || cp.isDeleted) {
           if (cp.sku) productsMap.delete(String(cp.sku).toUpperCase());
           if (cpIdLower) {
             for (const [s, p] of productsMap.entries()) {
@@ -1128,8 +1161,17 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
           }
           continue;
         }
-        // Skip if already authoritatively provided by Zoho CRM Note
-        if (zohoNotes.has(cleanSku)) continue;
+        const existing = productsMap.get(cleanSku);
+        // If already in Zoho Notes, only skip durable custom when the Zoho note is strictly newer and does not have a lower Cloudinary version
+        if (zohoNotes.has(cleanSku) && existing) {
+          const existingTs = existing.updatedAt ? Date.parse(String(existing.updatedAt)) : 0;
+          const cpTs = cp.updatedAt ? Date.parse(String(cp.updatedAt)) : 0;
+          const existingVer = getMaxCloudinaryVersion(extractValidNormalizedImages(existing));
+          const cpVer = getMaxCloudinaryVersion(extractValidNormalizedImages(cp));
+          if (existingTs >= cpTs && existingVer >= cpVer) {
+            continue;
+          }
+        }
         if (cpIdLower) {
           for (const [s, p] of productsMap.entries()) {
             if (s !== cleanSku && p?.id && String(p.id).toLowerCase() === cpIdLower) {
@@ -1137,7 +1179,6 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
             }
           }
         }
-        const existing = productsMap.get(cleanSku);
         const sanitizedCp = sanitizeProductOverride(cp, existing);
         if (!sanitizedCp) continue;
         const mergedCpImages = mergePreservedProductImages(existing, sanitizedCp);
@@ -1207,14 +1248,24 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         productsMap.set(sUpper, resolved);
       }
 
-      // Apply deleted tombstones
+      // Apply deleted tombstones (match sku, id, or slug)
       for (const d of cloudDeleted) {
+        inMemoryDeletedSkus.add(d);
         productsMap.delete(d);
       }
-
-      // Apply unpublished flags
       for (const [sKey, p] of productsMap.entries()) {
-        if (cloudUnpub.has(sKey) || (p.id && cloudUnpub.has(p.id.toUpperCase()))) {
+        const pId = String(p?.id ?? '').toUpperCase();
+        const pSlug = String(p?.slug ?? '').toUpperCase();
+        if (
+          cloudDeleted.has(sKey) ||
+          inMemoryDeletedSkus.has(sKey) ||
+          (pId && (cloudDeleted.has(pId) || inMemoryDeletedSkus.has(pId))) ||
+          (pSlug && (cloudDeleted.has(pSlug) || inMemoryDeletedSkus.has(pSlug)))
+        ) {
+          productsMap.delete(sKey);
+          continue;
+        }
+        if (cloudUnpub.has(sKey) || (pId && cloudUnpub.has(pId))) {
           p.isActive = false;
           (p as any).publishStatus = 'unpublished';
         }

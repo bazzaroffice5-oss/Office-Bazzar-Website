@@ -5,7 +5,7 @@ import { getProductImage, resolveDurableImageUrlForFilename } from '@/lib/produc
 export const dynamic = 'force-dynamic';
 
 const PLACEHOLDER_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#f8fafc"/><rect x="110" y="110" width="180" height="180" rx="20" fill="#e2e8f0"/><path d="M150 245l42-48 34 36 24-26 30 38H150z" fill="#94a3b8"/><circle cx="172" cy="158" r="14" fill="#94a3b8"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="#f8fafc"/><rect x="24" y="24" width="352" height="352" rx="20" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/><circle cx="200" cy="170" r="52" fill="#eff6ff"/><path d="M168 156l12-16h40l12 16h10a10 10 0 0 1 10 10v36a10 10 0 0 1-10 10h-84a10 10 0 0 1-10-10v-36a10 10 0 0 1 10-10h10z" fill="#ffffff" stroke="#2563eb" stroke-width="5" stroke-linejoin="round"/><circle cx="200" cy="184" r="14" fill="#eff6ff" stroke="#2563eb" stroke-width="5"/><text x="200" y="268" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="700" fill="#0f172a" text-anchor="middle" letter-spacing="2">OFFICEBAZZAR</text><text x="200" y="292" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="600" fill="#64748b" text-anchor="middle" letter-spacing="1">CORPORATE PROCUREMENT</text></svg>';
 
 function placeholderSvgResponse(noStore = false) {
   return new NextResponse(PLACEHOLDER_SVG, {

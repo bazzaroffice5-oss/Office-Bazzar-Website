@@ -1579,7 +1579,21 @@ export default function ProductAdminDashboardClient({
       {/* 1. Official OfficeBazzar Top Navigation Bar */}
       <header className="h-[72px] border-b border-slate-200 bg-white sticky top-0 z-40 px-4 sm:px-6 lg:px-8 flex items-center justify-between shadow-xs">
         <div className="flex items-center gap-4">
-          <Link href="/" className="flex items-center shrink-0" title="Back to Storefront">
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setSelectedCategory('all');
+              setSelectedStatus('all');
+              setCurrentPage(1);
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className="flex items-center shrink-0 cursor-pointer focus:outline-none"
+            title="Product Admin Dashboard Home"
+            aria-label="Product Admin Dashboard Home"
+          >
             <Image
               src="/images/officebazzar-logo-transparent.webp"
               alt="OfficeBazzar Logo"
@@ -1588,7 +1602,7 @@ export default function ProductAdminDashboardClient({
               className="w-[120px] sm:w-[136px] h-auto object-contain"
               priority
             />
-          </Link>
+          </button>
 
           <div className="h-6 w-px bg-slate-200 hidden sm:block" />
 
@@ -2588,11 +2602,24 @@ export default function ProductAdminDashboardClient({
                       {formBackImagePreview && (
                         <div className="product-stage-mint w-14 h-14 rounded-lg border border-[#E2EBE3] overflow-hidden shrink-0 p-1 flex items-center justify-center">
                           <Image
+                            ref={(el) => {
+                              if (el && el.complete && el.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(el, [formBackImagePreview, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
                             src={formBackImagePreview}
                             alt="Back View Preview"
                             width={56}
                             height={56}
                             className="object-contain w-full h-full"
+                            onLoad={(e) => {
+                              if (e.currentTarget.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(e.currentTarget, [formBackImagePreview, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
+                            onError={(e) => {
+                              advanceImageFallbackOnElement(e.currentTarget, [formBackImagePreview, FALLBACK_PRODUCT_IMAGE]);
+                            }}
                           />
                         </div>
                       )}
@@ -2658,11 +2685,24 @@ export default function ProductAdminDashboardClient({
                       {formView3Preview && (
                         <div className="product-stage-mint w-14 h-14 rounded-lg border border-[#E2EBE3] overflow-hidden shrink-0 p-1 flex items-center justify-center">
                           <Image
+                            ref={(el) => {
+                              if (el && el.complete && el.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(el, [formView3Preview, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
                             src={formView3Preview}
                             alt="View 3 Preview"
                             width={56}
                             height={56}
                             className="object-contain w-full h-full"
+                            onLoad={(e) => {
+                              if (e.currentTarget.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(e.currentTarget, [formView3Preview, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
+                            onError={(e) => {
+                              advanceImageFallbackOnElement(e.currentTarget, [formView3Preview, FALLBACK_PRODUCT_IMAGE]);
+                            }}
                           />
                         </div>
                       )}
@@ -2728,11 +2768,24 @@ export default function ProductAdminDashboardClient({
                       {formView4Preview && (
                         <div className="product-stage-mint w-14 h-14 rounded-lg border border-[#E2EBE3] overflow-hidden shrink-0 p-1 flex items-center justify-center">
                           <Image
+                            ref={(el) => {
+                              if (el && el.complete && el.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(el, [formView4Preview, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
                             src={formView4Preview}
                             alt="View 4 Preview"
                             width={56}
                             height={56}
                             className="object-contain w-full h-full"
+                            onLoad={(e) => {
+                              if (e.currentTarget.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(e.currentTarget, [formView4Preview, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
+                            onError={(e) => {
+                              advanceImageFallbackOnElement(e.currentTarget, [formView4Preview, FALLBACK_PRODUCT_IMAGE]);
+                            }}
                           />
                         </div>
                       )}

@@ -392,12 +392,14 @@ function AdminDashboardClientInner({
         </div>
 
         <div className="flex items-center space-x-2">
-          <Link
+          <a
             href="/"
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl transition-colors"
           >
             &larr; View Live Store
-          </Link>
+          </a>
           <button
             onClick={() => {
               setCurrentEditProduct({

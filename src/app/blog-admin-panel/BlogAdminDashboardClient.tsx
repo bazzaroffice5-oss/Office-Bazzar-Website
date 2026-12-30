@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { generateBlogSchemaGraph } from '@/lib/blog-admin/schema-generator';
+import { advanceImageFallbackOnElement, FALLBACK_PRODUCT_IMAGE } from '@/lib/utils/image';
 import {
   LayoutDashboard,
   FileText,
@@ -1414,14 +1415,23 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
             <Menu className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentView('dashboard');
+              setMobileMenuOpen(false);
+            }}
+            className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity focus:outline-none"
+            title="Blog Admin Dashboard Home"
+            aria-label="Blog Admin Dashboard Home"
+          >
             <span className="w-7 h-7 rounded-lg bg-white/10 flex items-center justify-center font-bold text-white text-xs border border-white/20">
               OB
             </span>
             <span className="text-sm font-bold tracking-tight text-white hidden sm:inline">
               OfficeBazzar CMS
             </span>
-          </div>
+          </button>
 
           <span className="text-blue-300/40 hidden sm:inline">|</span>
 
@@ -3028,10 +3038,24 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                       <div className="space-y-3">
                         <div className="relative aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
                           <Image
+                            key={formData.featuredImage.trim()}
+                            ref={(el) => {
+                              if (el && el.complete && el.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(el, [formData.featuredImage.trim(), FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
                             src={formData.featuredImage.trim()}
                             alt={formData.imageAlt || 'Featured image'}
                             fill
                             className="object-cover"
+                            onLoad={(e) => {
+                              if (e.currentTarget.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(e.currentTarget, [formData.featuredImage.trim(), FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
+                            onError={(e) => {
+                              advanceImageFallbackOnElement(e.currentTarget, [formData.featuredImage.trim(), FALLBACK_PRODUCT_IMAGE]);
+                            }}
                           />
                         </div>
                         <div>
@@ -3199,7 +3223,25 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs hover:border-[#004b87] transition-all cursor-pointer group"
                       >
                         <div className="aspect-square relative bg-slate-50">
-                          <Image src={item.url} alt={item.name} fill className="object-cover" />
+                          <Image
+                            ref={(el) => {
+                              if (el && el.complete && el.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(el, [item.url, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
+                            src={item.url}
+                            alt={item.name}
+                            fill
+                            className="object-cover"
+                            onLoad={(e) => {
+                              if (e.currentTarget.naturalWidth === 0) {
+                                advanceImageFallbackOnElement(e.currentTarget, [item.url, FALLBACK_PRODUCT_IMAGE]);
+                              }
+                            }}
+                            onError={(e) => {
+                              advanceImageFallbackOnElement(e.currentTarget, [item.url, FALLBACK_PRODUCT_IMAGE]);
+                            }}
+                          />
                         </div>
                         <div className="p-2 text-[11px] truncate">
                           <p className="font-semibold text-slate-800 truncate">{item.name}</p>
@@ -3226,7 +3268,25 @@ export default function BlogAdminDashboardClient({ initialPosts, username }: Pro
                         <tr key={item.id} className="hover:bg-slate-50/70">
                           <td className="py-2 px-4 w-16">
                             <div className="w-12 h-12 relative rounded-lg overflow-hidden border border-slate-200">
-                              <Image src={item.url} alt={item.name} fill className="object-cover" />
+                              <Image
+                                ref={(el) => {
+                                  if (el && el.complete && el.naturalWidth === 0) {
+                                    advanceImageFallbackOnElement(el, [item.url, FALLBACK_PRODUCT_IMAGE]);
+                                  }
+                                }}
+                                src={item.url}
+                                alt={item.name}
+                                fill
+                                className="object-cover"
+                                onLoad={(e) => {
+                                  if (e.currentTarget.naturalWidth === 0) {
+                                    advanceImageFallbackOnElement(e.currentTarget, [item.url, FALLBACK_PRODUCT_IMAGE]);
+                                  }
+                                }}
+                                onError={(e) => {
+                                  advanceImageFallbackOnElement(e.currentTarget, [item.url, FALLBACK_PRODUCT_IMAGE]);
+                                }}
+                              />
                             </div>
                           </td>
                           <td className="py-3 px-4 font-semibold text-slate-800">{item.name}</td>

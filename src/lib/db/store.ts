@@ -119,29 +119,40 @@ function mergeValidStoreImages(
     return incomingValid;
   }
 
-  const existingTs = existing?.updatedAt ? Date.parse(existing.updatedAt) : 0;
-  const incomingTs = incoming?.updatedAt ? Date.parse(incoming.updatedAt) : 0;
-  const incomingExplicitlyNewer = incomingTs > 0 && existingTs > 0 && incomingTs > existingTs;
-  const timestampsEqualOrMissing = existingTs === 0 || incomingTs === 0 || incomingTs === existingTs;
+  const existingTs = existing?.updatedAt ? Date.parse(String(existing.updatedAt)) : 0;
+  const incomingTs = incoming?.updatedAt ? Date.parse(String(incoming.updatedAt)) : 0;
+  const validExistingTs = Number.isFinite(existingTs) ? existingTs : 0;
+  const validIncomingTs = Number.isFinite(incomingTs) ? incomingTs : 0;
+  const incomingExplicitlyNewer = validIncomingTs > 0 && validExistingTs > 0 && validIncomingTs > validExistingTs;
+  const incomingOlderOrMissing = validExistingTs > 0 && (validIncomingTs === 0 || validIncomingTs < validExistingTs);
+  const timestampsEqualOrMissing = validExistingTs === 0 || validIncomingTs === 0 || validIncomingTs === validExistingTs;
 
   const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
   const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
-  const incomingOnlyLegacy = incomingValid.every(
-    (u) => u.startsWith('/api/products/images/') || u.startsWith('/assets/product')
-  );
+  const existingVer = getMaxStoreCloudinaryVersion(existingValid);
+  const incomingVer = getMaxStoreCloudinaryVersion(incomingValid);
 
-  // Never let a stale local/legacy path overwrite a durable Cloudinary URL unless incoming is strictly newer
-  if (existingHasCloudinary && incomingOnlyLegacy && !incomingExplicitlyNewer) {
+  // Never let an older or undated incoming payload roll back a newer timestamped record
+  if (incomingOlderOrMissing) {
+    if (existingHasCloudinary && incomingHasCloudinary && incomingVer > existingVer) {
+      return incomingValid;
+    }
+    return existingValid;
+  }
+
+  // Never let a non-Cloudinary/legacy path downgrade a durable Cloudinary URL unless incoming is strictly newer
+  if (existingHasCloudinary && !incomingHasCloudinary && !incomingExplicitlyNewer) {
     return existingValid;
   }
   if (existingHasCloudinary && incomingHasCloudinary && !incomingExplicitlyNewer) {
-    const existingVer = getMaxStoreCloudinaryVersion(existingValid);
-    const incomingVer = getMaxStoreCloudinaryVersion(incomingValid);
     if (existingVer > incomingVer) {
       return existingValid;
     }
     if (timestampsEqualOrMissing && incomingVer > existingVer) {
       return incomingValid;
+    }
+    if (existingVer >= incomingVer && existingVer > 0) {
+      return existingValid;
     }
   }
   return incomingValid;

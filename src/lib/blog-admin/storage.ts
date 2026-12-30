@@ -258,6 +258,27 @@ async function fetchZohoBlogStatusNotes(force = false): Promise<{ deleted: Set<s
                 }
               } catch {}
             }
+          } else if (
+            typeof item.Note_Title === 'string' &&
+            (item.Note_Title.startsWith('OB_BLOG_') || item.Note_Title.startsWith('OB_DEL_BLOG_'))
+          ) {
+            const titleSlug = item.Note_Title
+              .replace(/^OB_(?:DEL_)?BLOG_(?:DEL_)?/, '')
+              .toLowerCase()
+              .trim();
+            if (item.Note_Title.startsWith('OB_DEL_BLOG_') || item.Note_Title.startsWith('OB_BLOG_DEL_')) {
+              if (titleSlug) deleted.add(titleSlug);
+            } else if (item.Note_Content) {
+              try {
+                const parsed = JSON.parse(item.Note_Content);
+                const slugVal = String(parsed?.slug ?? titleSlug ?? '').toLowerCase().trim();
+                if (slugVal && (parsed?.isDeleted === true || parsed?.status === 'deleted')) {
+                  deleted.add(slugVal);
+                } else if (slugVal && parsed?.status === 'trash') {
+                  trashed.add(slugVal);
+                }
+              } catch {}
+            }
           }
         }
       }
@@ -385,7 +406,10 @@ export async function getDurableDeletedSlugs(): Promise<Set<string>> {
     cloudinaryLoaded = true;
   } catch {}
 
-  // 4. Only fall back to Zoho CRM Account Notes if Cloudinary store was unavailable
+  // 4. Always union cached Zoho tombstones (zero API cost), and fetch from Zoho if Cloudinary was unavailable
+  if (cachedZohoDeletedBlogs) {
+    cachedZohoDeletedBlogs.forEach((s) => deletedSet.add(s));
+  }
   if (!cloudinaryLoaded) {
     try {
       const { deleted } = await fetchZohoBlogStatusNotes();
@@ -410,6 +434,9 @@ export async function getDurableTrashedSlugs(): Promise<Set<string>> {
     cloudinaryLoaded = true;
   } catch {}
 
+  if (cachedZohoTrashedBlogs) {
+    cachedZohoTrashedBlogs.forEach((s) => trashedSet.add(s));
+  }
   if (!cloudinaryLoaded) {
     try {
       const { trashed } = await fetchZohoBlogStatusNotes();
