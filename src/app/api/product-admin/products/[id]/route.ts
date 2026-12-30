@@ -400,17 +400,19 @@ export async function PUT(
         revalidatePath(`/product/${saved.slug}`);
         revalidatePath(`/products/${saved.slug}`);
       }
-      if (saved.sku) {
-        revalidatePath(`/product/${saved.sku.toLowerCase()}`);
-        revalidatePath(`/products/${saved.sku.toLowerCase()}`);
+      if (saved?.sku) {
+        const savedSkuLower = String(saved.sku).toLowerCase();
+        revalidatePath(`/product/${savedSkuLower}`);
+        revalidatePath(`/products/${savedSkuLower}`);
       }
-      if (existing?.slug && existing.slug !== saved.slug) {
+      if (existing?.slug && existing.slug !== saved?.slug) {
         revalidatePath(`/product/${existing.slug}`);
         revalidatePath(`/products/${existing.slug}`);
       }
-      if (existing?.sku && existing.sku.toLowerCase() !== saved.sku.toLowerCase()) {
-        revalidatePath(`/product/${existing.sku.toLowerCase()}`);
-        revalidatePath(`/products/${existing.sku.toLowerCase()}`);
+      if (existing?.sku && String(existing.sku).toLowerCase() !== String(saved?.sku ?? '').toLowerCase()) {
+        const existingSkuLower = String(existing.sku).toLowerCase();
+        revalidatePath(`/product/${existingSkuLower}`);
+        revalidatePath(`/products/${existingSkuLower}`);
       }
     } catch (revalidateErr) {
       console.warn('[Product Admin] Revalidation notice:', revalidateErr);
@@ -458,9 +460,9 @@ async function resolveProductForDeletion(rawId: string): Promise<Product> {
 
   const baseline = INITIAL_PRODUCTS.find(
     (p) =>
-      (p.id && p.id.toLowerCase() === cleanLower) ||
-      (p.sku && p.sku.toUpperCase() === cleanUpper) ||
-      (p.slug && p.slug.toLowerCase() === cleanLower)
+      String(p?.id ?? '').toLowerCase() === cleanLower ||
+      String(p?.sku ?? '').toUpperCase() === cleanUpper ||
+      String(p?.slug ?? '').toLowerCase() === cleanLower
   );
   if (baseline) return baseline;
 
@@ -549,9 +551,10 @@ export async function DELETE(
         revalidatePath(`/product/${existing.slug}`);
         revalidatePath(`/products/${existing.slug}`);
       }
-      if (existing.sku) {
-        revalidatePath(`/product/${existing.sku.toLowerCase()}`);
-        revalidatePath(`/products/${existing.sku.toLowerCase()}`);
+      if (existing?.sku) {
+        const existingSkuLower = String(existing.sku).toLowerCase();
+        revalidatePath(`/product/${existingSkuLower}`);
+        revalidatePath(`/products/${existingSkuLower}`);
       }
     } catch (revalidateErr) {
       console.warn('[Product Admin] Revalidation notice:', revalidateErr);

@@ -95,8 +95,8 @@ function pickAboutBulletIconKey(
   text: string,
   usedKeys: Set<AboutIconKey>
 ): AboutIconKey {
-  const h = highlight.trim().toLowerCase();
-  const combined = `${h} ${text.toLowerCase()}`;
+  const h = String(highlight ?? '').trim().toLowerCase();
+  const combined = `${h} ${String(text ?? '').toLowerCase()}`;
 
   const matchSemantic = (source: string): AboutIconKey | null => {
     if (/\b(workflow|utility|essential|stationery|application)\b/.test(source)) return 'workflow';

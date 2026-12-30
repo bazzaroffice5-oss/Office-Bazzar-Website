@@ -215,9 +215,9 @@ export default function RequestQuoteClient() {
     const validItems: PhotoItem[] = [];
 
     for (const file of incoming) {
-      const ext = '.' + file.name.split('.').pop()?.toLowerCase();
+      const ext = '.' + String(file?.name ?? '').split('.').pop()?.toLowerCase();
       const isValidType =
-        ALLOWED_TYPES.includes(file.type.toLowerCase()) ||
+        ALLOWED_TYPES.includes(String(file?.type ?? '').toLowerCase()) ||
         ALLOWED_EXTS.includes(ext);
 
       if (!isValidType) {

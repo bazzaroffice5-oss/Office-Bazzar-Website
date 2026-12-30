@@ -758,7 +758,7 @@ export default function BazzarAIChatbot() {
 }
 
 function getActionIcon(action: string) {
-  const lower = action.toLowerCase();
+  const lower = String(action ?? '').toLowerCase();
   if (lower.includes('find') || lower.includes('product') || lower.includes('search')) {
     return <Search className="w-3 h-3 text-blue-700" />;
   }

@@ -281,7 +281,7 @@ export default function ProductAdminDashboardClient({
   const serializeAboutBullets = (bullets: AboutThisItemBullet[]): string[] => {
     return bullets
       .map((b) => {
-        const h = b.highlight.trim().toUpperCase();
+        const h = String(b?.highlight ?? '').trim().toUpperCase();
         const t = b.text.trim();
         if (!t) return '';
         return h ? `${h} :- ${t}` : t;
@@ -407,7 +407,7 @@ export default function ProductAdminDashboardClient({
     onlyEmptyOrGeneric = false
   ) => {
     const staleLockedKeys = formSpecRows
-      .map((row) => ({ key: row.key.trim().toLowerCase(), value: (row.value || '').trim() }))
+      .map((row) => ({ key: String(row?.key ?? '').trim().toLowerCase(), value: String(row?.value ?? '').trim() }))
       .filter((row) => row.key && Boolean(lockedSpecKeys[row.key]) && isPlaceholderSpecValue(row.value))
       .map((row) => row.key);
 
@@ -430,7 +430,7 @@ export default function ProductAdminDashboardClient({
       for (const row of prev) {
         const rawKey = row.key.trim();
         if (!rawKey) continue;
-        const lowerKey = rawKey.toLowerCase();
+        const lowerKey = String(rawKey ?? '').toLowerCase();
         const canonicalKey = presetCasingMap.get(lowerKey) || rawKey;
         const cleanedVal = cleanSpecValue(row.value || '');
         const existingPos = seen.get(lowerKey);
@@ -448,7 +448,7 @@ export default function ProductAdminDashboardClient({
       // 2. Apply analyzed values while preserving genuine locked manual edits
       // (stale placeholder values are always cleared/replaced even if previously locked)
       for (const specKey of SPEC_PRESETS) {
-        const lowerKey = specKey.toLowerCase();
+        const lowerKey = String(specKey ?? '').toLowerCase();
         const isLocked = Boolean(lockedSpecKeys[lowerKey]);
         const existingIdx = seen.get(lowerKey);
         const rawDerived = analyzed[specKey as keyof typeof analyzed] || '';
@@ -624,7 +624,7 @@ export default function ProductAdminDashboardClient({
             !currentBrandTrim ||
             /^office\s*bazzar$/i.test(currentBrandTrim) ||
             isGenericSpecPlaceholder(currentBrandTrim);
-          const lockedBrandRow = formSpecRows.find((r) => r.key.trim().toLowerCase() === 'brand');
+          const lockedBrandRow = formSpecRows.find((r) => String(r?.key ?? '').trim().toLowerCase() === 'brand');
           const brandLockedToReal =
             Boolean(lockedSpecKeys['brand']) &&
             Boolean(lockedBrandRow?.value.trim()) &&
@@ -870,9 +870,9 @@ export default function ProductAdminDashboardClient({
   const selectedSubcategoryValue = useMemo(() => {
     if (!formSubcategoryName.trim()) return '';
     const available = SUBCATEGORIES_BY_CATEGORY[formCategoryId] || [];
-    const query = formSubcategoryName.trim().toLowerCase();
+    const query = String(formSubcategoryName ?? '').trim().toLowerCase();
     const matched = available.find(
-      (sub) => sub.name.toLowerCase() === query || sub.id.toLowerCase() === query
+      (sub) => String(sub?.name ?? '').toLowerCase() === query || String(sub?.id ?? '').toLowerCase() === query
     );
     if (matched) {
       return matched.name;
@@ -884,15 +884,15 @@ export default function ProductAdminDashboardClient({
   const filteredProducts = useMemo(() => {
     let result = products;
 
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+    if (String(searchQuery ?? '').trim()) {
+      const q = String(searchQuery ?? '').toLowerCase().trim();
       result = result.filter(
         (p) =>
-          (p.name || '').toLowerCase().includes(q) ||
-          (p.sku || '').toLowerCase().includes(q) ||
-          (p.brandName || '').toLowerCase().includes(q) ||
-          (p.categoryName || '').toLowerCase().includes(q) ||
-          (p.subcategoryName || '').toLowerCase().includes(q)
+          String(p?.name ?? '').toLowerCase().includes(q) ||
+          String(p?.sku ?? '').toLowerCase().includes(q) ||
+          String(p?.brandName ?? '').toLowerCase().includes(q) ||
+          String(p?.categoryName ?? '').toLowerCase().includes(q) ||
+          String(p?.subcategoryName ?? '').toLowerCase().includes(q)
       );
     }
 
@@ -1170,8 +1170,8 @@ export default function ProductAdminDashboardClient({
       `${p.name || ''} ${resolved.name} ${p.subcategoryName || ''}`
     );
     for (const preset of SPEC_PRESETS) {
-      const lower = preset.toLowerCase();
-      const idx = mergedInitSpecs.findIndex((r) => r.key.trim().toLowerCase() === lower);
+      const lower = String(preset ?? '').toLowerCase();
+      const idx = mergedInitSpecs.findIndex((r) => String(r?.key ?? '').trim().toLowerCase() === lower);
       if (idx !== -1) {
         const existingVal = mergedInitSpecs[idx].value;
         if (!isPlaceholderSpecValue(existingVal)) {
@@ -1276,8 +1276,8 @@ export default function ProductAdminDashboardClient({
       sku: cleanSku,
       categoryId: formCategoryId,
       categoryName: formCategoryName,
-      subcategoryId: formSubcategoryName.trim()
-        ? formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      subcategoryId: String(formSubcategoryName ?? '').trim()
+        ? String(formSubcategoryName ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
         : undefined,
       subcategoryName: formSubcategoryName.trim() || undefined,
       brandId: '',
@@ -1317,7 +1317,7 @@ export default function ProductAdminDashboardClient({
     formData.append('categoryId', formCategoryId);
     formData.append('categoryName', formCategoryName);
     if (formSubcategoryName.trim()) {
-      formData.append('subcategoryId', formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+      formData.append('subcategoryId', String(formSubcategoryName ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
       formData.append('subcategoryName', formSubcategoryName.trim());
     }
     formData.append('brandName', formBrand.trim());
@@ -1360,7 +1360,7 @@ export default function ProductAdminDashboardClient({
     // 1. Instant optimistic insert & immediate modal close (zero UI lag)
     deletedKeysRef.current.delete(cleanSku);
     deletedKeysRef.current.delete(tempId.toLowerCase());
-    setProducts((prev) => [optimisticProduct, ...prev.filter((p) => p.sku.toUpperCase() !== cleanSku)]);
+    setProducts((prev) => [optimisticProduct, ...prev.filter((p) => String(p?.sku ?? '').toUpperCase() !== cleanSku)]);
     setCurrentPage(1);
     setIsAddModalOpen(false);
     showToast('success', `Added "${trimmedName}" (${cleanSku}) — saving to live catalog...`);
@@ -1381,7 +1381,7 @@ export default function ProductAdminDashboardClient({
       }
 
       setProducts((prev) =>
-        prev.map((p) => (p.id === tempId || p.sku.toUpperCase() === cleanSku ? data.product : p))
+        prev.map((p) => (p.id === tempId || String(p?.sku ?? '').toUpperCase() === cleanSku ? data.product : p))
       );
       const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
       showToast('success', `Product "${trimmedName}" published live${imgNote}!`);
@@ -1411,7 +1411,7 @@ export default function ProductAdminDashboardClient({
     formData.append('categoryId', formCategoryId);
     formData.append('categoryName', formCategoryName);
     if (formSubcategoryName.trim()) {
-      formData.append('subcategoryId', formSubcategoryName.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+      formData.append('subcategoryId', String(formSubcategoryName ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
       formData.append('subcategoryName', formSubcategoryName.trim());
     }
     formData.append('brandName', formBrand.trim());
@@ -1524,8 +1524,8 @@ export default function ProductAdminDashboardClient({
     if (!deletingProduct) return;
 
     const target = deletingProduct;
-    const targetIdLower = (target.id || '').toLowerCase();
-    const targetSkuUpper = (target.sku || '').toUpperCase();
+    const targetIdLower = String(target?.id ?? '').toLowerCase();
+    const targetSkuUpper = String(target?.sku ?? '').toUpperCase();
 
     // Capture original position for clean rollback only if server rejects
     let originalIndex = -1;
@@ -2970,7 +2970,7 @@ export default function ProductAdminDashboardClient({
                 <div className="flex flex-wrap gap-1.5">
                   {SPEC_PRESETS.map((preset) => {
                     const exists = formSpecRows.some(
-                      (r) => r.key.trim().toLowerCase() === preset.toLowerCase()
+                      (r) => String(r?.key ?? '').trim().toLowerCase() === String(preset ?? '').toLowerCase()
                     );
                     return (
                       <button
@@ -2993,7 +2993,7 @@ export default function ProductAdminDashboardClient({
                 {formSpecRows.length > 0 && (
                   <div className="border border-slate-200 rounded-2xl p-3 bg-slate-50 space-y-2">
                     {formSpecRows.map((row, idx) => {
-                      const lowerKey = row.key.trim().toLowerCase();
+                      const lowerKey = String(row?.key ?? '').trim().toLowerCase();
                       const isLocked = Boolean(lowerKey && lockedSpecKeys[lowerKey]);
                       return (
                         <div key={idx} className="grid grid-cols-12 gap-2 items-center">

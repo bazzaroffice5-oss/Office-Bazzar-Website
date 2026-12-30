@@ -200,7 +200,7 @@ function AdminDashboardClientInner({
       return false;
     }
     if (quotationSearch.trim()) {
-      const term = quotationSearch.toLowerCase().trim();
+      const term = String(quotationSearch ?? '').toLowerCase().trim();
       return (
         String(q.quotationNumber ?? '').toLowerCase().includes(term) ||
         String(q.companyName ?? '').toLowerCase().includes(term) ||
@@ -1014,10 +1014,10 @@ function AdminDashboardClientInner({
                       const pdfUrl = `/api/admin/quotations/${encodeURIComponent(q.quotationNumber)}/pdf`;
                       const isMarketing =
                         (q.assignedTo && /marketing/i.test(q.assignedTo)) ||
-                        (q.assignedEmail && q.assignedEmail.toLowerCase().includes('marketing'));
+                        String(q?.assignedEmail ?? '').toLowerCase().includes('marketing');
                       const isSales =
                         (q.assignedTo && /sales/i.test(q.assignedTo)) ||
-                        (q.assignedEmail && q.assignedEmail.toLowerCase().includes('sales'));
+                        String(q?.assignedEmail ?? '').toLowerCase().includes('sales');
                       return (
                         <tr key={q.id} className="hover:bg-slate-50/60 transition-colors">
                           <td className="py-3 px-4 font-mono font-bold text-red-600 whitespace-nowrap">
