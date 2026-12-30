@@ -5,7 +5,7 @@ import { createZohoProduct, updateProductInLiveCache, isDefacementText } from '@
 import { saveProduct, getAllAdminProducts, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage } from '@/lib/products/image-store';
 import { isOversizedInlineBase64Image } from '@/lib/products/custom-store';
-import { buildSimpleProductDescription, isValidProductImageUrl, normalizeProductImageUrl } from '@/lib/utils/image';
+import { buildSimpleProductDescription, isValidProductImageUrl, normalizeProductImageUrl, getVerifiedSkuFallbackImages } from '@/lib/utils/image';
 import { Product } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -68,11 +68,12 @@ export async function GET(request: NextRequest) {
             .filter((u) => Boolean(u) && isValidProductImageUrl(u) && !u.includes('placeholder-product.svg') && !u.startsWith('blob:'))
         )
       );
+      const resolvedImages = validImages.length > 0 ? validImages : getVerifiedSkuFallbackImages(p);
       return {
         ...p,
-        images: validImages,
-        image: validImages[0] || '',
-        imageUrl: validImages[0] || '',
+        images: resolvedImages,
+        image: resolvedImages[0] || '',
+        imageUrl: resolvedImages[0] || '',
       };
     });
 
