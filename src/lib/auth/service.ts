@@ -89,19 +89,31 @@ export function isValidEmailAddress(email?: unknown): email is string {
   return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmed);
 }
 
+const CORE_ADMIN_EMAILS = [
+  'sales4@officebazzar.com',
+  'marketing@officebazzar.com',
+] as const;
+
 export function getAdminAllowedEmails(): string[] {
-  return (
-    process.env.ALLOWED_ADMIN_EMAILS ||
-    process.env.ADMIN_ALLOWED_EMAILS ||
-    'sales4@officebazzar.com,marketing@officebazzar.com'
-  )
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
+  const envEmails = [
+    process.env.ALLOWED_ADMIN_EMAILS,
+    process.env.ADMIN_ALLOWED_EMAILS,
+    process.env.ADMIN_EMAIL,
+  ]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .flatMap((raw) =>
+      raw
+        .split(/[,;\s]+/)
+        .map((e) => e.replace(/^["']+|["']+$/g, '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+
+  return Array.from(new Set([...CORE_ADMIN_EMAILS, ...envEmails]));
 }
 
 export function isAdminEmailAddress(email: string): boolean {
-  const clean = email.trim().toLowerCase();
+  const clean = String(email ?? '').trim().toLowerCase();
+  if (!clean) return false;
   return getAdminAllowedEmails().includes(clean);
 }
 
