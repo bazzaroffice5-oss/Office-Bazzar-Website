@@ -38,7 +38,7 @@ export {
   CATEGORY_MAP,
   isProductInSubcategory,
 };
-import { getProductsFromZoho, getCachedProductBySlug, getCachedProductById, isZohoCacheSynced, getZohoDeletedSkus, recordZohoDeletedSku, isSkuOrIdDeleted, sanitizeProductOverride } from '@/lib/zoho/products';
+import { getProductsFromZoho, getCachedProductBySlug, getCachedProductById, isZohoCacheSynced, getZohoDeletedSkus, recordZohoDeletedSku, isSkuOrIdDeleted, sanitizeProductOverride, updateProductInLiveCache } from '@/lib/zoho/products';
 import {
   getAllQuotationsFromZoho,
   getQuoteByReferenceFromZoho,
@@ -106,16 +106,23 @@ function getMaxStoreCloudinaryVersion(urls: string[]): number {
 
 function mergeValidStoreImages(
   existing: Partial<Product> | null | undefined,
-  incoming: Partial<Product> | null | undefined
+  incoming: Partial<Product> | null | undefined,
+  preferIncomingAuthoritative = false
 ): string[] {
   const existingValid = extractValidStoreImages(existing);
   const incomingValid = extractValidStoreImages(incoming);
   if (incomingValid.length === 0) return existingValid;
   if (existingValid.length === 0) return incomingValid;
 
+  // Authoritative local disk / explicit admin saves always win when they carry a valid image
+  if (preferIncomingAuthoritative) {
+    return incomingValid;
+  }
+
   const existingTs = existing?.updatedAt ? Date.parse(existing.updatedAt) : 0;
   const incomingTs = incoming?.updatedAt ? Date.parse(incoming.updatedAt) : 0;
   const incomingExplicitlyNewer = incomingTs > 0 && existingTs > 0 && incomingTs > existingTs;
+  const timestampsEqualOrMissing = existingTs === 0 || incomingTs === 0 || incomingTs === existingTs;
 
   const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
   const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
@@ -132,6 +139,9 @@ function mergeValidStoreImages(
     const incomingVer = getMaxStoreCloudinaryVersion(incomingValid);
     if (existingVer > incomingVer) {
       return existingValid;
+    }
+    if (timestampsEqualOrMissing && incomingVer > existingVer) {
+      return incomingValid;
     }
   }
   return incomingValid;
@@ -634,7 +644,7 @@ async function syncCustomProducts(force = false) {
         }
       }
 
-      const mergedImages = mergeValidStoreImages(existingEntry, sanitizedDp);
+      const mergedImages = mergeValidStoreImages(existingEntry, sanitizedDp, isAuthoritativeDisk);
 
       const mergedSpecs = mergeProductSpecifications(
         existingEntry.specifications,
@@ -661,14 +671,25 @@ async function syncCustomProducts(force = false) {
         image: mergedImages[0] || '',
         imageUrl: mergedImages[0] || '',
       } as Product;
+      if (isAuthoritativeDisk) {
+        updateProductInLiveCache(storeState.productsList[idx]);
+      }
     } else {
-      storeState.productsList.unshift({
+      const normalizedNewImages = extractValidStoreImages(sanitizedDp);
+      const insertedProduct = {
         ...sanitizedDp,
         name: cleanProductName(sanitizedDp.name),
         isActive: dpIsActive,
         publishStatus: dpPublishStatus,
         status: dpIsActive ? 'active' : dpPublishStatus,
-      } as Product);
+        images: normalizedNewImages,
+        image: normalizedNewImages[0] || '',
+        imageUrl: normalizedNewImages[0] || '',
+      } as Product;
+      storeState.productsList.unshift(insertedProduct);
+      if (isAuthoritativeDisk) {
+        updateProductInLiveCache(insertedProduct);
+      }
     }
   };
 

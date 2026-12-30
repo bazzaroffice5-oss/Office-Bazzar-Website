@@ -114,16 +114,27 @@ export function normalizeProductImageUrl(rawUrl: unknown): string {
  * so replacing an image in Admin immediately invalidates Chrome, Edge, and proxy caches.
  */
 export function getProductImageVersionToken(
-  product?: { updatedAt?: string | null; modifiedTime?: string | null } | null
+  product?: { updatedAt?: string | null; modifiedTime?: string | null; images?: unknown; imageUrl?: unknown; image?: unknown } | null
 ): string | undefined {
   const raw = product?.updatedAt || product?.modifiedTime;
-  if (!raw || typeof raw !== 'string') return undefined;
-  const ms = Date.parse(raw);
-  if (!Number.isNaN(ms) && ms > 0) {
-    return String(Math.floor(ms / 1000));
+  if (raw && typeof raw === 'string') {
+    const ms = Date.parse(raw);
+    if (!Number.isNaN(ms) && ms > 0) {
+      return String(Math.floor(ms / 1000));
+    }
+    const clean = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16);
+    if (clean) return clean;
   }
-  const clean = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16);
-  return clean || undefined;
+  // Fallback: extract Cloudinary /upload/v<timestamp>/ version when updatedAt is missing
+  const firstImg =
+    (Array.isArray(product?.images) && typeof product.images[0] === 'string' ? product.images[0] : '') ||
+    (typeof product?.imageUrl === 'string' ? product.imageUrl : '') ||
+    (typeof product?.image === 'string' ? product.image : '');
+  const cldMatch = firstImg.match(/res\.cloudinary\.com\/[^/]+\/image\/upload\/v(\d+)\//i);
+  if (cldMatch?.[1]) {
+    return cldMatch[1];
+  }
+  return undefined;
 }
 
 export function getVersionedImageUrl(

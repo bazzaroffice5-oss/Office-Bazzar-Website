@@ -911,7 +911,17 @@ async function flushZohoNoteSyncQueue(): Promise<void> {
 export function enqueueZohoProductNoteSync(product: Partial<Product>): { queued: boolean } {
   const cleanSku = (product.sku || '').trim().toUpperCase();
   if (!cleanSku) return { queued: false };
-  pendingZohoNoteSyncMap.set(cleanSku, { product: { ...product, sku: cleanSku }, retries: 0 });
+  const stampedProduct: Partial<Product> = {
+    ...product,
+    sku: cleanSku,
+    updatedAt: product.updatedAt || new Date().toISOString(),
+  };
+  pendingZohoNoteSyncMap.set(cleanSku, { product: stampedProduct, retries: 0 });
+  // Keep in-memory notes cache warm with the latest admin save so a rapid "Sync Zoho CRM" never reverts it
+  if (cachedNotesMap) {
+    const prevNote = cachedNotesMap.get(cleanSku);
+    cachedNotesMap.set(cleanSku, { noteId: prevNote?.noteId || `pending-${cleanSku}`, product: stampedProduct });
+  }
   scheduleZohoNoteFlush(1500);
   return { queued: true };
 }
@@ -996,6 +1006,14 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
     let zohoNotes = new Map<string, { noteId: string; product: Partial<Product> & { isDeleted?: boolean } }>();
     try {
       zohoNotes = await fetchZohoProductNotes(forceRefresh);
+      // Overlay any in-flight pending Admin edits so "Sync Zoho CRM" never rolls back unsynced/429-backed-off saves
+      for (const [pendingSku, pendingEntry] of pendingZohoNoteSyncMap.entries()) {
+        const existingNote = zohoNotes.get(pendingSku);
+        zohoNotes.set(pendingSku, {
+          noteId: existingNote?.noteId || `pending-${pendingSku}`,
+          product: pendingEntry.product,
+        });
+      }
       for (const [sku, item] of zohoNotes.entries()) {
         if (!item || !item.product || typeof item.product !== 'object') continue;
         const cleanSku = String(sku ?? '').toUpperCase().trim();
