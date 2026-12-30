@@ -343,22 +343,23 @@ export async function getCustomProductBySlugDurable(slug: string): Promise<Durab
   // 2. Fast in-memory cache check
   if (cachedDurableProducts) {
     const found = cachedDurableProducts.find(
-      (p) => p.slug.toLowerCase() === clean && !p.isDeleted
+      (p) => Boolean(p) && String(p.slug ?? '').toLowerCase() === clean && !p.isDeleted
     );
     if (found) return found;
   }
 
   // 3. Fallback to full load
   const all = await loadDurableCustomProducts();
-  return all.find((p) => p.slug.toLowerCase() === clean && !p.isDeleted) || null;
+  return all.find((p) => Boolean(p) && String(p.slug ?? '').toLowerCase() === clean && !p.isDeleted) || null;
 }
 
 /**
  * Direct targeted lookup by ID or SKU without loading the entire custom catalog
  */
 export async function getCustomProductByIdDurable(idOrSku: string): Promise<DurableProduct | null> {
-  const clean = idOrSku.toLowerCase().trim();
-  const cleanUpper = idOrSku.toUpperCase().trim();
+  const clean = String(idOrSku ?? '').toLowerCase().trim();
+  const cleanUpper = String(idOrSku ?? '').toUpperCase().trim();
+  if (!clean) return null;
 
   // 1. Direct single KV lookup (authoritative real-time, ~15ms)
   try {
@@ -381,7 +382,8 @@ export async function getCustomProductByIdDurable(idOrSku: string): Promise<Dura
   if (cachedDurableProducts) {
     const found = cachedDurableProducts.find(
       (p) =>
-        (p.id.toLowerCase() === clean || (p.sku && p.sku.toUpperCase() === cleanUpper)) &&
+        Boolean(p) &&
+        (String(p.id ?? '').toLowerCase() === clean || String(p.sku ?? '').toUpperCase() === cleanUpper) &&
         !p.isDeleted
     );
     if (found) return found;
@@ -392,7 +394,8 @@ export async function getCustomProductByIdDurable(idOrSku: string): Promise<Dura
   return (
     all.find(
       (p) =>
-        (p.id.toLowerCase() === clean || (p.sku && p.sku.toUpperCase() === cleanUpper)) &&
+        Boolean(p) &&
+        (String(p.id ?? '').toLowerCase() === clean || String(p.sku ?? '').toUpperCase() === cleanUpper) &&
         !p.isDeleted
     ) || null
   );

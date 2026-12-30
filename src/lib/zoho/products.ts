@@ -716,7 +716,7 @@ async function saveZohoProductNote(
         (item.product as any)?.id?.toUpperCase() === cleanSku ||
         (item.product as any)?.sku?.toUpperCase() === cleanSku ||
         (item.product as any)?.slug?.toUpperCase() === cleanSku ||
-        (product.id && (item.product as any)?.id?.toLowerCase() === product.id.toLowerCase())
+        (product.id && String((item.product as any)?.id ?? '').toLowerCase() === String(product.id).toLowerCase())
       ) {
         existing = item;
         break;

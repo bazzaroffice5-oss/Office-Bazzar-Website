@@ -1230,6 +1230,19 @@ export default function ProductAdminDashboardClient({
     }
   };
 
+  const formatSafeToastError = (rawErr: unknown, fallback: string): string => {
+    const msg =
+      typeof rawErr === 'string'
+        ? rawErr.trim()
+        : rawErr instanceof Error
+          ? rawErr.message.trim()
+          : '';
+    if (!msg || /cannot read properties of (?:undefined|null)|is not a function|typeerror/i.test(msg)) {
+      return fallback;
+    }
+    return msg;
+  };
+
   const handleSaveNewProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = formName.trim();
@@ -1376,7 +1389,7 @@ export default function ProductAdminDashboardClient({
       const data = await res.json();
       if (!res.ok || !data.success || !data.product) {
         setProducts((prev) => prev.filter((p) => p.id !== tempId));
-        showToast('error', data.error || `Failed to save "${trimmedName}". Entry reverted.`);
+        showToast('error', formatSafeToastError(data?.error, `Failed to save "${trimmedName}". Entry reverted.`));
         return;
       }
 
@@ -1385,9 +1398,9 @@ export default function ProductAdminDashboardClient({
       );
       const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
       showToast('success', `Product "${trimmedName}" published live${imgNote}!`);
-    } catch {
+    } catch (err) {
       setProducts((prev) => prev.filter((p) => p.id !== tempId));
-      showToast('error', `Network error creating "${trimmedName}". Entry reverted.`);
+      showToast('error', formatSafeToastError(err, `Unable to publish "${trimmedName}". Please retry.`));
     } finally {
       setSaving(false);
     }
@@ -1501,7 +1514,7 @@ export default function ProductAdminDashboardClient({
         setProducts((prev) =>
           prev.map((p) => (p.id === target.id || p.sku === target.sku ? target : p))
         );
-        showToast('error', data.error || `Failed to update "${trimmedName}". Reverted.`);
+        showToast('error', formatSafeToastError(data?.error, `Failed to update "${trimmedName}". Reverted.`));
         return;
       }
 
@@ -1510,11 +1523,11 @@ export default function ProductAdminDashboardClient({
       );
       const imgNote = data.imageProcessing?.badgeText ? ` (${data.imageProcessing.badgeText})` : '';
       showToast('success', `Product "${trimmedName}" saved & published live${imgNote}!`);
-    } catch {
+    } catch (err) {
       setProducts((prev) =>
         prev.map((p) => (p.id === target.id || p.sku === target.sku ? target : p))
       );
-      showToast('error', `Network error updating "${trimmedName}". Reverted.`);
+      showToast('error', formatSafeToastError(err, `Unable to update "${trimmedName}". Please retry.`));
     } finally {
       setSaving(false);
     }

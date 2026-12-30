@@ -1198,15 +1198,18 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
 export const getProductById = cache(async (id: string): Promise<Product | null> => {
   if (!id || typeof id !== 'string') return null;
   const cleanId = id.trim();
-  if (localDeletedKeys.has(cleanId.toUpperCase())) return null;
+  const cleanIdLower = cleanId.toLowerCase();
+  const cleanIdUpper = cleanId.toUpperCase();
+  if (localDeletedKeys.has(cleanIdUpper)) return null;
 
   // Fast path: check warm in-memory storeState immediately when recently mutated or already populated
   const fastWarm = storeState.productsList.find(
     (p) =>
-      (p.id.toLowerCase() === cleanId.toLowerCase() ||
-        p.sku.toLowerCase() === cleanId.toLowerCase() ||
-        p.slug.toLowerCase() === cleanId.toLowerCase() ||
-        ((p as any).zohoProductId && (p as any).zohoProductId === cleanId)) &&
+      Boolean(p) &&
+      (String(p.id ?? '').toLowerCase() === cleanIdLower ||
+        String(p.sku ?? '').toLowerCase() === cleanIdLower ||
+        String(p.slug ?? '').toLowerCase() === cleanIdLower ||
+        ((p as any).zohoProductId && String((p as any).zohoProductId) === cleanId)) &&
       !(p as any).isDeleted &&
       !isLocallyDeleted(p)
   );
@@ -1215,7 +1218,7 @@ export const getProductById = cache(async (id: string): Promise<Product | null> 
   }
 
   const deletedSkus = await getZohoDeletedSkus();
-  if (deletedSkus.has(cleanId.toUpperCase())) return null;
+  if (deletedSkus.has(cleanIdUpper)) return null;
 
   // 1. Authoritative: Ensure catalog has been synchronized with Zoho CRM Notes first
   await ensureCatalogSynced(false);
@@ -1250,14 +1253,15 @@ export const getProductById = cache(async (id: string): Promise<Product | null> 
 
   const product = pool.find(
     (p) =>
-      (p.id.toLowerCase() === cleanId.toLowerCase() ||
-        p.sku.toLowerCase() === cleanId.toLowerCase() ||
-        p.slug.toLowerCase() === cleanId.toLowerCase() ||
-        ((p as any).zohoProductId && (p as any).zohoProductId === cleanId)) &&
+      Boolean(p) &&
+      (String(p.id ?? '').toLowerCase() === cleanIdLower ||
+        String(p.sku ?? '').toLowerCase() === cleanIdLower ||
+        String(p.slug ?? '').toLowerCase() === cleanIdLower ||
+        ((p as any).zohoProductId && String((p as any).zohoProductId) === cleanId)) &&
       !(p as any).isDeleted &&
-      !deletedSkus.has(p.sku.toUpperCase()) &&
-      (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-      (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
+      !deletedSkus.has(String(p.sku ?? '').toUpperCase()) &&
+      (!p.id || !deletedSkus.has(String(p.id).toUpperCase())) &&
+      (!p.slug || !deletedSkus.has(String(p.slug).toUpperCase()))
   );
 
   if (product && product.sku) {
@@ -1565,17 +1569,19 @@ export async function getAllAdminProducts(forceRefresh = false): Promise<Product
 export async function saveProduct(productData: Partial<Product>): Promise<Product> {
   invalidateCatalogMemoCaches();
   // Find existing product in store to preserve fields not included in partial update
+  const incomingSkuUpper = String(productData.sku ?? '').toUpperCase();
   const existingInStore = storeState.productsList.find(
     (p) =>
-      (productData.id && p.id === productData.id) ||
-      (productData.sku && p.sku.toUpperCase() === productData.sku.toUpperCase())
+      Boolean(p) &&
+      ((productData.id && p.id === productData.id) ||
+        (incomingSkuUpper && String(p.sku ?? '').toUpperCase() === incomingSkuUpper))
   );
 
   const generatedSlug =
     productData.slug ||
     existingInStore?.slug ||
     (productData.name
-      ? productData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
+      ? String(productData.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')
       : `prod-${Date.now()}`);
 
   const generatedSku =
@@ -1647,8 +1653,13 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     zohoProductId: (productData as any).zohoProductId || (existingInStore as any)?.zohoProductId || undefined,
   } as Product;
 
+  const newSkuUpper = String(newProduct.sku ?? '').toUpperCase();
+  const newIdUpper = String(newProduct.id ?? '').toUpperCase();
+  const newSlugLower = String(newProduct.slug ?? '').toLowerCase();
+  const newSlugUpper = String(newProduct.slug ?? '').toUpperCase();
+
   const existingIdx = storeState.productsList.findIndex(
-    (p) => p.id === newProduct.id || p.sku.toUpperCase() === newProduct.sku.toUpperCase()
+    (p) => Boolean(p) && (p.id === newProduct.id || (newSkuUpper && String(p.sku ?? '').toUpperCase() === newSkuUpper))
   );
   if (existingIdx !== -1) {
     storeState.productsList[existingIdx] = { ...storeState.productsList[existingIdx], ...newProduct };
@@ -1658,22 +1669,23 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   productsList = storeState.productsList;
 
   // Preserve old slug -> new slug alias whenever an existing product's slug or name changes so indexed URLs never 404
-  if (existingInStore?.slug && existingInStore.slug.toLowerCase() !== newProduct.slug.toLowerCase()) {
-    dynamicSlugAliasMap.set(existingInStore.slug.toLowerCase(), newProduct.slug.toLowerCase());
+  const existingSlugLower = String(existingInStore?.slug ?? '').toLowerCase();
+  if (existingSlugLower && newSlugLower && existingSlugLower !== newSlugLower) {
+    dynamicSlugAliasMap.set(existingSlugLower, newSlugLower);
   }
-  if (existingInStore?.name) {
+  if (existingInStore?.name && newSlugLower) {
     const oldNameSlug = normalizeProductSlug(existingInStore.name);
-    if (oldNameSlug && oldNameSlug !== newProduct.slug.toLowerCase()) {
-      dynamicSlugAliasMap.set(oldNameSlug, newProduct.slug.toLowerCase());
+    if (oldNameSlug && oldNameSlug !== newSlugLower) {
+      dynamicSlugAliasMap.set(oldNameSlug, newSlugLower);
     }
   }
 
   // Clear any prior delete tombstone, record authoritative in-memory publish state, and mark state authoritative immediately
-  localDeletedKeys.delete(newProduct.sku.toUpperCase());
-  localDeletedKeys.delete(newProduct.id.toUpperCase());
-  localDeletedKeys.delete(newProduct.slug.toUpperCase());
-  localPublishOverrides.set(newProduct.sku.toUpperCase(), resolvedPublishStatus);
-  localPublishOverrides.set(newProduct.id.toUpperCase(), resolvedPublishStatus);
+  if (newSkuUpper) localDeletedKeys.delete(newSkuUpper);
+  if (newIdUpper) localDeletedKeys.delete(newIdUpper);
+  if (newSlugUpper) localDeletedKeys.delete(newSlugUpper);
+  if (newSkuUpper) localPublishOverrides.set(newSkuUpper, resolvedPublishStatus);
+  if (newIdUpper) localPublishOverrides.set(newIdUpper, resolvedPublishStatus);
   localMutationAuthoritativeUntil = Date.now() + LOCAL_MUTATION_WINDOW_MS;
   lastKnownCustomVersion = '';
   invalidateCatalogMemoCaches();
@@ -1681,7 +1693,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   // Persist synchronously to fast local custom_products.json (< 5ms)
   const custom = loadCustomProductsFromDisk();
   const cIdx = custom.findIndex(
-    (c) => c.id === newProduct.id || (c.sku && c.sku.toUpperCase() === newProduct.sku.toUpperCase())
+    (c) => Boolean(c) && (c.id === newProduct.id || (newSkuUpper && String(c.sku ?? '').toUpperCase() === newSkuUpper))
   );
   if (cIdx !== -1) {
     custom[cIdx] = { ...custom[cIdx], ...newProduct, isDeleted: false };
