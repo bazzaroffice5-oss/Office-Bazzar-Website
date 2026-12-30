@@ -9,10 +9,14 @@ import { useAuth } from '@/context/AuthContext';
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = searchParams?.get('redirect') || '/account';
+  const rawRedirect = searchParams?.get('redirect') || '';
+  const redirectTarget =
+    rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+      ? rawRedirect
+      : '/account';
   const { login, verifyOtp, sendOtp } = useAuth();
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(searchParams?.get('email') || '');
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [otpMode, setOtpMode] = useState(false);

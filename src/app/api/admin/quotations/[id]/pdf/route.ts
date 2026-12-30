@@ -62,6 +62,12 @@ export async function GET(
     // Enforce authentication BEFORE any database/Zoho CRM lookup
     const sessionUser = getSessionFromRequest(req);
     if (!sessionUser) {
+      const acceptHeader = req.headers.get('accept') || '';
+      if (acceptHeader.includes('text/html')) {
+        const redirectTarget = `${req.nextUrl.pathname}${req.nextUrl.search}`;
+        const loginUrl = new URL(`/login?redirect=${encodeURIComponent(redirectTarget)}`, req.url);
+        return NextResponse.redirect(loginUrl, 302);
+      }
       return NextResponse.json(
         { error: 'Unauthorized. Please sign in to view this quotation document.' },
         { status: 401 }
@@ -82,7 +88,10 @@ export async function GET(
     }
 
     // Role-based customer isolation check
-    if (sessionUser.role === 'customer' && sessionUser.email.toLowerCase() !== quotation.email.toLowerCase()) {
+    if (
+      sessionUser.role === 'customer' &&
+      String(sessionUser.email ?? '').toLowerCase() !== String(quotation.email ?? '').toLowerCase()
+    ) {
       return NextResponse.json(
         { error: 'Forbidden. You do not have permission to view this quotation.' },
         { status: 403 }

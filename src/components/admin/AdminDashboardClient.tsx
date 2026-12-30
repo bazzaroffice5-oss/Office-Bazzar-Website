@@ -337,7 +337,11 @@ function AdminDashboardClientInner({
             The OfficeBazzar administrative console contains customer purchase orders, tax invoicing records, and catalog controls. Please sign in with an authorized administrator account.
           </p>
           <Link
-            href="/login"
+            href={
+              typeof window !== 'undefined'
+                ? `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`
+                : '/login?redirect=%2Fadmin%3Ftab%3Dquotations'
+            }
             className="w-full py-2.5 bg-blue-900 hover:bg-blue-950 text-white font-semibold text-xs rounded-xl shadow transition-colors inline-flex items-center justify-center gap-2"
           >
             Sign In with Admin Credentials &rarr;

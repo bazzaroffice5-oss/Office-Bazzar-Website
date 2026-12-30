@@ -106,8 +106,10 @@ export function isAdminEmailAddress(email: string): boolean {
 }
 
 export function isAllowedOtpRecipient(email: string): boolean {
-  const clean = email.trim().toLowerCase();
-  return getAdminAllowedEmails().includes(clean);
+  const clean = String(email ?? '').trim().toLowerCase();
+  if (!isValidEmailAddress(clean)) return false;
+  // Customers authenticate via passwordless OTP; administrative accounts must sign in with password.
+  return !isAdminEmailAddress(clean);
 }
 
 /**
@@ -280,9 +282,7 @@ export async function createAndSendOtp(
   const cleanIp = (clientIp || 'unknown').trim();
   const emailKeyHash = crypto.createHash('sha256').update(cleanEmail).digest('hex').slice(0, 24);
 
-  // 0. Strict server-side recipient allowlist check BEFORE any email or Zoho call.
-  // If the requested email is NOT in the exact authorized allowlist (ALLOWED_ADMIN_EMAILS / ADMIN_ALLOWED_EMAILS),
-  // NEVER send any email and return a neutral non-enumerating response.
+  // 0. Block admin/staff accounts from OTP flow (admins must use password sign-in); allow valid customer emails.
   if (!isAllowedOtpRecipient(cleanEmail)) {
     return {
       success: true,

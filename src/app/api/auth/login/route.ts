@@ -48,8 +48,20 @@ export async function POST(req: NextRequest) {
 
     const email = rawEmail.trim().toLowerCase();
 
-    // Flow 1: Password Sign-In (Admin accounts or any request supplying a password)
+    // Flow 1: Password Sign-In (Admin accounts only; customer accounts use passwordless email OTP)
     if (password) {
+      if (!isAdminEmailAddress(email)) {
+        return NextResponse.json(
+          {
+            success: false,
+            suggestOtp: true,
+            error:
+              'Customer accounts use a 6-digit email verification code (OTP) instead of a password. Click "Sign in with OTP instead" to continue.',
+          },
+          { status: 400, headers: NO_STORE_HEADERS }
+        );
+      }
+
       const ipLock = await checkLoginBruteForce(`auth-login:ip:${clientIp}`);
       const emailLock = await checkLoginBruteForce(`auth-login:email:${email}`);
       if (!ipLock.allowed || !emailLock.allowed) {
