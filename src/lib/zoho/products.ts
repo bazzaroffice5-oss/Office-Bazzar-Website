@@ -232,9 +232,10 @@ function rebuildFastIndexes(products: Product[]): void {
   productBySkuMap.clear();
 
   for (const p of products) {
-    if (p.slug) productBySlugMap.set(p.slug.toLowerCase(), p);
-    if (p.id) productByIdMap.set(p.id.toLowerCase(), p);
-    if (p.sku) productBySkuMap.set(p.sku.toUpperCase(), p);
+    if (!p || typeof p !== 'object') continue;
+    if (p.slug) productBySlugMap.set(String(p.slug).toLowerCase(), p);
+    if (p.id) productByIdMap.set(String(p.id).toLowerCase(), p);
+    if (p.sku) productBySkuMap.set(String(p.sku).toUpperCase(), p);
     if ((p as any).zohoProductId) {
       productByIdMap.set(String((p as any).zohoProductId).toLowerCase(), p);
     }
@@ -757,10 +758,10 @@ async function flushZohoNoteSyncQueue(): Promise<void> {
       const noteTitle = `OB_PROD_${cleanSku}`;
       const noteContent = buildCompactZohoNoteContent(entry.product, cleanSku);
       let existing = existingNotes.get(cleanSku);
-      if (!existing && entry.product.id) {
-        const targetIdLower = entry.product.id.toLowerCase();
+      if (!existing && entry.product?.id) {
+        const targetIdLower = String(entry.product.id).toLowerCase();
         for (const [, item] of existingNotes.entries()) {
-          if ((item.product as any)?.id?.toLowerCase() === targetIdLower) {
+          if (String((item?.product as any)?.id ?? '').toLowerCase() === targetIdLower) {
             existing = item;
             break;
           }
@@ -928,15 +929,18 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
     try {
       zohoNotes = await fetchZohoProductNotes(forceRefresh);
       for (const [sku, item] of zohoNotes.entries()) {
-        const cleanSku = sku.toUpperCase();
-        const itemId = item.product.id ? item.product.id.toUpperCase() : '';
-        const itemSlug = item.product.slug ? item.product.slug.toUpperCase() : '';
+        if (!item || !item.product || typeof item.product !== 'object') continue;
+        const cleanSku = String(sku ?? '').toUpperCase().trim();
+        if (!cleanSku) continue;
+        const itemId = item.product.id ? String(item.product.id).toUpperCase() : '';
+        const itemIdLower = item.product.id ? String(item.product.id).toLowerCase() : '';
+        const itemSlug = item.product.slug ? String(item.product.slug).toUpperCase() : '';
 
         if (deletedSkus.has(cleanSku) || (itemId && deletedSkus.has(itemId)) || (itemSlug && deletedSkus.has(itemSlug)) || item.product.isDeleted) {
           productsMap.delete(cleanSku);
-          if (item.product.id) {
+          if (itemIdLower) {
             for (const [s, p] of productsMap.entries()) {
-              if (p.id && p.id.toLowerCase() === item.product.id.toLowerCase()) {
+              if (p?.id && String(p.id).toLowerCase() === itemIdLower) {
                 productsMap.delete(s);
               }
             }
@@ -945,9 +949,9 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         }
 
         // Clean up any stale old-SKU entry in productsMap if the product was renamed/re-SKU'd
-        if (item.product.id) {
+        if (itemIdLower) {
           for (const [s, p] of productsMap.entries()) {
-            if (s !== cleanSku && p.id && p.id.toLowerCase() === item.product.id.toLowerCase()) {
+            if (s !== cleanSku && p?.id && String(p.id).toLowerCase() === itemIdLower) {
               productsMap.delete(s);
             }
           }
@@ -1040,15 +1044,18 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
     try {
       const durableCustom = await loadDurableCustomProducts();
       for (const cp of durableCustom) {
-        const cleanSku = (cp.sku || cp.id).toUpperCase();
-        const cpId = cp.id ? cp.id.toUpperCase() : '';
-        const cpSlug = cp.slug ? cp.slug.toUpperCase() : '';
+        if (!cp || typeof cp !== 'object') continue;
+        const cleanSku = String(cp.sku || cp.id || '').toUpperCase().trim();
+        if (!cleanSku) continue;
+        const cpId = cp.id ? String(cp.id).toUpperCase() : '';
+        const cpIdLower = cp.id ? String(cp.id).toLowerCase() : '';
+        const cpSlug = cp.slug ? String(cp.slug).toUpperCase() : '';
 
         if (deletedSkus.has(cleanSku) || (cpId && deletedSkus.has(cpId)) || (cpSlug && deletedSkus.has(cpSlug)) || cp.isDeleted) {
-          if (cp.sku) productsMap.delete(cp.sku.toUpperCase());
-          if (cp.id) {
+          if (cp.sku) productsMap.delete(String(cp.sku).toUpperCase());
+          if (cpIdLower) {
             for (const [s, p] of productsMap.entries()) {
-              if (p.id && p.id.toLowerCase() === cp.id.toLowerCase()) {
+              if (p?.id && String(p.id).toLowerCase() === cpIdLower) {
                 productsMap.delete(s);
               }
             }
@@ -1057,9 +1064,9 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
         }
         // Skip if already authoritatively provided by Zoho CRM Note
         if (zohoNotes.has(cleanSku)) continue;
-        if (cp.id) {
+        if (cpIdLower) {
           for (const [s, p] of productsMap.entries()) {
-            if (s !== cleanSku && p.id && p.id.toLowerCase() === cp.id.toLowerCase()) {
+            if (s !== cleanSku && p?.id && String(p.id).toLowerCase() === cpIdLower) {
               productsMap.delete(s);
             }
           }
@@ -1082,13 +1089,14 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
   try {
     const cloudState = await getDurableProductState(forceRefresh);
     if (cloudState && cloudState.products) {
-      const cloudDeleted = new Set(cloudState.deletedSkus.map((s) => s.toUpperCase()));
-      const cloudUnpub = new Set(cloudState.unpublishedSkus.map((s) => s.toUpperCase()));
+      const cloudDeleted = new Set((cloudState.deletedSkus || []).filter(Boolean).map((s) => String(s).toUpperCase()));
+      const cloudUnpub = new Set((cloudState.unpublishedSkus || []).filter(Boolean).map((s) => String(s).toUpperCase()));
 
       // Apply product overrides
       for (const [skuKey, cp] of Object.entries(cloudState.products)) {
         if (!cp || typeof cp !== 'object') continue;
-        const sUpper = (cp.sku || skuKey).toUpperCase();
+        const sUpper = String(cp.sku || skuKey || '').toUpperCase().trim();
+        if (!sUpper) continue;
         if (cloudDeleted.has(sUpper) || deletedSkus.has(sUpper)) {
           productsMap.delete(sUpper);
           continue;
@@ -1154,9 +1162,13 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
 
   // Final filter pass: remove deleted SKUs and normalize any boilerplate/empty descriptions into clean 2-line product descriptions
   for (const [s, p] of productsMap.entries()) {
-    const pSku = p.sku.toUpperCase();
-    const pId = p.id ? p.id.toUpperCase() : '';
-    const pSlug = p.slug ? p.slug.toUpperCase() : '';
+    if (!p || typeof p !== 'object') {
+      productsMap.delete(s);
+      continue;
+    }
+    const pSku = String(p.sku ?? s ?? '').toUpperCase();
+    const pId = p.id ? String(p.id).toUpperCase() : '';
+    const pSlug = p.slug ? String(p.slug).toUpperCase() : '';
     if (deletedSkus.has(pSku) || (pId && deletedSkus.has(pId)) || (pSlug && deletedSkus.has(pSlug))) {
       productsMap.delete(s);
       continue;

@@ -102,7 +102,7 @@ const SUBCATEGORIES_BY_CATEGORY: Record<string, { id: string; name: string }[]> 
 
 function resolveAdminCategory(slugOrId?: string): { id: string; name: string } {
   if (!slugOrId) return { id: 'office-stationery', name: 'Office Stationery' };
-  const s = slugOrId.toLowerCase().trim();
+  const s = String(slugOrId ?? '').toLowerCase().trim();
   if (
     s.includes('housekeep') ||
     s.includes('hygiene') ||
@@ -896,8 +896,8 @@ export default function ProductAdminDashboardClient({
     if (selectedCategory !== 'all') {
       result = result.filter(
         (p) =>
-          p.categoryId?.toLowerCase() === selectedCategory ||
-          p.categoryName?.toLowerCase() === selectedCategory
+          String(p.categoryId ?? '').toLowerCase() === selectedCategory ||
+          String(p.categoryName ?? '').toLowerCase() === selectedCategory
       );
     }
 
@@ -940,8 +940,9 @@ export default function ProductAdminDashboardClient({
       const data = await res.json();
       if (res.ok && data.products && Array.isArray(data.products)) {
         const filtered = (data.products as AdminProduct[]).filter((item) => {
-          const idKey = (item.id || '').toLowerCase();
-          const skuKey = (item.sku || '').toUpperCase();
+          if (!item || typeof item !== 'object') return false;
+          const idKey = String(item.id ?? '').toLowerCase();
+          const skuKey = String(item.sku ?? '').toUpperCase();
           return !deletedKeysRef.current.has(idKey) && !deletedKeysRef.current.has(skuKey);
         });
         setProducts(filtered);

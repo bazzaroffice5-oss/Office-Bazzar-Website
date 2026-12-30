@@ -33,22 +33,22 @@ export async function GET(request: NextRequest) {
     const isForceRefresh = searchParams.get('refresh') === 'true';
     const allProducts = await getAllAdminProducts(isForceRefresh);
 
-    let filtered = allProducts;
+    let filtered = allProducts.filter((p): p is NonNullable<typeof p> => Boolean(p && typeof p === 'object'));
     if (query) {
       filtered = filtered.filter(
         (p) =>
-          p.name.toLowerCase().includes(query) ||
-          p.sku.toLowerCase().includes(query) ||
-          p.brandName?.toLowerCase().includes(query) ||
-          p.categoryName?.toLowerCase().includes(query)
+          String(p.name ?? '').toLowerCase().includes(query) ||
+          String(p.sku ?? '').toLowerCase().includes(query) ||
+          String(p.brandName ?? '').toLowerCase().includes(query) ||
+          String(p.categoryName ?? '').toLowerCase().includes(query)
       );
     }
 
     if (category && category !== 'all') {
       filtered = filtered.filter(
         (p) =>
-          p.categoryId?.toLowerCase() === category ||
-          p.categoryName?.toLowerCase() === category
+          String(p.categoryId ?? '').toLowerCase() === category ||
+          String(p.categoryName ?? '').toLowerCase() === category
       );
     }
 

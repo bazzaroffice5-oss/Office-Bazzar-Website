@@ -415,7 +415,7 @@ async function syncCustomProducts(force = false) {
         if (deletedSet.has(sUpper) || localDeletedKeys.has(sUpper)) continue;
 
         const exIdx = storeState.productsList.findIndex(
-          (p) => (Boolean(cp.id) && p.id === cp.id) || p.sku.toUpperCase() === sUpper
+          (p) => (Boolean(cp.id) && p.id === cp.id) || String(p?.sku ?? '').toUpperCase() === sUpper
         );
         const existingBaseline = exIdx !== -1 ? storeState.productsList[exIdx] : null;
         const sanitizedCp = sanitizeProductOverride(cp as Partial<Product>, existingBaseline);
@@ -775,13 +775,13 @@ export async function getProducts(filters?: FilterParams): Promise<{ products: P
     const q = filters.query.toLowerCase().trim();
     result = result.filter(
       (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.brandName.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        p.subcategoryName?.toLowerCase().includes(q) ||
-        p.tags?.some((t) => t.toLowerCase().includes(q)) ||
-        p.description.toLowerCase().includes(q)
+        String(p.name ?? '').toLowerCase().includes(q) ||
+        String(p.sku ?? '').toLowerCase().includes(q) ||
+        String(p.brandName ?? '').toLowerCase().includes(q) ||
+        String(p.categoryName ?? '').toLowerCase().includes(q) ||
+        String(p.subcategoryName ?? '').toLowerCase().includes(q) ||
+        p.tags?.some((t) => String(t ?? '').toLowerCase().includes(q)) ||
+        String(p.description ?? '').toLowerCase().includes(q)
     );
   }
 
@@ -1456,11 +1456,12 @@ export async function getAllAdminProducts(forceRefresh = false): Promise<Product
   return storeState.productsList
     .filter(
       (p) =>
+        Boolean(p && typeof p === 'object') &&
         !isTombstoneRecord(p) &&
         !isLocallyDeleted(p) &&
-        !deletedSkus.has(p.sku.toUpperCase()) &&
-        (!p.id || !deletedSkus.has(p.id.toUpperCase())) &&
-        (!p.slug || !deletedSkus.has(p.slug.toUpperCase()))
+        !deletedSkus.has(String(p.sku ?? '').toUpperCase()) &&
+        (!p.id || !deletedSkus.has(String(p.id).toUpperCase())) &&
+        (!p.slug || !deletedSkus.has(String(p.slug).toUpperCase()))
     )
     .map((p) => {
       const explicitStatus = (p as any).publishStatus;

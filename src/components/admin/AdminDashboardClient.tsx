@@ -101,7 +101,7 @@ function AdminDashboardClientInner({
       if (quoteParam && quotations.length > 0) {
         const match = quotations.find(
           (q) =>
-            q.quotationNumber.toLowerCase() === quoteParam.toLowerCase() ||
+            String(q.quotationNumber ?? '').toLowerCase() === quoteParam.toLowerCase() ||
             q.id === quoteParam
         );
         if (match) {
@@ -202,13 +202,13 @@ function AdminDashboardClientInner({
     if (quotationSearch.trim()) {
       const term = quotationSearch.toLowerCase().trim();
       return (
-        q.quotationNumber.toLowerCase().includes(term) ||
-        q.companyName.toLowerCase().includes(term) ||
-        q.customerName.toLowerCase().includes(term) ||
-        q.phone.includes(term) ||
-        q.email.toLowerCase().includes(term) ||
-        (q.assignedTo && q.assignedTo.toLowerCase().includes(term)) ||
-        (q.assignedEmail && q.assignedEmail.toLowerCase().includes(term))
+        String(q.quotationNumber ?? '').toLowerCase().includes(term) ||
+        String(q.companyName ?? '').toLowerCase().includes(term) ||
+        String(q.customerName ?? '').toLowerCase().includes(term) ||
+        String(q.phone ?? '').includes(term) ||
+        String(q.email ?? '').toLowerCase().includes(term) ||
+        String(q.assignedTo ?? '').toLowerCase().includes(term) ||
+        String(q.assignedEmail ?? '').toLowerCase().includes(term)
       );
     }
     return true;
