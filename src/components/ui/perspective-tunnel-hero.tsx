@@ -16,7 +16,7 @@ import {
   Truck,
   ArrowRight,
   RotateCcw,
-  Sparkles,
+  FileText,
   ExternalLink,
   ChevronLeft,
 } from 'lucide-react';
@@ -624,7 +624,7 @@ export default function PerspectiveTunnelHero() {
             href="/request-quote"
             className="inline-flex items-center justify-center gap-2 px-7 py-3 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold rounded-full border border-slate-200 shadow-2xs hover:border-slate-300 transition-all cursor-pointer"
           >
-            <Sparkles className="w-4 h-4 text-[#004b87]" />
+            <FileText className="w-4 h-4 text-[#004b87]" strokeWidth={1.75} />
             <span>Corporate RFQ Quote</span>
           </Link>
         </div>

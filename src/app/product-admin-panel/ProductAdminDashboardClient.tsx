@@ -27,12 +27,10 @@ import {
   Eye,
   EyeOff,
   FileText,
-  Sparkles,
   ArrowUp,
   ArrowDown,
   Lock,
   Unlock,
-  Wand2,
 } from 'lucide-react';
 import { Product } from '@/types';
 import {
@@ -2344,7 +2342,7 @@ export default function ProductAdminDashboardClient({
                       {analyzingProduct ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <FileText className="w-3.5 h-3.5" strokeWidth={1.75} />
                       )}
                       <span>{analyzingProduct ? 'Analyzing Image & Title...' : 'Auto-Generate / Vary Tone'}</span>
                     </button>
@@ -2965,7 +2963,7 @@ export default function ProductAdminDashboardClient({
                       {analyzingProduct ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <Wand2 className="w-3.5 h-3.5" />
+                        <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
                       )}
                       <span>{analyzingProduct ? 'Analyzing Image & Title...' : 'Auto-Fill Specs From Image & Title'}</span>
                     </button>
@@ -3158,7 +3156,7 @@ export default function ProductAdminDashboardClient({
                         alt={viewingProduct.name}
                         width={260}
                         height={260}
-                        className="object-contain max-h-[240px] w-auto drop-shadow-md"
+                        className="object-contain max-h-[240px] w-auto"
                         onLoad={(e) => {
                           if (e.currentTarget.naturalWidth === 0) {
                             advanceImageFallbackOnElement(e.currentTarget, viewChain);

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import Providers from '@/components/Providers';
 import PublicLayoutShell from '@/components/layout/PublicLayoutShell';
@@ -17,6 +17,14 @@ const inter = Inter({
   display: 'swap',
   variable: '--font-sans',
   fallback: ['Arial', 'Helvetica', 'sans-serif'],
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  display: 'swap',
+  variable: '--font-heading',
+  fallback: ['Inter', 'Arial', 'Helvetica', 'sans-serif'],
 });
 
 export const viewport: Viewport = {
@@ -109,7 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`${inter.variable} ${plusJakartaSans.variable} h-full antialiased`}>
       <body
         className="min-h-full flex flex-col font-sans bg-white text-slate-900 overflow-x-clip selection:bg-emerald-500 selection:text-white"
       >

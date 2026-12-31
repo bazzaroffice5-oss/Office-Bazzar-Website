@@ -442,28 +442,14 @@ export default function BazzarAIChatbot() {
                   touchAction: 'none',
                 }
           }
-          className={`z-50 select-none group w-16 h-20 sm:w-20 sm:h-24 outline-hidden focus:outline-hidden flex items-center justify-center animate-bazzar-entrance ${
+          className={`z-50 select-none group w-14 h-14 sm:w-14 sm:h-14 rounded-2xl bg-[#004b87] hover:bg-[#0B2545] text-white border border-white/20 shadow-lg outline-hidden focus:outline-hidden flex items-center justify-center ${
             isDragging
               ? 'cursor-grabbing scale-105'
-              : isWaving
-              ? 'cursor-grab animate-bazzar-attention'
-              : 'cursor-grab animate-bazzar-float hover:scale-105'
+              : 'cursor-grab hover:scale-105'
           } transition-transform duration-150`}
         >
-          <Image
-            src="/assets/bazzar-ai-avatar.png?v=transparent"
-            alt="Bazzar AI 3D Robot Assistant"
-            width={90}
-            height={100}
-            loading="lazy"
-            unoptimized
-            draggable={false}
-            className={`w-full h-full object-contain select-none pointer-events-none transition-all duration-200 ${
-              isDragging
-                ? 'drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)]'
-                : 'drop-shadow-[0_12px_24px_rgba(0,0,0,0.3)] group-hover:drop-shadow-[0_16px_32px_rgba(0,0,0,0.4)]'
-            }`}
-          />
+          <MessageSquare className="w-6 h-6 text-white pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+          <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
         </div>
       )}
 
@@ -478,17 +464,10 @@ export default function BazzarAIChatbot() {
           {/* A. HEADER: Grounded Corporate Header */}
           <div className="bg-[#0B2545] text-white p-3.5 sm:p-4 border-b border-slate-700/60 shadow-xs flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-3 min-w-0">
-              {/* 3D Robot Header Avatar (Clean transparent background) */}
-              <div className="relative w-10 h-10 bg-transparent shrink-0 flex items-center justify-center">
-                <Image
-                  src="/assets/bazzar-ai-avatar.png?v=transparent"
-                  alt="Bazzar AI"
-                  width={40}
-                  height={40}
-                  unoptimized
-                  className="w-full h-full object-contain"
-                />
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 border-2 border-blue-950 rounded-full" />
+              {/* Crisp Corporate Desk Icon */}
+              <div className="relative w-10 h-10 rounded-xl bg-white/10 border border-white/15 shrink-0 flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 text-white" strokeWidth={1.75} aria-hidden="true" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#0B2545] rounded-full" />
               </div>
 
               {/* Title & Location/Hours */}
@@ -555,17 +534,10 @@ export default function BazzarAIChatbot() {
                       msg.sender === 'user' ? 'justify-end' : 'justify-start'
                     }`}
                   >
-                    {/* Assistant Avatar Thumbnail (Clean transparent background) */}
+                    {/* Assistant Avatar Icon */}
                     {msg.sender === 'assistant' && (
-                      <div className="w-8 h-8 bg-transparent shrink-0 mt-0.5 flex items-center justify-center">
-                        <Image
-                          src="/assets/bazzar-ai-avatar.png?v=transparent"
-                          alt="Bazzar AI"
-                          width={32}
-                          height={32}
-                          unoptimized
-                          className="w-full h-full object-contain"
-                        />
+                      <div className="w-8 h-8 rounded-lg bg-[#004b87] text-white shrink-0 mt-0.5 flex items-center justify-center">
+                        <MessageSquare className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                       </div>
                     )}
 
@@ -677,15 +649,8 @@ export default function BazzarAIChatbot() {
                 {/* Assistant Typing Indicator */}
                 {isTyping && (
                   <div className="flex items-center space-x-2 text-slate-400 animate-in fade-in">
-                    <div className="w-7 h-7 bg-transparent shrink-0 flex items-center justify-center">
-                      <Image
-                        src="/assets/bazzar-ai-avatar.png?v=transparent"
-                        alt="Bazzar AI"
-                        width={28}
-                        height={28}
-                        unoptimized
-                        className="w-full h-full object-contain"
-                      />
+                    <div className="w-7 h-7 rounded-lg bg-[#004b87] text-white shrink-0 flex items-center justify-center">
+                      <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </div>
                     <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-2 flex items-center space-x-1 shadow-2xs">
                       <div className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce" />
