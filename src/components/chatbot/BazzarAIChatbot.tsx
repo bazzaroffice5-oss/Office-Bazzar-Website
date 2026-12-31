@@ -442,14 +442,17 @@ export default function BazzarAIChatbot() {
                   touchAction: 'none',
                 }
           }
-          className={`z-50 select-none group w-14 h-14 sm:w-14 sm:h-14 rounded-2xl bg-[#004b87] hover:bg-[#0B2545] text-white border border-white/20 shadow-lg outline-hidden focus:outline-hidden flex items-center justify-center ${
+          className={`z-50 select-none group w-[56px] h-[56px] rounded-[18px] bg-[#00447C] hover:bg-[#003B6F] text-white shadow-[0_6px_18px_rgba(0,59,111,0.22)] outline-hidden focus-visible:ring-2 focus-visible:ring-[#00447C] focus-visible:ring-offset-2 flex items-center justify-center ${
             isDragging
               ? 'cursor-grabbing scale-105'
               : 'cursor-grab hover:scale-105'
           } transition-transform duration-150`}
         >
-          <MessageSquare className="w-6 h-6 text-white pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
-          <span className="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full" />
+          <MessageSquare className="w-6 h-6 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#10B981] ring-2 ring-white rounded-full"
+          />
         </div>
       )}
 
