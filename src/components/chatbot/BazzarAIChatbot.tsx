@@ -452,7 +452,7 @@ export default function BazzarAIChatbot() {
                   touchAction: 'none',
                 }
           }
-          className={`z-50 select-none group w-[56px] h-[56px] rounded-[18px] bg-[#00447C] hover:bg-[#003B6F] text-white shadow-[0_6px_18px_rgba(0,59,111,0.22)] outline-hidden focus-visible:ring-2 focus-visible:ring-[#00447C] focus-visible:ring-offset-2 flex items-center justify-center ${
+          className={`z-50 select-none group w-[112px] h-[64px] sm:w-[124px] sm:h-[70px] rounded-2xl bg-[#00447C] hover:bg-[#003B6F] text-white border border-white/15 shadow-[0_6px_18px_rgba(0,59,111,0.22)] outline-hidden focus-visible:ring-2 focus-visible:ring-[#00447C] focus-visible:ring-offset-2 flex items-center justify-center p-0.5 ${
             isDragging
               ? 'cursor-grabbing scale-105'
               : 'cursor-grab hover:scale-105'
@@ -467,11 +467,11 @@ export default function BazzarAIChatbot() {
               loop
               playsInline
               preload="metadata"
-              width={56}
-              height={56}
+              width={124}
+              height={70}
               aria-hidden="true"
               onError={() => setLauncherVideoFailed(true)}
-              className="w-full h-full object-cover rounded-[18px] pointer-events-none"
+              className="w-full h-full object-contain rounded-[14px] bg-[#00447C] pointer-events-none"
             >
               <source src="/images/officebazzar-chatbot.mp4" type="video/mp4" />
             </video>
