@@ -62,6 +62,7 @@ export const SITE_CONFIG = {
     linkedin: '',
     facebook: 'https://www.facebook.com/profile.php?id=61595314354926',
     instagram: 'https://www.instagram.com/officebazzarofficial/',
+    youtube: 'https://www.youtube.com/@officebazzare-storeprivate1512',
   },
   defaultOgImage: '/android-chrome-512x512.png',
   logoUrl: '/images/officebazzar-logo-transparent.png',
@@ -300,6 +301,7 @@ export function getOrganizationJsonLd() {
       SITE_CONFIG.social.linkedin,
       SITE_CONFIG.social.facebook,
       SITE_CONFIG.social.instagram,
+      SITE_CONFIG.social.youtube,
     ].filter(Boolean),
   };
 }
