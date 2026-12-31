@@ -454,7 +454,7 @@ export default function BazzarAIChatbot() {
             </div>
           ) : (
             <Image
-              src="/images/officebazzar-chatbot.png"
+              src="/images/officebazzar-chatbot.png?v=green-ob"
               alt="Office Bazzar Assistant"
               width={84}
               height={84}
