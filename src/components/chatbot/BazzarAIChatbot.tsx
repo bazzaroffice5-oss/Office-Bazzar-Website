@@ -483,9 +483,22 @@ export default function BazzarAIChatbot() {
           {/* A. HEADER: Grounded Corporate Header */}
           <div className="bg-[#0B2545] text-white p-3.5 sm:p-4 border-b border-slate-700/60 shadow-xs flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-3 min-w-0">
-              {/* Crisp Corporate Desk Icon */}
-              <div className="relative w-10 h-10 rounded-xl bg-white/10 border border-white/15 shrink-0 flex items-center justify-center">
-                <MessageSquare className="w-5 h-5 text-white" strokeWidth={1.75} aria-hidden="true" />
+              {/* Crisp OB Assistant Header Avatar */}
+              <div className="relative w-10 h-10 rounded-xl bg-white/10 border border-white/15 shrink-0 flex items-center justify-center p-0.5">
+                {launcherImgFailed ? (
+                  <BotMessageSquare className="w-5 h-5 text-white pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Image
+                    src="/images/officebazzar-chatbot.png?v=green-ob"
+                    alt="Office Bazzar Assistant"
+                    width={36}
+                    height={36}
+                    unoptimized
+                    draggable={false}
+                    onError={() => setLauncherImgFailed(true)}
+                    className="w-full h-full object-contain pointer-events-none select-none"
+                  />
+                )}
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#0B2545] rounded-full" />
               </div>
 
@@ -553,10 +566,23 @@ export default function BazzarAIChatbot() {
                       msg.sender === 'user' ? 'justify-end' : 'justify-start'
                     }`}
                   >
-                    {/* Assistant Avatar Icon */}
+                    {/* Assistant Avatar */}
                     {msg.sender === 'assistant' && (
-                      <div className="w-8 h-8 rounded-lg bg-[#004b87] text-white shrink-0 mt-0.5 flex items-center justify-center">
-                        <MessageSquare className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                      <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 shrink-0 mt-0.5 flex items-center justify-center p-0.5">
+                        {launcherImgFailed ? (
+                          <BotMessageSquare className="w-4 h-4 text-[#004b87] pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+                        ) : (
+                          <Image
+                            src="/images/officebazzar-chatbot.png?v=green-ob"
+                            alt="Office Bazzar Assistant"
+                            width={28}
+                            height={28}
+                            unoptimized
+                            draggable={false}
+                            onError={() => setLauncherImgFailed(true)}
+                            className="w-full h-full object-contain pointer-events-none select-none"
+                          />
+                        )}
                       </div>
                     )}
 
@@ -668,8 +694,21 @@ export default function BazzarAIChatbot() {
                 {/* Assistant Typing Indicator */}
                 {isTyping && (
                   <div className="flex items-center space-x-2 text-slate-400 animate-in fade-in">
-                    <div className="w-7 h-7 rounded-lg bg-[#004b87] text-white shrink-0 flex items-center justify-center">
-                      <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <div className="w-7 h-7 rounded-lg bg-white border border-slate-200 shrink-0 flex items-center justify-center p-0.5">
+                      {launcherImgFailed ? (
+                        <BotMessageSquare className="w-3.5 h-3.5 text-[#004b87] pointer-events-none" strokeWidth={1.75} aria-hidden="true" />
+                      ) : (
+                        <Image
+                          src="/images/officebazzar-chatbot.png?v=green-ob"
+                          alt="Office Bazzar Assistant"
+                          width={24}
+                          height={24}
+                          unoptimized
+                          draggable={false}
+                          onError={() => setLauncherImgFailed(true)}
+                          className="w-full h-full object-contain pointer-events-none select-none"
+                        />
+                      )}
                     </div>
                     <div className="bg-white border border-slate-200 rounded-2xl px-3.5 py-2 flex items-center space-x-1 shadow-2xs">
                       <div className="w-1.5 h-1.5 bg-blue-600 rounded-full animate-bounce" />
