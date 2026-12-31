@@ -80,19 +80,11 @@ export default function BazzarAIChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [launcherImgFailed, setLauncherImgFailed] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hostname.includes('admin.officebazzar.com')) {
       setIsAdminHost(true);
-    }
-    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      setPrefersReducedMotion(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-      mq.addEventListener?.('change', onChange);
-      return () => mq.removeEventListener?.('change', onChange);
     }
   }, []);
 
@@ -452,46 +444,30 @@ export default function BazzarAIChatbot() {
                   touchAction: 'none',
                 }
           }
-          className={`z-50 select-none group w-[72px] h-[72px] sm:w-[78px] sm:h-[78px] rounded-2xl bg-[#00447C] hover:bg-[#003B6F] text-white border border-white/15 shadow-[0_6px_18px_rgba(0,59,111,0.22)] outline-hidden focus-visible:ring-2 focus-visible:ring-[#00447C] focus-visible:ring-offset-2 flex items-center justify-center p-1 ${
-            isDragging
-              ? 'cursor-grabbing scale-105'
-              : 'cursor-grab hover:scale-105'
-          } transition-transform duration-150`}
+          className={`z-50 select-none group w-[76px] h-[76px] sm:w-[84px] sm:h-[84px] bg-transparent outline-hidden focus-visible:ring-2 focus-visible:ring-[#00447C] focus-visible:ring-offset-2 rounded-2xl flex items-center justify-center ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
         >
-          <style>{`
-            @keyframes obChatbotFloatWave {
-              0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
-              30% { transform: translateY(-3px) rotate(-2.5deg) scale(1.03); }
-              65% { transform: translateY(-2px) rotate(2deg) scale(1.02); }
-            }
-            .ob-chatbot-bob {
-              animation: obChatbotFloatWave 3.2s ease-in-out infinite;
-              transform-origin: center bottom;
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .ob-chatbot-bob { animation: none !important; }
-            }
-          `}</style>
           {launcherImgFailed ? (
-            <BotMessageSquare className="w-7 h-7 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
+            <div className="w-14 h-14 rounded-[18px] bg-[#00447C] text-white flex items-center justify-center">
+              <BotMessageSquare className="w-7 h-7 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
+            </div>
           ) : (
             <Image
               src="/images/officebazzar-chatbot.png"
               alt="Office Bazzar Assistant"
-              width={72}
-              height={72}
+              width={84}
+              height={84}
               unoptimized
               priority
               draggable={false}
               onError={() => setLauncherImgFailed(true)}
-              className={`w-full h-full object-contain pointer-events-none select-none ${
-                prefersReducedMotion || isDragging ? '' : 'ob-chatbot-bob'
-              }`}
+              className="w-full h-full object-contain pointer-events-none select-none"
             />
           )}
           <span
             aria-hidden="true"
-            className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#10B981] ring-2 ring-white rounded-full"
+            className="absolute top-0.5 right-0.5 w-3.5 h-3.5 bg-[#10B981] ring-2 ring-white rounded-full"
           />
         </div>
       )}
