@@ -12,6 +12,7 @@ import {
   ExternalLink,
   RotateCcw,
   MessageSquare,
+  BotMessageSquare,
   Package,
   FileText,
   PhoneCall,
@@ -448,7 +449,7 @@ export default function BazzarAIChatbot() {
               : 'cursor-grab hover:scale-105'
           } transition-transform duration-150`}
         >
-          <MessageSquare className="w-6 h-6 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
+          <BotMessageSquare className="w-7 h-7 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
           <span
             aria-hidden="true"
             className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#10B981] ring-2 ring-white rounded-full"
