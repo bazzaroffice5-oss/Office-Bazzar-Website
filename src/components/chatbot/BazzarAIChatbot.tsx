@@ -80,10 +80,19 @@ export default function BazzarAIChatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [launcherVideoFailed, setLauncherVideoFailed] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hostname.includes('admin.officebazzar.com')) {
       setIsAdminHost(true);
+    }
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setPrefersReducedMotion(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+      mq.addEventListener?.('change', onChange);
+      return () => mq.removeEventListener?.('change', onChange);
     }
   }, []);
 
@@ -449,7 +458,24 @@ export default function BazzarAIChatbot() {
               : 'cursor-grab hover:scale-105'
           } transition-transform duration-150`}
         >
-          <BotMessageSquare className="w-7 h-7 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
+          {prefersReducedMotion || launcherVideoFailed ? (
+            <BotMessageSquare className="w-7 h-7 text-white pointer-events-none" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              width={56}
+              height={56}
+              aria-hidden="true"
+              onError={() => setLauncherVideoFailed(true)}
+              className="w-full h-full object-cover rounded-[18px] pointer-events-none"
+            >
+              <source src="/images/officebazzar-chatbot.mp4" type="video/mp4" />
+            </video>
+          )}
           <span
             aria-hidden="true"
             className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-[#10B981] ring-2 ring-white rounded-full"
