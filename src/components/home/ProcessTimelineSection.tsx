@@ -14,6 +14,8 @@ interface TimelineStep {
   title: string;
   stage: string;
   description: string;
+  imageSrc: string;
+  imageAlt: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
 }
 
@@ -24,6 +26,8 @@ const TIMELINE_STEPS: TimelineStep[] = [
     stage: 'Stage 01 • Consultation',
     description:
       'Understand your corporate stationery, housekeeping chemicals, and facility supplies requirements.',
+    imageSrc: '/images/steps/step-01-discussion.png',
+    imageAlt: 'Requirement Discussion illustration',
     icon: ListChecks,
   },
   {
@@ -32,6 +36,8 @@ const TIMELINE_STEPS: TimelineStep[] = [
     stage: 'Stage 02 • SKU Matching',
     description:
       'Identify suitable products, confirm exact brand specifications, pack sizes, and custom bulk quantities.',
+    imageSrc: '/images/steps/step-02-selection.png',
+    imageAlt: 'Product Selection illustration',
     icon: PackageSearch,
   },
   {
@@ -40,6 +46,8 @@ const TIMELINE_STEPS: TimelineStep[] = [
     stage: 'Stage 03 • Wholesale Pricing',
     description:
       'Prepare competitive quotations with full 100% GST input tax credit and confirm order details.',
+    imageSrc: '/images/steps/step-03-quote.png',
+    imageAlt: 'Quote & Confirmation illustration',
     icon: FileCheck2,
   },
   {
@@ -48,6 +56,8 @@ const TIMELINE_STEPS: TimelineStep[] = [
     stage: 'Stage 04 • Fleet Delivery',
     description:
       'Coordinate prompt warehouse dispatch, dedicated fleet transport across Chennai, and live tracking updates.',
+    imageSrc: '/images/steps/step-04-fulfilment.png',
+    imageAlt: 'Order Fulfilment illustration',
     icon: Truck,
   },
 ];
@@ -64,6 +74,11 @@ export default function ProcessTimelineSection() {
   const [activeStep, setActiveStep] = useState<number>(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isMobileTrackPaused, setIsMobileTrackPaused] = useState(false);
+  const [failedStepImages, setFailedStepImages] = useState<Record<string, boolean>>({});
+
+  const markStepImageFailed = useCallback((stepNumber: string) => {
+    setFailedStepImages((prev) => (prev[stepNumber] ? prev : { ...prev, [stepNumber]: true }));
+  }, []);
 
   // Cycle tracking refs to avoid unnecessary re-renders while animating smoothly
   const animFrameIdRef = useRef<number | null>(null);
@@ -246,23 +261,38 @@ export default function ProcessTimelineSection() {
                     STEP {step.number}
                   </span>
 
-                  {/* Step Icon Badge: Crisp, Centered, No Overlapping Badges */}
+                  {/* Step Icon Badge: Crisp, Centered, Consistent Framing */}
                   <div className="relative mb-2.5">
                     <div
-                      className={`w-12 h-12 rounded-xl flex items-center justify-center transition-all duration-300 relative ${
+                      className={`w-16 h-16 p-1.5 rounded-xl flex items-center justify-center transition-all duration-300 relative ${
                         isActive
                           ? isLastStep
-                            ? 'bg-gradient-to-br from-[#0a355c] to-[#16a34a] text-white shadow-sm ring-4 ring-[#16a34a]/20 scale-105'
-                            : 'bg-gradient-to-br from-[#004b87] to-[#0284c7] text-white shadow-sm ring-4 ring-[#004b87]/15 scale-105'
+                            ? 'bg-white border border-[#16a34a]/40 shadow-sm ring-4 ring-[#16a34a]/15 scale-105'
+                            : 'bg-white border border-[#004b87]/35 shadow-sm ring-4 ring-[#004b87]/12 scale-105'
                           : isCompleted
-                          ? 'bg-[#EAF7EE] text-[#004b87] border border-[#C6E4D1] shadow-2xs group-hover:border-[#004b87]'
-                          : 'bg-white/95 border border-[#DDE7E0] text-slate-500 group-hover:border-[#004b87]/40 group-hover:text-[#004b87] shadow-2xs'
+                          ? 'bg-[#F4FBF6] border border-[#C6E4D1] shadow-2xs group-hover:border-[#004b87]/40'
+                          : 'bg-white/95 border border-[#DDE7E0] group-hover:border-[#004b87]/40 shadow-2xs'
                       }`}
                     >
-                      <StepIcon
-                        className="w-5 h-5 transition-transform duration-300 group-hover:scale-110"
-                        strokeWidth={1.85}
-                      />
+                      {!failedStepImages[step.number] ? (
+                        <img
+                          src={step.imageSrc}
+                          alt={step.imageAlt}
+                          width={56}
+                          height={56}
+                          loading="lazy"
+                          decoding="async"
+                          onError={() => markStepImageFailed(step.number)}
+                          className="w-13 h-13 object-contain select-none transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <StepIcon
+                          className={`w-6 h-6 transition-transform duration-300 group-hover:scale-110 ${
+                            isActive ? (isLastStep ? 'text-[#15803d]' : 'text-[#004b87]') : 'text-slate-500'
+                          }`}
+                          strokeWidth={1.85}
+                        />
+                      )}
 
                       {/* Completed Checkmark Indicator */}
                       {isCompleted && (
@@ -415,20 +445,37 @@ export default function ProcessTimelineSection() {
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <div
-                              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-300 shrink-0 ${
+                              className={`relative w-9 h-9 p-1 rounded-lg flex items-center justify-center transition-colors duration-300 shrink-0 ${
                                 isActive
                                   ? isLastStep
-                                    ? 'bg-[#15803d] text-white shadow-xs ring-2 ring-[#16a34a]/30'
-                                    : 'bg-[#004b87] text-white shadow-xs ring-2 ring-[#004b87]/25'
+                                    ? 'bg-white border border-[#16a34a]/40 shadow-xs ring-2 ring-[#16a34a]/20'
+                                    : 'bg-white border border-[#004b87]/35 shadow-xs ring-2 ring-[#004b87]/15'
                                   : isCompleted
-                                  ? 'bg-[#004b87] text-white shadow-xs'
-                                  : 'bg-white border border-slate-300 text-slate-400'
+                                  ? 'bg-[#F4FBF6] border border-[#C6E4D1]'
+                                  : 'bg-white border border-[#DDE7E0]'
                               }`}
                             >
-                              {isCompleted ? (
-                                <Check className="w-3 h-3 stroke-[3]" />
+                              {!failedStepImages[step.number] ? (
+                                <img
+                                  src={step.imageSrc}
+                                  alt={step.imageAlt}
+                                  width={28}
+                                  height={28}
+                                  loading="lazy"
+                                  decoding="async"
+                                  onError={() => markStepImageFailed(step.number)}
+                                  className="w-7 h-7 object-contain select-none"
+                                />
                               ) : (
-                                <StepIcon className="w-3.5 h-3.5" strokeWidth={2} />
+                                <StepIcon
+                                  className={`w-4 h-4 ${isActive ? 'text-[#004b87]' : 'text-slate-500'}`}
+                                  strokeWidth={2}
+                                />
+                              )}
+                              {isCompleted && (
+                                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-600 text-white flex items-center justify-center border border-white">
+                                  <Check className="w-2 h-2 stroke-[3]" />
+                                </span>
                               )}
                             </div>
                             <span
