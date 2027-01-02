@@ -17,7 +17,7 @@ export const LEGACY_CATEGORIES: Category[] = [
     "slug": "housekeeping-items-and-equipment",
     "description": "Commercial housekeeping equipment, wringer trolleys, caddy baskets, cloths, wipers, and dispensers.",
     "imageUrl": "/assets/products/catalog_2026/OB-026.webp",
-    "icon": "Sparkles",
+    "icon": "Droplets",
     "featured": true,
     "itemCount": 18
   },
@@ -37,7 +37,7 @@ export const LEGACY_CATEGORIES: Category[] = [
     "slug": "computer-consumable-items-in-chennai",
     "description": "Computer consumables, external hard disks, barcode printers, pen drives, cables, and lamination machines.",
     "imageUrl": "/assets/products/catalog_2026/OB-007.webp",
-    "icon": "Cpu",
+    "icon": "Printer",
     "featured": true,
     "itemCount": 8
   },
@@ -360,7 +360,7 @@ export const MAIN_CATEGORIES: Category[] = [
     "slug": "housekeeping-hygiene",
     "description": "Commercial housekeeping equipment, Diversey Taski chemicals, mobile wheeled garbage bins, wipers, dispensers, and washroom hygiene supplies.",
     "imageUrl": "/images/categories/housekeeping-facility.jpg",
-    "icon": "Sparkles",
+    "icon": "Droplets",
     "featured": true,
     "itemCount": 1520,
     "subcategories": [
@@ -81297,11 +81297,11 @@ export const HOMEPAGE_BANNERS: HomepageBanner[] = [
     themeColor: 'orange',
     featurePills: [
       { label: 'Heavy Duty HDPE Bins', icon: 'ShieldCheck' },
-      { label: 'Pedal & Wheel Options', icon: 'Sparkles' },
+      { label: 'Pedal & Wheel Options', icon: 'SlidersHorizontal' },
       { label: 'Immediate Stock Dispatch', icon: 'Truck' },
     ],
     sideCredentials: [
-      { label: 'HYGIENIC SPACES', icon: 'Sparkles' },
+      { label: 'HYGIENIC SPACES', icon: 'Droplets' },
       { label: 'UV STABILIZED', icon: 'ShieldCheck' },
       { label: 'COMMERCIAL GRADE', icon: 'Building2' },
     ],

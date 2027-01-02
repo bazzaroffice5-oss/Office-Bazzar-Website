@@ -5,7 +5,7 @@ import {
   Truck,
   Users2,
   ShieldCheck,
-  Zap,
+  CreditCard,
 } from 'lucide-react';
 
 export default function ProcurementBenefitsSection() {
@@ -36,7 +36,7 @@ export default function ProcurementBenefitsSection() {
       desc: 'Direct manufacturers of Hi-Clean formulations, alongside authorized distribution of top corporate brands.',
     },
     {
-      icon: Zap,
+      icon: CreditCard,
       title: '30-Day Corporate Credit',
       desc: 'Institutional credit facilities available for corporate offices, hospitals, schools, and government bodies.',
     },
@@ -68,7 +68,7 @@ export default function ProcurementBenefitsSection() {
                 className="w-[78vw] max-w-[285px] min-w-0 shrink-0 snap-start sm:w-auto sm:max-w-none flex flex-col p-4 sm:p-5 rounded-xl sm:rounded-2xl bg-slate-50/70 border border-slate-200/80 hover:border-slate-300 hover:bg-white hover:shadow-md active:scale-[0.98] sm:active:scale-100 transition-all duration-300"
               >
                 <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-[#004b87] mb-2.5 sm:mb-3.5 shadow-2xs">
-                  <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#004b87]" />
+                  <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 text-[#004b87]" strokeWidth={1.75} />
                 </div>
                 <h3 className="text-sm sm:text-base font-semibold text-slate-900 mb-1">{b.title}</h3>
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">{b.desc}</p>
