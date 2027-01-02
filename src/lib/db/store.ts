@@ -563,9 +563,17 @@ async function syncCustomProducts(force = false) {
           }
         );
 
+        const canonicalZohoCat =
+          resolveMainCategory(resolved.categoryId) ||
+          resolveMainCategory(resolved.categoryName) ||
+          resolveMainCategory(resolved.subcategoryId) ||
+          resolveMainCategory(storeState.productsList[exIdx].categoryId) ||
+          resolveMainCategory(storeState.productsList[exIdx].categoryName);
+
         storeState.productsList[exIdx] = {
             ...storeState.productsList[exIdx],
             ...resolved,
+            ...(canonicalZohoCat ? { categoryId: canonicalZohoCat.id, categoryName: canonicalZohoCat.name } : {}),
             specifications: mergedSpecs,
             images: mergedImages,
             image: mergedImages[0] || '',
@@ -672,9 +680,17 @@ async function syncCustomProducts(force = false) {
         }
       );
 
+      const canonicalDiskCat =
+        resolveMainCategory(sanitizedDp.categoryId) ||
+        resolveMainCategory(sanitizedDp.categoryName) ||
+        resolveMainCategory(sanitizedDp.subcategoryId) ||
+        resolveMainCategory(existingEntry.categoryId) ||
+        resolveMainCategory(existingEntry.categoryName);
+
       storeState.productsList[idx] = {
         ...existingEntry,
         ...sanitizedDp,
+        ...(canonicalDiskCat ? { categoryId: canonicalDiskCat.id, categoryName: canonicalDiskCat.name } : {}),
         name: cleanProductName(sanitizedDp.name || existingEntry.name),
         specifications: mergedSpecs,
         isActive: dpIsActive,
@@ -1612,14 +1628,22 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
   const resolvedIsActive = resolvedPublishStatus === 'published';
   const nowIso = new Date().toISOString();
 
+  const resolvedCanonicalCat =
+    resolveMainCategory(productData.categoryId) ||
+    resolveMainCategory(productData.categoryName) ||
+    resolveMainCategory(productData.subcategoryId) ||
+    resolveMainCategory(existingInStore?.categoryId) ||
+    resolveMainCategory(existingInStore?.categoryName) ||
+    resolveMainCategory(existingInStore?.subcategoryId);
+
   // Build product by spreading existing values first so partial updates never erase untouched fields
   const newProduct: Product = {
     id: productData.id || existingInStore?.id || `prod-${Date.now()}`,
     name: cleanProductName(productData.name || existingInStore?.name || 'Untitled Product'),
     slug: generatedSlug,
     sku: generatedSku,
-    categoryId: productData.categoryId || existingInStore?.categoryId || '',
-    categoryName: productData.categoryName || existingInStore?.categoryName || 'Office Supplies',
+    categoryId: resolvedCanonicalCat?.id || 'office-stationery',
+    categoryName: resolvedCanonicalCat?.name || 'Office Stationery',
     subcategoryId: productData.subcategoryId !== undefined ? productData.subcategoryId : existingInStore?.subcategoryId,
     subcategoryName: productData.subcategoryName !== undefined ? productData.subcategoryName : existingInStore?.subcategoryName,
     brandId: productData.brandId || existingInStore?.brandId || '',

@@ -254,10 +254,10 @@ export const ALL_SUBCATEGORIES: Subcategory[] = [
     "id": "safety-maintenance",
     "name": "Safety & Facility Maintenance",
     "slug": "safety-maintenance",
-    "categoryId": "office-stationery",
+    "categoryId": "housekeeping-hygiene",
     "description": "Workplace traffic safety cones, convex security mirrors, speed breakers, PPE safety kits, N95 masks, sanitizers, and caution boards.",
     "imageUrl": "/images/categories/safety-ppe-equipment.jpg",
-    "itemCount": 73
+    "itemCount": 187
   },
   {
     "id": "laser-toner-cartridges",
@@ -435,6 +435,15 @@ export const MAIN_CATEGORIES: Category[] = [
         "description": "Automatic LED/LCD air freshener dispensers, aerosol fragrance refills, room freshener sprays, urinal screens, and naphthalene balls.",
         "imageUrl": "/images/categories/pantry-hygiene.jpg",
     "itemCount": 14
+      },
+      {
+        "id": "safety-maintenance",
+        "name": "Safety & Facility Maintenance",
+        "slug": "safety-maintenance",
+        "categoryId": "housekeeping-hygiene",
+        "description": "Workplace traffic safety cones, convex security mirrors, speed breakers, PPE safety kits, N95 masks, sanitizers, and caution boards.",
+        "imageUrl": "/images/categories/safety-ppe-equipment.jpg",
+    "itemCount": 187
       }
     ]
   },
@@ -500,16 +509,7 @@ export const MAIN_CATEGORIES: Category[] = [
         "categoryId": "office-stationery",
         "description": "Corporate pantry consumables including paper cups, napkins, copper water bottles, and cafeteria refreshments.",
         "imageUrl": "/images/categories/pantry-hygiene.jpg",
-    "itemCount": 2
-      },
-      {
-        "id": "safety-maintenance",
-        "name": "Safety & Facility Maintenance",
-        "slug": "safety-maintenance",
-        "categoryId": "office-stationery",
-        "description": "Workplace traffic safety cones, convex security mirrors, speed breakers, PPE safety kits, N95 masks, sanitizers, and caution boards.",
-        "imageUrl": "/images/categories/safety-ppe-equipment.jpg",
-    "itemCount": 73
+    "itemCount": 5
       }
     ]
   },
@@ -781,9 +781,9 @@ export const CATEGORY_MAP: Record<
     subSlug: 'office-pantry-essentials',
   },
   'safety-maintenance': {
-    mainId: 'office-stationery',
-    mainName: 'Office Stationery',
-    mainSlug: 'office-stationery',
+    mainId: 'housekeeping-hygiene',
+    mainName: 'Housekeeping & Hygiene',
+    mainSlug: 'housekeeping-hygiene',
     subName: 'Safety & Facility Maintenance',
     subSlug: 'safety-maintenance',
   },
@@ -1069,9 +1069,9 @@ export const CATEGORY_MAP: Record<
     subSlug: 'bopp-packaging-tapes',
   },
   'safety-ppe-gear': {
-    mainId: 'office-stationery',
-    mainName: 'Office Stationery',
-    mainSlug: 'office-stationery',
+    mainId: 'housekeeping-hygiene',
+    mainName: 'Housekeeping & Hygiene',
+    mainSlug: 'housekeeping-hygiene',
     subName: 'Safety & Facility Maintenance',
     subSlug: 'safety-maintenance',
   },
@@ -1323,16 +1323,72 @@ export function resolveMainCategory(slugOrId?: string): Category | undefined {
   }
 
   // 5. Prioritized substring heuristics (specific equipment/materials before generic words)
-  if (s.includes('shredder') || s.includes('currency') || s.includes('printer') || s.includes('toner') || s.includes('cartridge') || s.includes('lamination')) {
+  if (
+    s.includes('shredder') ||
+    s.includes('currency') ||
+    s.includes('printer') ||
+    s.includes('toner') ||
+    s.includes('cartridge') ||
+    s.includes('lamination') ||
+    s.includes('scanner') ||
+    s.includes('calculator') ||
+    s.includes('keyboard') ||
+    s.includes('projector') ||
+    s.includes('metal detector') ||
+    s.includes('barcode') ||
+    s.includes('usb') ||
+    s.includes('cable') ||
+    s.includes('ups')
+  ) {
     return MAIN_CATEGORIES.find((c) => c.id === 'printers-technology');
   }
-  if (s.includes('tissue') || s.includes('napkin') || s.includes('garbage') || s.includes('dustbin') || s.includes('clean') || s.includes('mop') || s.includes('wiper') || s.includes('housekeep') || s.includes('hygiene') || s.includes('taski') || s.includes('dispenser') || s.includes('handwash') || s.includes('soap')) {
+  if (
+    s.includes('tissue') ||
+    s.includes('napkin') ||
+    s.includes('towel') ||
+    s.includes('garbage') ||
+    s.includes('dustbin') ||
+    s.includes('clean') ||
+    s.includes('mop') ||
+    s.includes('wiper') ||
+    s.includes('housekeep') ||
+    s.includes('hygiene') ||
+    s.includes('taski') ||
+    s.includes('dispenser') ||
+    s.includes('handwash') ||
+    s.includes('hand wash') ||
+    s.includes('sanitizer') ||
+    s.includes('disinfect') ||
+    s.includes('phenyl') ||
+    s.includes('soap') ||
+    s.includes('sponge') ||
+    s.includes('freshener') ||
+    s.includes('safety') ||
+    s.includes('ppe') ||
+    s.includes('mask') ||
+    s.includes('glove') ||
+    s.includes('dettol')
+  ) {
     return MAIN_CATEGORIES.find((c) => c.id === 'housekeeping-hygiene');
   }
-  if (s.includes('packag') || s.includes('dispatch') || s.includes('bopp') || s.includes('strapping') || s.includes('bubble') || s.includes('stretch film') || s.includes('sealing tape')) {
+  if (
+    s.includes('packag') ||
+    s.includes('dispatch') ||
+    s.includes('bopp') ||
+    s.includes('strapping') ||
+    s.includes('bubble') ||
+    s.includes('stretch film') ||
+    s.includes('sealing tape') ||
+    s.includes('tape dispenser') ||
+    s.includes('corrugated') ||
+    s.includes('carton') ||
+    s.includes('courier bag') ||
+    s.includes('mailer') ||
+    s.includes('silica')
+  ) {
     return MAIN_CATEGORIES.find((c) => c.id === 'packaging-supplies');
   }
-  if (s.includes('stationer') || s.includes('file') || s.includes('paper') || s.includes('notebook') || s.includes('writing') || s.includes('pen') || s.includes('pencil') || s.includes('board') || s.includes('stapler') || s.includes('punch') || s.includes('pantry') || s.includes('safety')) {
+  if (s.includes('stationer') || s.includes('file') || s.includes('paper') || s.includes('notebook') || s.includes('writing') || s.includes('pen') || s.includes('pencil') || s.includes('board') || s.includes('stapler') || s.includes('punch') || s.includes('pantry')) {
     return MAIN_CATEGORIES.find((c) => c.id === 'office-stationery');
   }
 
@@ -80944,17 +81000,17 @@ export const SKU_SUBCATEGORY_OVERRIDES: Record<
   'OB-PAC-3583': { subcategoryId: 'box-strapping-banding', subcategoryName: 'Box Strapping & Banding Rolls' },
   'OB-PAC-3584': { subcategoryId: 'adhesives-packaging-tools', subcategoryName: 'Adhesives & Packaging Tools' },
 
-  // 5. safety-ppe-gear (10 items) -> safety-maintenance in office-stationery
-  'OB-HOU-3587': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3588': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3589': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3590': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3591': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3592': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3593': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3594': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3595': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3596': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  // 5. safety-ppe-gear (10 items) -> safety-maintenance in housekeeping-hygiene
+  'OB-HOU-3587': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3588': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3589': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3590': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3591': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3592': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3593': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3594': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3595': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3596': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
 
   // 6. general-office-stationery (24 items)
   'OB-STA-3548': { subcategoryId: 'files-office-organization', subcategoryName: 'Files & Office Organization' },
@@ -80970,7 +81026,7 @@ export const SKU_SUBCATEGORY_OVERRIDES: Record<
   'OB-STA-3613': { subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
   'OB-STA-3614': { subcategoryId: 'paper-notebooks', subcategoryName: 'Paper & Notebooks' },
   'OB-STA-3615': { subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
-  'OB-STA-3616': { subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+  'OB-STA-3616': { categoryId: 'packaging-supplies', categoryName: 'Packaging Supplies', subcategoryId: 'adhesives-packaging-tools', subcategoryName: 'Adhesives & Packaging Tools' },
   'OB-STA-3617': { subcategoryId: 'boards-visual-display', subcategoryName: 'Boards & Visual Display' },
   'OB-STA-3618': { subcategoryId: 'boards-visual-display', subcategoryName: 'Boards & Visual Display' },
   'OB-STA-3619': { subcategoryId: 'boards-visual-display', subcategoryName: 'Boards & Visual Display' },
@@ -81035,12 +81091,12 @@ export const SKU_SUBCATEGORY_OVERRIDES: Record<
   'OB-HOU-3564': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3565': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3566': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
-  'OB-HOU-3567': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
-  'OB-HOU-3568': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3567': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3568': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
   'OB-HOU-3569': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3570': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3571': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
-  'OB-HOU-3572': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-HOU-3572': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
   'OB-HOU-3574': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3576': { subcategoryId: 'cleaning-equipment-trolleys', subcategoryName: 'Cleaning Equipment & Trolleys' },
   'OB-HOU-3578': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
@@ -81057,8 +81113,32 @@ export const SKU_SUBCATEGORY_OVERRIDES: Record<
   'OB-HOU-3637': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
   'OB-HOU-3638': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
   'OB-HOU-3639': { subcategoryId: 'mops-floor-wipers', subcategoryName: 'Mops & Floor Wipers' },
-  'OB-PAC-2008': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Maintenance' },
-  'OB-PAC-2010': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Accessories & Tools' }
+  'OB-PAC-2008': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'safety-maintenance', subcategoryName: 'Safety & Facility Maintenance' },
+  'OB-PAC-2010': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+
+  // 8. Canonical 4-category cross-category mismatch corrections
+  'OB-RDS-19': { categoryId: 'printers-technology', categoryName: 'Printers & Technology', subcategoryId: 'it-peripherals-machines', subcategoryName: 'IT Peripherals & Office Machines' },
+  'OB-004': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'washroom-dispensers', subcategoryName: 'Washroom Hygiene & Dispensers' },
+  'OB-STA-2001': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'washroom-dispensers', subcategoryName: 'Washroom Hygiene & Dispensers' },
+  'OB-STA-2002': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'washroom-dispensers', subcategoryName: 'Washroom Hygiene & Dispensers' },
+  'OB-STA-2004': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'tissue-papers-rolls', subcategoryName: 'Tissue Papers & Rolls' },
+  'OB-STA-2005': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'tissue-papers-rolls', subcategoryName: 'Tissue Papers & Rolls' },
+  'OB-STA-2008': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'washroom-dispensers', subcategoryName: 'Washroom Hygiene & Dispensers' },
+  'OB-PAC-1058': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+  'OB-PAC-1059': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+  'OB-PAC-2011': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+  'OB-PAC-2012': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+  'OB-PAC-2013': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'desk-accessories-tools', subcategoryName: 'Desk Organization & Tools' },
+  'OB-PAC-2002': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'cloths-scrubbers-brushes', subcategoryName: 'Cleaning Cloths, Scrubbers & Brushes' },
+  'OB-PAC-2003': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'cloths-scrubbers-brushes', subcategoryName: 'Cleaning Cloths, Scrubbers & Brushes' },
+  'OB-PAC-2004': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'air-fresheners-care', subcategoryName: 'Air Fresheners & Washroom Care' },
+  'OB-PAC-2005': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'air-fresheners-care', subcategoryName: 'Air Fresheners & Washroom Care' },
+  'OB-PAC-2006': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'cloths-scrubbers-brushes', subcategoryName: 'Cleaning Cloths, Scrubbers & Brushes' },
+  'OB-PAC-2007': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'cloths-scrubbers-brushes', subcategoryName: 'Cleaning Cloths, Scrubbers & Brushes' },
+  'OB-PAC-2009': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'cloths-scrubbers-brushes', subcategoryName: 'Cleaning Cloths, Scrubbers & Brushes' },
+  'OB-PAC-2017': { categoryId: 'housekeeping-hygiene', categoryName: 'Housekeeping & Hygiene', subcategoryId: 'cloths-scrubbers-brushes', subcategoryName: 'Cleaning Cloths, Scrubbers & Brushes' },
+  'OB-HOU-2089': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'files-office-organization', subcategoryName: 'Files & Office Organization' },
+  'OB-HOU-2121': { categoryId: 'office-stationery', categoryName: 'Office Stationery', subcategoryId: 'files-office-organization', subcategoryName: 'Files & Office Organization' }
 };
 
 export const INITIAL_PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => {
@@ -81070,20 +81150,30 @@ export const INITIAL_PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => {
 
   const subMapping = subId ? CATEGORY_MAP[subId.toLowerCase().trim()] : undefined;
   if (subMapping) {
-    catId = subMapping.mainId;
-    catName = subMapping.mainName;
+    if (!override?.categoryId) {
+      catId = subMapping.mainId;
+      catName = subMapping.mainName;
+    }
     subName = subMapping.subName;
     subId = subMapping.subSlug;
   } else {
     const catMapping = catId ? CATEGORY_MAP[catId.toLowerCase().trim()] : undefined;
     if (catMapping) {
-      catId = catMapping.mainId;
-      catName = catMapping.mainName;
+      if (!override?.categoryId) {
+        catId = catMapping.mainId;
+        catName = catMapping.mainName;
+      }
       if (!subId) {
         subId = catMapping.subSlug;
         subName = catMapping.subName;
       }
     }
+  }
+
+  const canonicalMain = resolveMainCategory(catId) || resolveMainCategory(catName) || resolveMainCategory(subId);
+  if (canonicalMain) {
+    catId = canonicalMain.id;
+    catName = canonicalMain.name;
   }
 
   return {

@@ -1,7 +1,7 @@
 import React from 'react';
 import { permanentRedirect } from 'next/navigation';
 import { getCatalogFilterMetadata } from '@/lib/db/store';
-import { NINE_SUBCATEGORIES } from '@/lib/data/catalog';
+import { MAIN_CATEGORIES, APPROVED_CATEGORIES } from '@/lib/data/catalog';
 import AllCategoriesClient from '@/components/category/AllCategoriesClient';
 import { getCanonicalUrl, getBreadcrumbJsonLd, getCollectionPageJsonLd, SITE_CONFIG, formatSeoTitle } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
@@ -74,22 +74,21 @@ export default async function AllCategoriesPage({
   // 1. Read cached catalog filter metadata (avoids scanning all 1,900+ products per request)
   const filterMetadata = await getCatalogFilterMetadata();
 
-  // 2. The 10 cards: All Products first, followed by the 9 categories
-  const categories = [ALL_PRODUCTS_CARD, ...NINE_SUBCATEGORIES];
+  // 2. Render strictly the 4 canonical categories in canonical order
+  const categories = APPROVED_CATEGORIES.map((slug) =>
+    MAIN_CATEGORIES.find((c) => c.slug === slug || c.id === slug)
+  ).filter((c): c is NonNullable<typeof c> => Boolean(c));
 
   // 3. Compute accurate product counts from cached metadata
   const productCounts: Record<string, number> = {};
-  categories.forEach((sub) => {
+  categories.forEach((cat) => {
     const count =
-      sub.slug === 'all-products'
-        ? filterMetadata.totalActiveProducts
-        : filterMetadata.subcategoryCounts[sub.slug] ||
-          filterMetadata.subcategoryCounts[sub.id] ||
-          filterMetadata.categoryCounts[sub.slug] ||
-          0;
-    const resolvedCount = count > 0 ? count : (sub.itemCount || 0);
-    productCounts[sub.id] = resolvedCount;
-    productCounts[sub.slug] = resolvedCount;
+      filterMetadata.categoryCounts[cat.id] ||
+      filterMetadata.categoryCounts[cat.slug] ||
+      0;
+    const resolvedCount = count > 0 ? count : (cat.itemCount || 0);
+    productCounts[cat.id] = resolvedCount;
+    productCounts[cat.slug] = resolvedCount;
   });
 
   const collectionJsonLd = getCollectionPageJsonLd({

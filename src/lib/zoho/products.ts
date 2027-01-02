@@ -11,7 +11,7 @@ import { devLog, devWarn } from '@/lib/logger';
  */
 
 import { Product } from '@/types';
-import { INITIAL_PRODUCTS } from '@/lib/data/catalog';
+import { INITIAL_PRODUCTS, resolveMainCategory } from '@/lib/data/catalog';
 import { zohoFetch, isZohoConfigured } from './client';
 import zohoMappingData from '@/lib/data/zoho_product_mapping.json';
 import { loadDurableCustomProducts, invalidateDurableCustomProductCache } from '@/lib/products/custom-store';
@@ -1098,20 +1098,40 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
           productsMap.set(cleanSku, {
             ...existing,
             ...sanitizedNote,
+            categoryId:
+              (
+                resolveMainCategory(sanitizedNote.categoryId) ||
+                resolveMainCategory(sanitizedNote.categoryName) ||
+                resolveMainCategory(sanitizedNote.subcategoryId) ||
+                resolveMainCategory(existing.categoryId) ||
+                resolveMainCategory(existing.categoryName)
+              )?.id || 'office-stationery',
+            categoryName:
+              (
+                resolveMainCategory(sanitizedNote.categoryId) ||
+                resolveMainCategory(sanitizedNote.categoryName) ||
+                resolveMainCategory(sanitizedNote.subcategoryId) ||
+                resolveMainCategory(existing.categoryId) ||
+                resolveMainCategory(existing.categoryName)
+              )?.name || 'Office Stationery',
             isActive: noteActive,
             images: finalImages,
             image: finalImages[0] || '',
             imageUrl: finalImages[0] || '',
             zohoProductId: item.noteId,
-          } as Product & { zohoProductId?: string });
+          } as unknown as Product & { zohoProductId?: string });
         } else if (sanitizedNote.name) {
+          const resolvedCat =
+            resolveMainCategory(sanitizedNote.categoryId) ||
+            resolveMainCategory(sanitizedNote.categoryName) ||
+            resolveMainCategory(sanitizedNote.subcategoryId);
           productsMap.set(cleanSku, {
             id: sanitizedNote.id || `prod-${cleanSku.toLowerCase()}`,
             name: sanitizedNote.name,
             sku: cleanSku,
             slug: sanitizedNote.slug || cleanSku.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            categoryId: sanitizedNote.categoryId || 'office-stationery',
-            categoryName: sanitizedNote.categoryName || 'Office Stationery',
+            categoryId: resolvedCat?.id || 'office-stationery',
+            categoryName: resolvedCat?.name || 'Office Stationery',
             subcategoryId: sanitizedNote.subcategoryId,
             subcategoryName: sanitizedNote.subcategoryName,
             brandName: sanitizedNote.brandName || 'OfficeBazzar',

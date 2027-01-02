@@ -73,7 +73,6 @@ const SUBCATEGORIES_BY_CATEGORY: Record<string, { id: string; name: string }[]> 
     { id: 'desk-accessories-tools', name: 'Desk Organization & Tools' },
     { id: 'boards-visual-display', name: 'Boards & Visual Display' },
     { id: 'office-pantry-essentials', name: 'Office Pantry Essentials' },
-    { id: 'safety-maintenance', name: 'Safety & Facility Maintenance' },
   ],
   'housekeeping-hygiene': [
     { id: 'cleaning-chemicals', name: 'Cleaning Chemicals & Detergents' },
@@ -84,6 +83,7 @@ const SUBCATEGORIES_BY_CATEGORY: Record<string, { id: string; name: string }[]> 
     { id: 'cloths-scrubbers-brushes', name: 'Cleaning Cloths, Scrubbers & Brushes' },
     { id: 'cleaning-equipment-trolleys', name: 'Cleaning Equipment & Trolleys' },
     { id: 'air-fresheners-care', name: 'Air Fresheners & Washroom Care' },
+    { id: 'safety-maintenance', name: 'Safety & Facility Maintenance' },
   ],
   'printers-technology': [
     { id: 'laser-toner-cartridges', name: 'Laser Toner Cartridges' },
@@ -111,10 +111,22 @@ function resolveAdminCategory(slugOrId?: string): { id: string; name: string } {
     s.includes('taski') ||
     s.includes('bin') ||
     s.includes('tissue') ||
+    s.includes('towel') ||
     s.includes('mop') ||
     s.includes('wiper') ||
     s.includes('cloth') ||
-    s.includes('dispenser')
+    s.includes('dispenser') ||
+    s.includes('sanitizer') ||
+    s.includes('handwash') ||
+    s.includes('hand wash') ||
+    s.includes('disinfect') ||
+    s.includes('phenyl') ||
+    s.includes('sponge') ||
+    s.includes('freshener') ||
+    s.includes('safety') ||
+    s.includes('ppe') ||
+    s.includes('mask') ||
+    s.includes('glove')
   ) {
     return { id: 'housekeeping-hygiene', name: 'Housekeeping & Hygiene' };
   }
@@ -126,7 +138,14 @@ function resolveAdminCategory(slugOrId?: string): { id: string; name: string } {
     s.includes('consumable') ||
     s.includes('shredder') ||
     s.includes('currency') ||
-    s.includes('ink')
+    s.includes('ink') ||
+    s.includes('scanner') ||
+    s.includes('calculator') ||
+    s.includes('keyboard') ||
+    s.includes('projector') ||
+    s.includes('metal detector') ||
+    s.includes('cable') ||
+    s.includes('ups')
   ) {
     return { id: 'printers-technology', name: 'Printers & Technology' };
   }
@@ -135,8 +154,12 @@ function resolveAdminCategory(slugOrId?: string): { id: string; name: string } {
     s.includes('dispatch') ||
     s.includes('tape') ||
     s.includes('bubble') ||
+    s.includes('stretch film') ||
     s.includes('strapping') ||
-    s.includes('box')
+    s.includes('corrugated') ||
+    s.includes('carton') ||
+    s.includes('courier bag') ||
+    s.includes('mailer')
   ) {
     return { id: 'packaging-supplies', name: 'Packaging Supplies' };
   }
