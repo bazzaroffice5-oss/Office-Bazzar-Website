@@ -17,7 +17,7 @@ import zohoMappingData from '@/lib/data/zoho_product_mapping.json';
 import { loadDurableCustomProducts, invalidateDurableCustomProductCache } from '@/lib/products/custom-store';
 import { deleteZohoAttachment } from './attachments';
 import { getDurableProductDeletedSkus, deleteDurableProductOverride, getDurableProductState } from '@/lib/durable-store';
-import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs, isValidProductImageUrl, normalizeProductImageUrl } from '@/lib/utils/image';
+import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs, isValidProductImageUrl, normalizeProductImageUrl, prioritizeCloudinaryImages } from '@/lib/utils/image';
 
 function extractValidNormalizedImages(raw: Partial<Product> | null | undefined): string[] {
   if (!raw || typeof raw !== 'object') return [];
@@ -57,8 +57,8 @@ function mergePreservedProductImages(
   existing: Partial<Product> | null | undefined,
   incoming: Partial<Product> | null | undefined
 ): string[] {
-  const existingValid = extractValidNormalizedImages(existing);
-  const incomingValid = extractValidNormalizedImages(incoming);
+  const existingValid = prioritizeCloudinaryImages(extractValidNormalizedImages(existing));
+  const incomingValid = prioritizeCloudinaryImages(extractValidNormalizedImages(incoming));
   if (incomingValid.length === 0) return existingValid;
   if (existingValid.length === 0) return incomingValid;
 
@@ -75,6 +75,14 @@ function mergePreservedProductImages(
   const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
   const existingVer = getMaxCloudinaryVersion(existingValid);
   const incomingVer = getMaxCloudinaryVersion(incomingValid);
+
+  // Strict Cloudinary precedence: never downgrade a live Cloudinary URL to a local/legacy asset
+  if (existingHasCloudinary && !incomingHasCloudinary && !incomingHasDurableRemote) {
+    return existingValid;
+  }
+  if (!existingHasCloudinary && incomingHasCloudinary) {
+    return incomingValid;
+  }
 
   // Never let an older or undated Zoho note roll back a newer timestamped record
   if (incomingOlderOrMissing) {
@@ -162,7 +170,7 @@ export async function getZohoDeletedSkus(force = false): Promise<Set<string>> {
     for (const d of durableDeleted) {
       inMemoryDeletedSkus.add(d);
     }
-  } catch {}
+  } catch { }
 
   lastDeletedSkusSync = now;
   return inMemoryDeletedSkus;
@@ -182,7 +190,7 @@ export async function recordZohoDeletedSku(...identifiers: (string | undefined |
     for (const v of valid) {
       await deleteDurableProductOverride(v);
     }
-  } catch {}
+  } catch { }
 
   if (!(await isZohoConfigured())) return;
 
@@ -968,7 +976,7 @@ async function deleteZohoProductNote(identifier: string): Promise<boolean> {
   const clean = identifier.trim().toUpperCase();
   try {
     // Use cached notes map (never force full paginated GET /Notes on every single edit)
-  const existingNotes = await fetchZohoProductNotes(false);
+    const existingNotes = await fetchZohoProductNotes(false);
     let existing = existingNotes.get(clean);
 
     if (!existing) {
@@ -1418,7 +1426,7 @@ export async function updateZohoProduct(
   enqueueZohoProductNoteSync({ ...product, sku: cleanSku });
 
   if (skuFallback && skuFallback.trim().toUpperCase() !== cleanSku) {
-    deleteZohoProductNote(skuFallback.trim().toUpperCase()).catch(() => {});
+    deleteZohoProductNote(skuFallback.trim().toUpperCase()).catch(() => { });
   }
 
   return {
@@ -1495,7 +1503,7 @@ export async function deleteZohoProduct(
   try {
     // 3. Find matching Note to collect Note ID and attached images
     // Use cached notes map (never force full paginated GET /Notes on every single edit)
-  const existingNotes = await fetchZohoProductNotes(false);
+    const existingNotes = await fetchZohoProductNotes(false);
     let noteItem = existingNotes.get(cleanSku);
     if (!noteItem && targetId) {
       noteItem = existingNotes.get(targetId.toUpperCase());
@@ -1540,7 +1548,7 @@ export async function deleteZohoProduct(
           try {
             // eslint-disable-next-line @typescript-eslint/no-require-imports
             const { purgeProductImage } = require('@/lib/products/image-store');
-            purgeProductImage(img).catch(() => {});
+            purgeProductImage(img).catch(() => { });
           } catch {
             // ignore
           }

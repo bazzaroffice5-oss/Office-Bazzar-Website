@@ -68,6 +68,7 @@ import {
   getStandardizedProductSpecs,
   isValidProductImageUrl,
   normalizeProductImageUrl,
+  prioritizeCloudinaryImages,
 } from '@/lib/utils/image';
 
 function extractValidStoreImages(raw: Partial<Product> | null | undefined): string[] {
@@ -109,13 +110,19 @@ function mergeValidStoreImages(
   incoming: Partial<Product> | null | undefined,
   preferIncomingAuthoritative = false
 ): string[] {
-  const existingValid = extractValidStoreImages(existing);
-  const incomingValid = extractValidStoreImages(incoming);
+  const existingValid = prioritizeCloudinaryImages(extractValidStoreImages(existing));
+  const incomingValid = prioritizeCloudinaryImages(extractValidStoreImages(incoming));
   if (incomingValid.length === 0) return existingValid;
   if (existingValid.length === 0) return incomingValid;
 
+  const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
+  const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
+
   // Authoritative local disk / explicit admin saves always win when they carry a valid image
   if (preferIncomingAuthoritative) {
+    if (existingHasCloudinary && !incomingHasCloudinary && incomingValid.every((u) => !/^https?:\/\//i.test(u))) {
+      return existingValid;
+    }
     return incomingValid;
   }
 
@@ -129,10 +136,16 @@ function mergeValidStoreImages(
 
   const existingHasDurableRemote = existingValid.some((u) => /^https?:\/\//i.test(u));
   const incomingHasDurableRemote = incomingValid.some((u) => /^https?:\/\//i.test(u));
-  const existingHasCloudinary = existingValid.some((u) => u.includes('res.cloudinary.com'));
-  const incomingHasCloudinary = incomingValid.some((u) => u.includes('res.cloudinary.com'));
   const existingVer = getMaxStoreCloudinaryVersion(existingValid);
   const incomingVer = getMaxStoreCloudinaryVersion(incomingValid);
+
+  // Strict Cloudinary precedence: never downgrade a live Cloudinary URL to a local/legacy asset
+  if (existingHasCloudinary && !incomingHasCloudinary && !incomingHasDurableRemote) {
+    return existingValid;
+  }
+  if (!existingHasCloudinary && incomingHasCloudinary) {
+    return incomingValid;
+  }
 
   // Never let an older or undated incoming payload roll back a newer timestamped record
   if (incomingOlderOrMissing) {
@@ -494,10 +507,12 @@ async function syncCustomProducts(force = false) {
   }
 
   // 1. Apply Cloudinary raw JSON state store overlay FIRST (lower precedence than explicit local disk/in-memory admin saves)
+  const cloudDeletedSet = new Set<string>();
   try {
     const cloudState = await getDurableProductState(force);
     if (cloudState && cloudState.products) {
       const deletedSet = new Set(cloudState.deletedSkus.map((s) => s.toUpperCase()));
+      for (const ds of deletedSet) cloudDeletedSet.add(ds);
       const unpubSet = new Set(cloudState.unpublishedSkus.map((s) => s.toUpperCase()));
 
       for (const [skuKey, cp] of Object.entries(cloudState.products)) {
@@ -642,6 +657,16 @@ async function syncCustomProducts(force = false) {
 
     const sUpper = (sanitizedDp.sku || existingEntry?.sku || '').toUpperCase();
     const idUpper = (sanitizedDp.id || existingEntry?.id || '').toUpperCase();
+    const slugUpper = (sanitizedDp.slug || existingEntry?.slug || '').toUpperCase();
+
+    // Never resurrect a SKU/ID/slug that was tombstoned in Cloudinary durable state or local deletions
+    if (
+      (sUpper && (cloudDeletedSet.has(sUpper) || localDeletedKeys.has(sUpper))) ||
+      (idUpper && (cloudDeletedSet.has(idUpper) || localDeletedKeys.has(idUpper))) ||
+      (slugUpper && (cloudDeletedSet.has(slugUpper) || localDeletedKeys.has(slugUpper)))
+    ) {
+      return;
+    }
     const memOverride =
       (sUpper ? localPublishOverrides.get(sUpper) : undefined) ||
       (idUpper ? localPublishOverrides.get(idUpper) : undefined);

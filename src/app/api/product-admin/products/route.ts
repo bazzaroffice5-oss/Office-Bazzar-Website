@@ -5,7 +5,7 @@ import { createZohoProduct, updateProductInLiveCache, isDefacementText } from '@
 import { saveProduct, getAllAdminProducts, invalidateCatalogCaches } from '@/lib/db/store';
 import { saveProductImage } from '@/lib/products/image-store';
 import { isOversizedInlineBase64Image } from '@/lib/products/custom-store';
-import { buildSimpleProductDescription, isValidProductImageUrl, normalizeProductImageUrl, getVerifiedSkuFallbackImages } from '@/lib/utils/image';
+import { buildSimpleProductDescription, isValidProductImageUrl, normalizeProductImageUrl, prioritizeCloudinaryImages } from '@/lib/utils/image';
 import { Product } from '@/types';
 
 export const dynamic = 'force-dynamic';
@@ -60,19 +60,13 @@ export async function GET(request: NextRequest) {
         (p as any).imageUrl,
         (p as any).image,
       ];
-      const validImages = Array.from(
-        new Set(
-          candidates
-            .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
-            .map((u) => normalizeProductImageUrl(u))
-            .filter((u) => Boolean(u) && isValidProductImageUrl(u) && !u.includes('placeholder-product.svg') && !u.startsWith('blob:'))
-        )
-      ).sort((a, b) => {
-        const score = (u: string) =>
-          /^https?:\/\//i.test(u) ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
-        return score(a) - score(b);
-      });
-      const resolvedImages = validImages.length > 0 ? validImages : getVerifiedSkuFallbackImages(p);
+      const validImages = prioritizeCloudinaryImages(
+        candidates
+          .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
+          .map((u) => normalizeProductImageUrl(u))
+          .filter((u) => Boolean(u) && isValidProductImageUrl(u) && !u.includes('placeholder-product.svg') && !u.startsWith('blob:'))
+      );
+      const resolvedImages = validImages;
       return {
         ...p,
         images: resolvedImages,

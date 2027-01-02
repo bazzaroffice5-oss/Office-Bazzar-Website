@@ -79,16 +79,15 @@ export default async function AllCategoriesPage({
     MAIN_CATEGORIES.find((c) => c.slug === slug || c.id === slug)
   ).filter((c): c is NonNullable<typeof c> => Boolean(c));
 
-  // 3. Compute accurate product counts from cached metadata
+  // 3. Compute accurate product counts strictly from live active catalog metadata (post-tombstones)
   const productCounts: Record<string, number> = {};
   categories.forEach((cat) => {
     const count =
-      filterMetadata.categoryCounts[cat.id] ||
-      filterMetadata.categoryCounts[cat.slug] ||
+      filterMetadata.categoryCounts[cat.id] ??
+      filterMetadata.categoryCounts[cat.slug] ??
       0;
-    const resolvedCount = count > 0 ? count : (cat.itemCount || 0);
-    productCounts[cat.id] = resolvedCount;
-    productCounts[cat.slug] = resolvedCount;
+    productCounts[cat.id] = count;
+    productCounts[cat.slug] = count;
   });
 
   const collectionJsonLd = getCollectionPageJsonLd({

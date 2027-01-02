@@ -239,71 +239,33 @@ export function isKnownDeadProductImageUrl(url: string): boolean {
   return Boolean(match?.[1] && KNOWN_DEAD_CLOUDINARY_PUBLIC_IDS.has(match[1].toLowerCase()));
 }
 
+export function isCloudinaryProductImageUrl(url: string): boolean {
+  return /^https?:\/\/res\.cloudinary\.com\//i.test(url);
+}
+
 /**
- * Verified HTTP 200 image map for the 19 affected SKUs (used on read/render whenever no newer live URL exists,
- * and as a safe fallback if a pasted external URL fails). Does not mutate custom_products.json.
+ * Enforces strict Cloudinary precedence and removes legacy local/proxy fallbacks
+ * whenever one or more valid Cloudinary URLs are present on a product.
  */
-export const VERIFIED_SKU_IMAGE_MAP: Record<string, readonly string[]> = {
-  'OB-158': ['/assets/products/catalog_2026/OB-158.webp'],
-  'OB-159': ['/assets/products/catalog_2026/OB-159.webp'],
-  'OB-160': ['/assets/products/catalog_2026/OB-160.webp'],
-  'OB-161': ['/assets/products/catalog_2026/OB-161.webp'],
-  'OB-PAP-01': ['/assets/products/catalog_2026/OB-PAP-01.webp'],
-  'OB-PAP-02': ['/assets/products/catalog_2026/OB-PAP-02.webp'],
-  'OB-PAP-04': ['/assets/products/catalog_2026/OB-PAP-04.webp', '/assets/products/catalog_2026/OB-PAP-04-alt-1.webp'],
-  'OB-PAP-05': ['/assets/products/catalog_2026/OB-PAP-05.webp', '/assets/products/catalog_2026/OB-PAP-05-alt-1.webp'],
-  'OB-PAP-06': ['/assets/products/catalog_2026/OB-PAP-06.webp', '/assets/products/catalog_2026/OB-PAP-06-alt-1.webp'],
-  'OB-PAP-09': ['/assets/products/catalog_2026/OB-PAP-09.webp', '/assets/products/catalog_2026/OB-PAP-09-alt-1.webp'],
-  'OB-PAP-10': ['/assets/products/catalog_2026/OB-PAP-10.webp', '/assets/products/catalog_2026/OB-PAP-10-alt-1.webp'],
-  'OB-PAP-12': ['/assets/products/catalog_2026/OB-PAP-12.webp', '/assets/products/catalog_2026/OB-PAP-12-alt-1.webp'],
-  'OB-PAP-13': ['/assets/products/catalog_2026/OB-PAP-13.webp', '/assets/products/catalog_2026/OB-PAP-13-alt-1.webp'],
-  'OB-PAP-14': ['/assets/products/catalog_2026/OB-PAP-14.webp', '/assets/products/catalog_2026/OB-PAP-14-alt-1.webp'],
-  'OB-PAP-15': ['/assets/products/catalog_2026/OB-PAP-15.webp', '/assets/products/catalog_2026/OB-PAP-15-alt-1.webp'],
-  'OB-FIL-30': ['/assets/products/catalog_2026/OB-FIL-30.webp'],
-  'OB-FIL-32': ['/assets/products/catalog_2026/OB-FIL-32.webp'],
-  'OB-PEN-38': ['/assets/products/catalog_2026/OB-PEN-38.webp'],
-  'OB-PEN-40': ['/assets/products/catalog_2026/OB-PEN-40.webp'],
-};
-
-const VERIFIED_SLUG_TO_SKU_MAP: Record<string, string> = {
-  'ob-158-diversey-taski-r5-air-freshener-concentrate': 'OB-158',
-  'ob-159-diversey-taski-r6-toilet-bowl-cleaner': 'OB-159',
-  'ob-160-diversey-taski-r7-floor-cleaner-concentrate': 'OB-160',
-  'ob-161-diversey-taski-r9-hard-water-limescale-cleaner': 'OB-161',
-  'ob-pap-01-jk-max-copier-paper-67-gsm-a4': 'OB-PAP-01',
-  'ob-pap-02-jk-cmax-copier-paper-72-gsm-a4': 'OB-PAP-02',
-  'ob-pap-04-jk-copier-paper-75-gsm-a4': 'OB-PAP-04',
-  'ob-pap-05-jk-excel-bond-paper-70-80-90-100-gsm-a4': 'OB-PAP-05',
-  'ob-pap-06-jk-cedar-copier-paper-80-100-gsm-a4': 'OB-PAP-06',
-  'ob-pap-09-tnpl-copier-paper-70-gsm-a4': 'OB-PAP-09',
-  'ob-pap-10-tnpl-platinum-copier-paper-75-gsm-a4': 'OB-PAP-10',
-  'ob-pap-12-jk-max-copier-paper-67-gsm-a4-ekent-pack': 'OB-PAP-12',
-  'ob-pap-13-koopee-premium-glossy-photo-paper-a4': 'OB-PAP-13',
-  'ob-pap-14-royal-executive-bond-paper-a4': 'OB-PAP-14',
-  'ob-pap-15-compu-color-a4-color-paper-200-gsm': 'OB-PAP-15',
-  'ob-fil-30-a-to-z-alphabetical-file-separator': 'OB-FIL-30',
-  'ob-fil-32-diamond-ring-binder-file-2302': 'OB-FIL-32',
-  'ob-pen-38-rorito-045-classic-ballpoint-pen-pack': 'OB-PEN-38',
-  'ob-pen-40-natraj-spark-ball-pen-set': 'OB-PEN-40',
-};
-
-export function getVerifiedSkuFallbackImages(
-  product?: { sku?: unknown; slug?: unknown; id?: unknown } | null
-): string[] {
-  if (!product || typeof product !== 'object') return [];
-  const rawSku = typeof product.sku === 'string' ? product.sku.trim().toUpperCase() : '';
-  if (rawSku && VERIFIED_SKU_IMAGE_MAP[rawSku]) {
-    return [...VERIFIED_SKU_IMAGE_MAP[rawSku]];
-  }
-  const rawSlug = typeof product.slug === 'string' ? product.slug.trim().toLowerCase() : '';
-  if (rawSlug && VERIFIED_SLUG_TO_SKU_MAP[rawSlug]) {
-    return [...VERIFIED_SKU_IMAGE_MAP[VERIFIED_SLUG_TO_SKU_MAP[rawSlug]]];
-  }
-  const rawId = typeof product.id === 'string' ? product.id.trim().toLowerCase().replace(/^prod-/, '') : '';
-  if (rawId && VERIFIED_SLUG_TO_SKU_MAP[rawId]) {
-    return [...VERIFIED_SKU_IMAGE_MAP[VERIFIED_SLUG_TO_SKU_MAP[rawId]]];
-  }
-  return [];
+export function prioritizeCloudinaryImages(urls: readonly string[]): string[] {
+  const unique = Array.from(new Set(urls.filter(Boolean)));
+  if (unique.length === 0) return [];
+  const hasCloudinary = unique.some((u) => isCloudinaryProductImageUrl(u));
+  const filtered = hasCloudinary
+    ? unique.filter((u) => /^https?:\/\//i.test(u) || u.startsWith('data:image/'))
+    : unique;
+  const list = filtered.length > 0 ? filtered : unique;
+  return [...list].sort((a, b) => {
+    const score = (u: string) =>
+      isCloudinaryProductImageUrl(u)
+        ? 0
+        : /^https?:\/\//i.test(u)
+          ? 1
+          : u.startsWith('/api/products/images/')
+            ? 3
+            : 2;
+    return score(a) - score(b);
+  });
 }
 
 /**
@@ -392,22 +354,9 @@ export function getCanonicalProductImages(
     const norm = normalizeProductImageUrl(product.image);
     if (norm && !norm.startsWith('blob:')) candidates.push(norm);
   }
-  if (candidates.length === 0) {
-    const verifiedFallback = getVerifiedSkuFallbackImages(product);
-    if (verifiedFallback.length > 0) {
-      return verifiedFallback.map((u) => getVersionedImageUrl(u, versionToken));
-    }
-  }
   if (candidates.length > 0) {
-    const unique = Array.from(new Set(candidates));
-    // Prioritize durable external HTTPS URLs (Cloudinary, ImageKit, CDN) equally while preserving
-    // explicit admin slot order (images[0] first); only demote legacy /api/products/images/ proxy URLs.
-    unique.sort((a, b) => {
-      const score = (u: string) =>
-        /^https?:\/\//i.test(u) ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
-      return score(a) - score(b);
-    });
-    return unique.map((u) => getVersionedImageUrl(u, versionToken));
+    const prioritized = prioritizeCloudinaryImages(candidates);
+    return prioritized.map((u) => getVersionedImageUrl(u, versionToken));
   }
   return [getVersionedImageUrl(fallback)];
 }
@@ -468,11 +417,6 @@ export function getProductImageFallbackChain(
     }
   }
 
-  // Append verified SKU map fallback if present (so even if an external URL fails, the verified 200 image renders)
-  for (const verifiedUrl of getVerifiedSkuFallbackImages(product)) {
-    pushUnique(getVersionedImageUrl(verifiedUrl, versionToken));
-  }
-
   pushUnique(getVersionedImageUrl(FALLBACK_PRODUCT_IMAGE));
   return chain;
 }
@@ -530,17 +474,9 @@ export function getAbsoluteProductImageUrl(
     if (isValidProductImageUrl(product.imageUrl)) {
       rawCandidates.push(normalizeProductImageUrl(product.imageUrl));
     }
-    if (rawCandidates.length === 0) {
-      rawCandidates.push(...getVerifiedSkuFallbackImages(product));
-    }
   }
-  const uniqueCandidates = Array.from(new Set(rawCandidates));
-  uniqueCandidates.sort((a, b) => {
-    const score = (u: string) =>
-      /^https?:\/\//i.test(u) ? 0 : u.startsWith('/api/products/images/') ? 2 : 1;
-    return score(a) - score(b);
-  });
-  const chosen = uniqueCandidates[0];
+  const prioritized = prioritizeCloudinaryImages(rawCandidates);
+  const chosen = prioritized[0];
   if (!chosen) {
     return `${cleanSiteUrl}${fallbackPath.startsWith('/') ? fallbackPath : `/${fallbackPath}`}`;
   }
