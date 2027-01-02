@@ -412,7 +412,7 @@ function resolveCleanPackFallback(corpus: string): string {
   if (/\b(cleaner|phenyl|dish wash|dishwash|handwash|hand wash|sanitizer|liquid|gel|spray|freshener)\b/.test(n)) {
     return '1 Bottle / Can';
   }
-  return '1 Unit (Piece)';
+  return '1 Pack';
 }
 
 function isDefaultStoreBrand(val: string): boolean {
@@ -429,7 +429,7 @@ function formatSafeVisionReason(err: unknown): string {
 }
 
 const BANNED_CLICHE_REGEX =
-  /\b(elevate|revolutionize|seamless|seamlessly|game[\s-]?changer|unmatched|cutting[\s-]?edge|next[\s-]?generation|streamline your workflow|empower|synergy|unlock|delight|ultimate solution|world[\s-]?class|state[\s-]?of[\s-]?the[\s-]?art|redefine|transform your|hassle[\s-]?free|commercial standard|standard commercial|commercial grade|regular format|standard commercial size|commercial office-grade material|1 pack \/ unit|unit in business|verify on pack|check label \/ on request|gst|hsn)\b/i;
+  /\b(elevate|revolutionize|seamless|seamlessly|game[\s-]?changer|unmatched|cutting[\s-]?edge|next[\s-]?generation|streamline your workflow|empower|synergy|unlock|delight|ultimate solution|world[\s-]?class|state[\s-]?of[\s-]?the[\s-]?art|redefine|transform your|hassle[\s-]?free|commercial stand[ae]rd|standard commercial|commercial grade|regular format|standard commercial size|commercial office-grade material|1 pack \/ unit|unit in business|verify on pack|check label \/ on request|gst|hsn)\b/i;
 
 const BARE_GENERIC_VARIANT_REGEX =
   /^(?:broom|mop|wiper|brush|duster|bucket|bin|dustbin|cleaner|liquid|soap|spray|tissue|napkin|paper|pen|pencil|marker|file|folder|notebook|notepad|tape|box|carton|bag|pouch|roll|pad|clip|pin|stapler|toner|cartridge|printer|bottle|can|holder|stand|tray|board|mat|gloves|mask|sheet|kit|set|pack|unit|item|product)$/i;

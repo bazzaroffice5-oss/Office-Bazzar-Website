@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { ShoppingCart, Check } from 'lucide-react';
 import { Product } from '@/types';
 import { useCart } from '@/context/CartContext';
-import { getProductImageFallbackChain, cleanProductName } from '@/lib/utils/image';
+import { getProductImageFallbackChain, cleanProductName, normalizePackSize } from '@/lib/utils/image';
 
 interface ProductCardProps {
   product: Product;
@@ -182,7 +182,7 @@ export default function ProductCard({
             </button>
           </div>
           <span className="text-[10px] sm:text-[11px] font-normal text-slate-400 shrink-0 text-right">
-            Standard Pack
+            {normalizePackSize(product.packSize)}
           </span>
         </div>
       </div>

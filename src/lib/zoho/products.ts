@@ -17,7 +17,7 @@ import zohoMappingData from '@/lib/data/zoho_product_mapping.json';
 import { loadDurableCustomProducts, invalidateDurableCustomProductCache } from '@/lib/products/custom-store';
 import { deleteZohoAttachment } from './attachments';
 import { getDurableProductDeletedSkus, deleteDurableProductOverride, getDurableProductState } from '@/lib/durable-store';
-import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs, isValidProductImageUrl, normalizeProductImageUrl, prioritizeCloudinaryImages } from '@/lib/utils/image';
+import { isBoilerplateProductDescription, buildSimpleProductDescription, cleanProductName, getStandardizedProductSpecs, isValidProductImageUrl, normalizeProductImageUrl, prioritizeCloudinaryImages, normalizePackSize } from '@/lib/utils/image';
 
 function extractValidNormalizedImages(raw: Partial<Product> | null | undefined): string[] {
   if (!raw || typeof raw !== 'object') return [];
@@ -1143,7 +1143,7 @@ async function syncProductsFromZohoInternal(forceRefresh = false): Promise<Produ
             subcategoryId: sanitizedNote.subcategoryId,
             subcategoryName: sanitizedNote.subcategoryName,
             brandName: sanitizedNote.brandName || 'OfficeBazzar',
-            packSize: sanitizedNote.packSize || '1 Unit',
+            packSize: normalizePackSize(sanitizedNote.packSize),
             price: sanitizedNote.price ?? 0,
             description: sanitizedNote.description || '',
             images: finalImages,

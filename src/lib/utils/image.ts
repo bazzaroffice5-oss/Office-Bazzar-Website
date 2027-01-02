@@ -53,10 +53,14 @@ export function cleanProductName(rawName: string | null | undefined): string {
       ' '
     );
 
-  // 6. Strip trailing redundant SEO/category/wholesale phrases
+  // 6. Strip trailing redundant SEO/category/wholesale phrases and catalog/image noise words
+  name = name
+    .replace(/\b(?:watermarked\s+background|grey\s+background|gray\s+background|white\s+background|infographic\s+poster|infographic|product\s+packaging\s+box|packaging\s+box|with\s+product\s+box|die\s+cut|overhead\s+view|front\s+angle\s+view|standing\s+view|bottom\s+view|split\s+view|close\s+up|catalog\s+page|high\s+res\s+page)\b/gi, ' ')
+    .replace(/\s+\b(?:variant|isolated|background|n\s+pack)\b\s*$/gi, '');
+
   for (let i = 0; i < 3; i++) {
     const next = name
-      .replace(/\s+(?:bulk\s+wholesale|wholesale\s+bundle|wholesale|bulk|b2b|housekeeping\s+materials?|housekeeping\s+supplies|office\s+stationery|packaging\s+supplies|packaging\s+materials?|printers\s*&\s*technology|corporate\s+supplies|chennai|india|online)$/i, '')
+      .replace(/\s+(?:bulk\s+wholesale|wholesale\s+bundle|wholesale|bulk|b2b|housekeeping\s+materials?|housekeeping\s+supplies|office\s+stationery|packaging\s+supplies|packaging\s+materials?|printers\s*&\s*technology|corporate\s+supplies|chennai|india|online|variant|isolated)$/i, '')
       .trim();
     if (next === name) break;
     name = next;
@@ -65,10 +69,60 @@ export function cleanProductName(rawName: string | null | undefined): string {
   // 7. Strip standalone trailing size adjectives when preceded by a product noun (e.g. "Garbage Bag Small" -> "Garbage Bag")
   name = name.replace(/\s+(?:small|medium|large|extra\s+large|big)$/i, '');
 
-  // 8. Clean stray trailing punctuation and collapse whitespace
-  name = name.replace(/[-–—,|:/\s]+$/, '').replace(/\s+/g, ' ').trim();
+  // 8. Normalize units strictly (lt/ltr/litres -> L, ml, g, kg, mm, cm, pcs, Pack of N)
+  name = name
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:litres?|liters?|ltrs?|lt\.?)\b/gi, '$1L')
+    .replace(/\b(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 ml')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b/gi, '$1 g')
+    .replace(/\b(\d+(?:\.\d+)?)\s*kgs?\b/gi, '$1 kg')
+    .replace(/\b(\d+(?:\.\d+)?)\s*mm\b/gi, '$1 mm')
+    .replace(/\b(\d+(?:\.\d+)?)\s*cms?\b/gi, '$1 cm')
+    .replace(/\b(\d+)\s*(?:pcs?|pieces?|nos\.?)\b/gi, '$1 pcs')
+    .replace(/\bpack\s+of\s+(\d+)\b/gi, 'Pack of $1');
+
+  // 9. Remove redundant consecutive duplicate brand/word tokens (e.g. "JK JK Copier" -> "JK Copier")
+  name = name.replace(/\b([a-z0-9&'-]{2,})\s+\1\b/gi, '$1');
+
+  // 10. Clean stray trailing punctuation/symbols and collapse whitespace
+  name = name.replace(/[-–—,|:/.\s]+$/, '').replace(/\s+/g, ' ').trim();
 
   return name.length >= 2 ? name : original;
+}
+
+const GENERIC_PACK_SIZE_REGEX =
+  /^(?:commercial\s+stand[ae]rd|standard\s+commercial(?:\s+pack|\s+size)?|standard\s+pack|standard\s+size|regular\s+format|1\s*unit(?:\s*\(piece\))?|single\s+unit|1\s*pack\s*\/\s*unit|verify\s+on\s+pack(?:\s*\/\s*on\s+request)?|on\s+request|n\/a|na|-)$/i;
+
+/**
+ * Normalizes product pack-size display strictly:
+ * - Replaces "Commercial Standard", "Commercial Standerd", "Standard Pack", "1 Unit", and "1 Unit (Piece)"
+ *   fallbacks with "1 Pack".
+ * - Preserves explicit verified pack counts (e.g., "Pack of 12", "Box of 20", "1 Ream (500 Sheets)") with clean units.
+ */
+export function normalizePackSize(rawPackSize: unknown): string {
+  if (typeof rawPackSize !== 'string') return '1 Pack';
+  const cleaned = rawPackSize
+    .replace(/[\u200B-\u200D\uFEFF\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned || GENERIC_PACK_SIZE_REGEX.test(cleaned)) {
+    return '1 Pack';
+  }
+  const normalized = cleaned
+    .replace(/\bcommercial\s+stand[ae]rd\b/gi, '')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:litres?|liters?|ltrs?|lt\.?)\b/gi, '$1L')
+    .replace(/\b(\d+(?:\.\d+)?)\s*ml\b/gi, '$1 ml')
+    .replace(/\b(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b/gi, '$1 g')
+    .replace(/\b(\d+(?:\.\d+)?)\s*kgs?\b/gi, '$1 kg')
+    .replace(/\b(\d+(?:\.\d+)?)\s*mm\b/gi, '$1 mm')
+    .replace(/\b(\d+(?:\.\d+)?)\s*cms?\b/gi, '$1 cm')
+    .replace(/\b(\d+)\s*(?:pcs?|pieces?|nos\.?)\b/gi, '$1 pcs')
+    .replace(/\bpack\s+of\s+(\d+)\b/gi, 'Pack of $1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized || GENERIC_PACK_SIZE_REGEX.test(normalized)) {
+    return '1 Pack';
+  }
+  return normalized;
 }
 
 /**
@@ -1100,7 +1154,7 @@ export function isGenericSpecPlaceholder(val: string | number | null | undefined
   if (!hasRealMeasurement && /\b(?:format|standard)\s*$/i.test(s)) {
     return true;
   }
-  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial standard|commercial grade|standard size|regular format|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
+  return /^(standard commercial( size| capacity| display size| sheet size| bin size)?|standard wall-mount commercial size|standard desktop size|standard pack|standard commercial|commercial stand[ae]rd|commercial grade|standard size|regular format|commercial( office-grade| housekeeping-grade| electronic \/ oem-grade)? (material|build)|durable office-grade plastic & paper\/metal construction|heavy-duty commercial housekeeping grade|oem-grade electronic & abs construction|high-strength industrial packaging polymer \/ kraft|durable commercial-grade construction|industrial packaging-grade material|commercial-grade build|1 pack \/ unit|general|n\/a|na|-)$/.test(
     s
   );
 }
@@ -1830,7 +1884,7 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\b(set|with brush|kit)\b/.test(n)) {
       pack = '1 Set';
     } else if (/\b(vacuum cleaner|dispenser|trolley|dustbin|bin|shredder|shredding machine|laminat|counting|toner|cartridge|cable|adaptor|adapter|stand|pin\s*up|notice board|white ?board|pin board|display board|pegboard|sliding board|pole|punching|stapler|keyboard tray|bucket|mop|broom|wiper|brush|duster|stanchion|queue manager|queue barrier|calculator|projector|printer|hard disk|pen drive|hand dryer|shoe polish|oximeter|bottle)\b/.test(n)) {
-      pack = '1 Unit (Piece)';
+      pack = '1 Pack';
     } else if (/\b(tapes?|toilet rolls?|mat roll|strapping roll|packing patti|stretch|bubble|butter paper)\b/.test(n)) {
       pack = '1 Roll';
     } else if (/\b(spray|freshener|hit)\b/.test(n)) {
@@ -1860,10 +1914,10 @@ export function getStandardizedProductSpecs(input: StandardizedSpecInput): Stand
     } else if (/\b(pack|garbage bags?|tissues?|napkins?|scrubbing pad|cloth|gloves?|erasers?|pencils?|pens?|clips?|pins?|rubber bands?|carbon paper|sticky notes?)\b/.test(n)) {
       pack = '1 Pack';
     } else if (/\b(files?|folders?|notebooks?|note\s*books?|notepads?|diar(?:y|ies)|registers?|envelopes?|mats?|trays?)\b/.test(n)) {
-      pack = '1 Unit (Piece)';
+      pack = '1 Pack';
     } else {
-      // Clean B2B unit fallback when no explicit pack count is present (never "1 Pack / Unit" or "Verify on pack")
-      pack = '1 Unit (Piece)';
+      // Clean B2B pack fallback when no explicit pack count is present
+      pack = '1 Pack';
     }
   }
 

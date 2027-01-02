@@ -69,6 +69,7 @@ import {
   isValidProductImageUrl,
   normalizeProductImageUrl,
   prioritizeCloudinaryImages,
+  normalizePackSize,
 } from '@/lib/utils/image';
 
 function extractValidStoreImages(raw: Partial<Product> | null | undefined): string[] {
@@ -830,20 +831,22 @@ async function getMemoizedActiveProductPool(): Promise<Product[]> {
     )
     .map((p) => {
       const cleanedName = cleanProductName(p.name);
+      const normalizedPack = normalizePackSize(p.packSize);
       const descContext = {
         name: cleanedName,
         brandName: p.brandName,
         categoryName: p.categoryName,
         subcategoryName: p.subcategoryName,
-        packSize: p.packSize,
+        packSize: normalizedPack,
       };
       const nextDesc = isBoilerplateProductDescription(p.description, descContext)
         ? buildSimpleProductDescription(descContext)
         : p.description;
-      return cleanedName !== p.name || nextDesc !== p.description
+      return cleanedName !== p.name || nextDesc !== p.description || normalizedPack !== p.packSize
         ? {
             ...p,
             name: cleanedName,
+            packSize: normalizedPack,
             description: nextDesc,
           }
         : p;
@@ -1600,6 +1603,7 @@ export async function getAllAdminProducts(forceRefresh = false): Promise<Product
       return {
         ...p,
         name: cleanProductName(p.name),
+        packSize: normalizePackSize(p.packSize),
         isActive: canonicalActive,
         publishStatus: canonicalPublishStatus,
         status: canonicalActive ? 'active' : canonicalPublishStatus,
@@ -1683,7 +1687,7 @@ export async function saveProduct(productData: Partial<Product>): Promise<Produc
     hsnCode: productData.hsnCode || existingInStore?.hsnCode,
     stockQuantity: productData.stockQuantity !== undefined ? productData.stockQuantity : (existingInStore?.stockQuantity || 0),
     minOrderQuantity: productData.minOrderQuantity || existingInStore?.minOrderQuantity || 1,
-    packSize: productData.packSize || existingInStore?.packSize || '1 Unit',
+    packSize: normalizePackSize(productData.packSize || existingInStore?.packSize),
     images: resolvedImages,
     image: primaryImage,
     imageUrl: primaryImage,
