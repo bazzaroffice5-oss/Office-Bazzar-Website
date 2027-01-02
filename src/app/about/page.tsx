@@ -16,6 +16,7 @@ import {
 import TrustedClientsSection from '@/components/about/TrustedClientsSection';
 import { constructMetadata, getBreadcrumbJsonLd } from '@/lib/seo/config';
 import JsonLd from '@/components/seo/JsonLd';
+import BenefitAssetIcon from '@/components/common/BenefitAssetIcon';
 
 export const dynamic = 'force-static';
 export const dynamicParams = false;
@@ -184,8 +185,16 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Manufacturing Card */}
             <div className="p-7 rounded-2xl border border-slate-200/90 bg-slate-50/50 space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#004b87] uppercase">
-                <Factory className="w-4 h-4" />
+              <div className="inline-flex items-center gap-2.5 text-xs font-bold text-[#004b87] uppercase">
+                <div className="w-10 h-10 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center shrink-0">
+                  <BenefitAssetIcon
+                    src="/images/benefits/benefit-05-oem.png"
+                    alt="In-House Manufacturing"
+                    size={28}
+                    className="w-7 h-7 object-contain select-none"
+                    fallback={<Factory className="w-4 h-4" strokeWidth={1.75} />}
+                  />
+                </div>
                 <span>In-House Manufacturing</span>
               </div>
               <h3 className="text-lg font-bold text-slate-900">Hi-Clean Brand Formulations</h3>
@@ -196,8 +205,16 @@ export default function AboutPage() {
 
             {/* Customer Approach */}
             <div className="p-7 rounded-2xl border border-slate-200/90 bg-slate-50/50 space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#16a34a] uppercase">
-                <HeartHandshake className="w-4 h-4" />
+              <div className="inline-flex items-center gap-2.5 text-xs font-bold text-[#16a34a] uppercase">
+                <div className="w-10 h-10 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center shrink-0">
+                  <BenefitAssetIcon
+                    src="/images/benefits/benefit-04-manager.png"
+                    alt="Customer Approach"
+                    size={28}
+                    className="w-7 h-7 object-contain select-none"
+                    fallback={<HeartHandshake className="w-4 h-4" strokeWidth={1.75} />}
+                  />
+                </div>
                 <span>Customer Approach</span>
               </div>
               <h3 className="text-lg font-bold text-slate-900">Customer Service as an Attitude</h3>
@@ -208,8 +225,16 @@ export default function AboutPage() {
 
             {/* Logistics & Payment */}
             <div className="p-7 rounded-2xl border border-slate-200/90 bg-slate-50/50 space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-bold text-[#0284c7] uppercase">
-                <Truck className="w-4 h-4" />
+              <div className="inline-flex items-center gap-2.5 text-xs font-bold text-[#0284c7] uppercase">
+                <div className="w-10 h-10 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center shrink-0">
+                  <BenefitAssetIcon
+                    src="/images/benefits/benefit-03-fleet.png"
+                    alt="Logistics and Credit Terms"
+                    size={28}
+                    className="w-7 h-7 object-contain select-none"
+                    fallback={<Truck className="w-4 h-4" strokeWidth={1.75} />}
+                  />
+                </div>
                 <span>Logistics &amp; Credit Terms</span>
               </div>
               <h3 className="text-lg font-bold text-slate-900">Fleet Dispatch in 2–3 Days</h3>

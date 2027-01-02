@@ -12,6 +12,7 @@ import {
   Percent,
   Loader2,
 } from 'lucide-react';
+import BenefitAssetIcon from '@/components/common/BenefitAssetIcon';
 const BULK_CATEGORIES = [
   { id: 'office-stationery', name: 'Office Stationery' },
   { id: 'housekeeping-hygiene', name: 'Housekeeping & Hygiene' },
@@ -100,29 +101,39 @@ ${requirements || 'Institutional procurement inquiry'}`;
               {
                 title: 'Direct Wholesale Pricing',
                 desc: 'Tiered wholesale discounts for monthly enterprise consumption, pallet deliveries, and multi-branch rollouts.',
+                imageSrc: '/images/benefits/benefit-02-arc.png',
                 icon: Percent,
               },
               {
                 title: '100% Verified GSTITC Invoices',
                 desc: 'Digital invoices with full HSN code classification and state-specific tax breakdown for Input Tax Credit (ITC) claiming.',
+                imageSrc: '/images/benefits/benefit-01-gst.png',
                 icon: ShieldCheck,
               },
               {
                 title: 'Dedicated Account Manager',
                 desc: 'Single point of contact at Officebazzar Tower, Royapettah with tailored billing cycles and credit arrangements.',
+                imageSrc: '/images/benefits/benefit-04-manager.png',
                 icon: Building2,
               },
               {
                 title: 'Warehouse Fleet Dispatch',
                 desc: 'Same-day to 24-hour fleet delivery across Chennai industrial estates, IT corridors, and manufacturing hubs.',
+                imageSrc: '/images/benefits/benefit-03-fleet.png',
                 icon: PackageCheck,
               },
             ].map((feat, idx) => {
               const Icon = feat.icon;
               return (
                 <div key={idx} className="flex items-start space-x-3 p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <div className="p-2 bg-white rounded-lg text-primary-600 shadow-2xs border border-slate-200/60 shrink-0">
-                    <Icon className="w-4 h-4" />
+                  <div className="w-10 h-10 p-1.5 bg-white rounded-lg text-primary-600 shadow-2xs border border-slate-200/60 shrink-0 flex items-center justify-center">
+                    <BenefitAssetIcon
+                      src={feat.imageSrc}
+                      alt={feat.title}
+                      size={28}
+                      className="w-7 h-7 object-contain select-none"
+                      fallback={<Icon className="w-4 h-4" strokeWidth={1.75} />}
+                    />
                   </div>
                   <div>
                     <h2 className="text-xs font-semibold text-slate-900">{feat.title}</h2>

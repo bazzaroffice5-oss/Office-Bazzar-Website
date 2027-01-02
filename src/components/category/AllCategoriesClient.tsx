@@ -13,6 +13,7 @@ import {
   Award,
 } from 'lucide-react';
 import { Subcategory, Category } from '@/types';
+import BenefitAssetIcon from '@/components/common/BenefitAssetIcon';
 
 interface AllCategoriesClientProps {
   categories: (Subcategory | Category)[];
@@ -150,29 +151,53 @@ export default function AllCategoriesClient({
       <div className="mt-8 pt-8 border-t border-[#E2EBE3]">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
           <div className="p-4 bg-white rounded-xl border border-[#E2EBE3] shadow-2xs space-y-1">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF6F0] text-[#163A5F] mx-auto flex items-center justify-center mb-1">
-              <Award className="w-4 h-4" />
+            <div className="w-11 h-11 p-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-[#163A5F] mx-auto flex items-center justify-center mb-1.5">
+              <BenefitAssetIcon
+                src="/images/benefits/benefit-05-oem.png"
+                alt="100% Genuine Supplies"
+                size={32}
+                className="w-8 h-8 object-contain select-none"
+                fallback={<Award className="w-4 h-4" strokeWidth={1.75} />}
+              />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-[#111827]">100% Genuine Supplies</h3>
             <p className="text-[11px] text-[#526174]">Authorized brand distributors</p>
           </div>
           <div className="p-4 bg-white rounded-xl border border-[#E2EBE3] shadow-2xs space-y-1">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#16a34a] mx-auto flex items-center justify-center mb-1">
-              <ShieldCheck className="w-4 h-4" />
+            <div className="w-11 h-11 p-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-[#16a34a] mx-auto flex items-center justify-center mb-1.5">
+              <BenefitAssetIcon
+                src="/images/benefits/benefit-01-gst.png"
+                alt="100% GST Tax Credit"
+                size={32}
+                className="w-8 h-8 object-contain select-none"
+                fallback={<ShieldCheck className="w-4 h-4" strokeWidth={1.75} />}
+              />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-[#111827]">100% GST Tax Credit</h3>
             <p className="text-[11px] text-[#526174]">Valid GST B2B invoice with ITC</p>
           </div>
           <div className="p-4 bg-white rounded-xl border border-[#E2EBE3] shadow-2xs space-y-1">
-            <div className="w-8 h-8 rounded-lg bg-[#EFF6F0] text-[#163A5F] mx-auto flex items-center justify-center mb-1">
-              <Truck className="w-4 h-4" />
+            <div className="w-11 h-11 p-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-[#163A5F] mx-auto flex items-center justify-center mb-1.5">
+              <BenefitAssetIcon
+                src="/images/benefits/benefit-03-fleet.png"
+                alt="Doorstep Metro Fleet"
+                size={32}
+                className="w-8 h-8 object-contain select-none"
+                fallback={<Truck className="w-4 h-4" strokeWidth={1.75} />}
+              />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-[#111827]">Doorstep Metro Fleet</h3>
             <p className="text-[11px] text-[#526174]">24-48 hr corporate dispatch</p>
           </div>
           <div className="p-4 bg-white rounded-xl border border-[#E2EBE3] shadow-2xs space-y-1">
-            <div className="w-8 h-8 rounded-lg bg-amber-50 text-[#F97316] mx-auto flex items-center justify-center mb-1">
-              <Headphones className="w-4 h-4" />
+            <div className="w-11 h-11 p-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-[#F97316] mx-auto flex items-center justify-center mb-1.5">
+              <BenefitAssetIcon
+                src="/images/benefits/benefit-02-arc.png"
+                alt="ARC & Bulk Support"
+                size={32}
+                className="w-8 h-8 object-contain select-none"
+                fallback={<Headphones className="w-4 h-4" strokeWidth={1.75} />}
+              />
             </div>
             <h3 className="text-xs sm:text-sm font-bold text-[#111827]">ARC &amp; Bulk Support</h3>
             <p className="text-[11px] text-[#526174]">Custom pricing for institutions</p>

@@ -7,6 +7,7 @@ import {
   Headphones,
   Box,
 } from 'lucide-react';
+import BenefitAssetIcon from '@/components/common/BenefitAssetIcon';
 
 export default function HeroSection() {
   return (
@@ -222,8 +223,14 @@ export default function HeroSection() {
 
             {/* 1. Wide Product Range */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-[#057a3b] shrink-0">
-                <Layers className="w-4 h-4 sm:w-6 sm:h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#057a3b] shrink-0">
+                <BenefitAssetIcon
+                  src="/images/benefits/benefit-02-arc.png"
+                  alt="Direct Bulk Pricing"
+                  size={36}
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain select-none"
+                  fallback={<Layers className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.75} />}
+                />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">
@@ -237,8 +244,14 @@ export default function HeroSection() {
 
             {/* 2. 100% GST ITC Invoicing */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-blue-50 border border-blue-100/80 flex items-center justify-center text-[#2563eb] shrink-0">
-                <FileText className="w-4 h-4 sm:w-6 sm:h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#2563eb] shrink-0">
+                <BenefitAssetIcon
+                  src="/images/benefits/benefit-01-gst.png"
+                  alt="100% GST ITC Invoicing"
+                  size={36}
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain select-none"
+                  fallback={<FileText className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.75} />}
+                />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">
@@ -252,8 +265,14 @@ export default function HeroSection() {
 
             {/* 3. Dedicated Account Desk */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-50 border border-emerald-100/80 flex items-center justify-center text-[#057a3b] shrink-0">
-                <Headphones className="w-4 h-4 sm:w-6 sm:h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#057a3b] shrink-0">
+                <BenefitAssetIcon
+                  src="/images/benefits/benefit-04-manager.png"
+                  alt="Dedicated Account Desk"
+                  size={36}
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain select-none"
+                  fallback={<Headphones className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.75} />}
+                />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">
@@ -267,8 +286,14 @@ export default function HeroSection() {
 
             {/* 4. Royapettah Dispatch Hub */}
             <div className="flex items-center gap-2.5 sm:gap-3.5">
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-blue-50 border border-blue-100/80 flex items-center justify-center text-[#2563eb] shrink-0">
-                <Box className="w-4 h-4 sm:w-6 sm:h-6" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 p-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs flex items-center justify-center text-[#2563eb] shrink-0">
+                <BenefitAssetIcon
+                  src="/images/benefits/benefit-03-fleet.png"
+                  alt="Royapettah Dispatch Hub"
+                  size={36}
+                  className="w-7 h-7 sm:w-9 sm:h-9 object-contain select-none"
+                  fallback={<Box className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.75} />}
+                />
               </div>
               <div className="min-w-0">
                 <div className="text-xs sm:text-[13.5px] font-semibold text-slate-900 leading-tight">

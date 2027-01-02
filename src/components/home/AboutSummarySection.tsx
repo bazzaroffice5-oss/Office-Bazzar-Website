@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Building2, Factory, Truck, CreditCard, ChevronDown } from 'lucide-react';
+import BenefitAssetIcon from '@/components/common/BenefitAssetIcon';
 
 export default function AboutSummarySection() {
   const [showFullAbout, setShowFullAbout] = useState(false);
@@ -49,31 +50,49 @@ export default function AboutSummarySection() {
             {/* 3 Value Pillars from Official Profile */}
             <div className="flex overflow-x-auto snap-x snap-mandatory gap-2.5 -mx-4 px-4 pb-1 mobile-snap-rail sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-3 sm:gap-3 pt-1 sm:pt-2">
               <div className="w-[68vw] max-w-[230px] shrink-0 snap-start sm:w-auto sm:max-w-none p-3 sm:p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs active:scale-[0.98] sm:active:scale-100 transition-transform">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                  <Factory className="w-3.5 h-3.5 text-[#004b87]" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                  <BenefitAssetIcon
+                    src="/images/benefits/benefit-05-oem.png"
+                    alt="In-House Brands"
+                    size={28}
+                    className="w-7 h-7 object-contain select-none shrink-0"
+                    fallback={<Factory className="w-4 h-4 text-[#004b87] shrink-0" strokeWidth={1.75} />}
+                  />
                   <span>In-House Brands</span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1 leading-snug font-normal">
+                <div className="text-xs text-slate-500 mt-1.5 leading-snug font-normal">
                   Manufacturers of Hi-Clean professional chemicals
                 </div>
               </div>
 
               <div className="w-[68vw] max-w-[230px] shrink-0 snap-start sm:w-auto sm:max-w-none p-3 sm:p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs active:scale-[0.98] sm:active:scale-100 transition-transform">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                  <Truck className="w-3.5 h-3.5 text-[#16a34a]" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                  <BenefitAssetIcon
+                    src="/images/benefits/benefit-03-fleet.png"
+                    alt="Dedicated Fleet"
+                    size={28}
+                    className="w-7 h-7 object-contain select-none shrink-0"
+                    fallback={<Truck className="w-4 h-4 text-[#16a34a] shrink-0" strokeWidth={1.75} />}
+                  />
                   <span>Dedicated Fleet</span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1 leading-snug font-normal">
+                <div className="text-xs text-slate-500 mt-1.5 leading-snug font-normal">
                   Free door delivery in Chennai, Bangalore &amp; Kolkata
                 </div>
               </div>
 
               <div className="w-[68vw] max-w-[230px] shrink-0 snap-start sm:w-auto sm:max-w-none p-3 sm:p-3.5 bg-white rounded-xl border border-slate-200/90 shadow-2xs active:scale-[0.98] sm:active:scale-100 transition-transform">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                  <CreditCard className="w-3.5 h-3.5 text-[#0284c7]" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
+                  <BenefitAssetIcon
+                    src="/images/benefits/benefit-06-credit.png"
+                    alt="30-Day Credit"
+                    size={28}
+                    className="w-7 h-7 object-contain select-none shrink-0"
+                    fallback={<CreditCard className="w-4 h-4 text-[#0284c7] shrink-0" strokeWidth={1.75} />}
+                  />
                   <span>30-Day Credit</span>
                 </div>
-                <div className="text-xs text-slate-500 mt-1 leading-snug font-normal">
+                <div className="text-xs text-slate-500 mt-1.5 leading-snug font-normal">
                   Available for corporate, hospital &amp; institution clients
                 </div>
               </div>
